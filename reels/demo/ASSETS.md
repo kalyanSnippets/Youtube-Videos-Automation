@@ -30,3 +30,10 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | mx39852 https://mixkit.co/free-stock-video/frustrated-and-tired-young-man-working-on-computer-39852/ | Mixkit Stock Video Free License | Not required | USE |
 | ai_open.mp4 | Higgsfield Seedance 2.5, generated 2026-11-28 on the user's account (35 credits) | Higgsfield | user-owned generation | Not required | USE |
 | ai_compress.mp4 | Higgsfield MAGI-2 1080p 4 s, generated 2026-11-28 on the user's account (10 credits); Reel 17 total 45 credits | Higgsfield | user-owned generation | Not required | USE |
+
+## Reel 18 (Amex Platinum, client video)
+| amex_page.mp4 | https://www.americanexpress.com/en-au/credit-cards/the-platinum-card/ (screen recording, editorial, checked 30 Nov 2026) | American Express | editorial reference | Not required | USE |
+| mx36080 https://mixkit.co/free-stock-video/friends-excited-about-buying-something-online-36080/ | Mixkit Stock Video Free License | Not required | USE |
+| ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 30 Nov 2026 | Higgsfield | user-owned generation | Not required | USE |
+| ai_wallet.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026 | Higgsfield | user-owned generation | Not required | USE |
+| ai_coins.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026; Reel 18 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
