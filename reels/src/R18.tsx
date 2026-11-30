@@ -5,15 +5,15 @@ import face from "../public/r/r18_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk, Typewriter } from "./lib";
 import { clamp } from "./split";
 
-/* Reel 18: American Express Platinum Card (Australia), edited for a client in the Cream Pop-out style (no series badge, no
-   AI with Kalyan branding). Facts on screen checked 30 Nov 2026 on americanexpress.com/en-au/credit-cards/the-platinum-card/:
+/* Reel 18: American Express Platinum Card (Australia), a client edit for Save with Manoj in the Cream Pop-out style (no series badge,
+   no AI with Kalyan branding, no comment box). Facts on screen checked 30 Nov 2026 on americanexpress.com/en-au/credit-cards/the-platinum-card/:
    annual fee $1,450 p.a., $450 travel credit, up to $400 dining credits, 1,550+ airport lounges, complimentary travel insurance.
-   The recorded "300,000 bonus points" lines were cut (the page shows 150,000). Times = seconds on the 59.43 s cut + 2.8 s end card. */
+   The recorded "300,000 bonus points" lines were cut (the page shows 150,000). Times = seconds on the 76.54 s cut + 4 s follow card. */
 const D = data as unknown as ReelData;
-const FT = face as { t: number[]; cy: number[]; h: number[] };
-const BASE = "r/r18fx_aroll.mp4";
+const FT = face as { t: number[]; cx: number[]; cy: number[]; h: number[] };
+const BASE = "r/r18_aroll.mp4";
 const MATTE = "r/r18_matte.webm";
-const OUTRO = 2.8;
+const OUTRO = 4.0;
 const END = D.duration + OUTRO;
 export const R18_FRAMES = Math.ceil(END * FPS);
 const CREAM = "#F1EDE5", INK = "#16181D", OR = "#D9693F", MINT = "#16A974", RED = "#E5484D", GOLD = "#E9B949";
@@ -30,11 +30,13 @@ const smooth = (arr: number[], t: number) => { // face track sampled every 0.2 s
   return s / n;
 };
 const CARD = { x: 40, y: 1010, w: 1000, h: 870, r: 48 };
-const SC = 0.98;
+const SC = 1.25; // zoomed in so the hands mostly stay below the card
 const placement = (t: number) => {
   const hairTop = smooth(FT.cy, t) - 0.85 * smooth(FT.h, t);
-  const top = Math.max(CARD.y + CARD.h - 1920 * SC + 2, CARD.y - 130 - hairTop * SC); // head rises above the card edge; video always fills the card
-  return { left: (1080 - 1080 * SC) / 2, top };
+  const vw = 1080 * SC, vh = 1920 * SC;
+  const top = Math.max(CARD.y + CARD.h - vh + 2, CARD.y - 230 - hairTop * SC); // head rises above the card edge; video always fills the card
+  const left = Math.min(CARD.x, Math.max(CARD.x + CARD.w - vw, 540 - smooth(FT.cx, t) * SC)); // keep the face centred
+  return { left, top };
 };
 
 /* ---------- shared look ---------- */
@@ -105,42 +107,57 @@ const Burst: React.FC<{ x: number; y: number; at: number; items?: string[]; n?: 
 
 /* ---------- beats (top area is 0..~990 in split shots) ---------- */
 const useAbs = (a: number) => useCurrentFrame() / FPS + a; // absolute time on the cut inside a segment
-const Open: React.FC = () => ( // full face opening
+const PlatCard: React.FC<{ x: number; y: number; w: number; at?: number }> = ({ x, y, w, at = 0 }) => { // generic platinum card (no brand marks)
+  const frame = useCurrentFrame(); const k = pop(frame, at, 12); const h = w * 0.63;
+  const shine = ((frame % 70) / 70) * (w * 2) - w * 0.5;
+  return (
+    <div style={{ position: "absolute", left: x, top: y + Math.sin(frame / 18) * 10, width: w, height: h, perspective: 1200, opacity: k }}>
+      <div style={{ position: "absolute", inset: 0, borderRadius: w * 0.05, background: "linear-gradient(135deg, #F4F5F7 0%, #C9CDD3 35%, #EEF0F3 55%, #AEB3BB 100%)", boxShadow: "0 30px 60px rgba(0,0,0,0.35)", transform: `rotateY(${-14 + Math.sin(frame / 25) * 8}deg) rotateX(8deg) scale(${0.8 + 0.2 * k})`, overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: w * 0.08, top: h * 0.32, width: w * 0.14, height: h * 0.2, borderRadius: 8, background: "linear-gradient(135deg, #E9C46A, #B8862B)" }} />
+        <div style={{ position: "absolute", left: w * 0.08, bottom: h * 0.12, fontFamily: MONO, fontWeight: 700, fontSize: w * 0.06, color: "#5A606B", letterSpacing: 4 }}>•••• •••• •••• 1450</div>
+        <div style={{ position: "absolute", right: w * 0.07, top: h * 0.1, fontFamily: INTER, fontWeight: 900, fontSize: w * 0.065, color: "#5A606B", letterSpacing: 6 }}>PLATINUM</div>
+        <div style={{ position: "absolute", top: -h * 0.3, left: shine, width: w * 0.22, height: h * 1.8, transform: "rotate(20deg)", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent)" }} />
+      </div>
+    </div>
+  );
+};
+const Open: React.FC = () => ( // full face opening: the top is never empty
   <>
-    <Serif at={L(2.1, 0)} y={230} size={130} color="#fff">$1,450</Serif>
-    <Serif at={L(3.2, 0)} y={380} size={70} color="#fff">a year? 😳</Serif>
+    <PlatCard x={330} y={90} w={420} at={0} />
+    <Serif at={L(0.4, 0)} y={390} size={84} color="#fff">💳 Amex Platinum</Serif>
+    <Serif at={L(3.62, 0)} y={500} size={120} color={GOLD}>$1,450 / year?</Serif>
   </>
 );
 const Worth: React.FC = () => { // "that could actually give you more than $3,000 worth of benefits? Sounds interesting, right?"
-  const a = 3.7; const frame = useCurrentFrame();
+  const a = 5.2; const frame = useCurrentFrame();
   const icons = ["✈️", "🍽️", "🛋️", "🏨", "🛡️"];
   return (
     <>
-      <Serif at={L(3.9, a)} y={80} size={96}>is it <span style={{ color: OR }}>worth it?</span> 🤔</Serif>
-      <Card x={90} y={300} w={360} h={300} at={L(4.1, a)}>
+      <Serif at={L(5.3, a)} y={80} size={96}>is it <span style={{ color: OR }}>worth it?</span> 🤔</Serif>
+      <Card x={90} y={300} w={360} h={300} at={L(5.5, a)}>
         <div style={{ textAlign: "center", paddingTop: 36 }}><div style={{ fontSize: 90 }}>🏷️</div><div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 56, color: RED }}>$1,450</div><div style={{ fontFamily: MONO, fontSize: 26, color: "#6B6F78" }}>annual fee</div></div>
       </Card>
-      <div style={{ position: "absolute", left: 480, top: 400, fontFamily: SERIF, fontStyle: "italic", fontWeight: 800, fontSize: 80, color: INK, opacity: fadeIn(frame, L(4.6, a)) }}>vs</div>
-      <Card x={630} y={300} w={360} h={300} at={L(5.2, a)}>
+      <div style={{ position: "absolute", left: 480, top: 400, fontFamily: SERIF, fontStyle: "italic", fontWeight: 800, fontSize: 80, color: INK, opacity: fadeIn(frame, L(6.0, a)) }}>vs</div>
+      <Card x={630} y={300} w={360} h={300} at={L(7.34, a)}>
         <div style={{ textAlign: "center", paddingTop: 30 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, padding: "0 30px" }}>{icons.map((ic, i) => <span key={i} style={{ fontSize: 58, opacity: fadeIn(frame, L(5.3, a) + i * 4), transform: `scale(${pop(frame, L(5.3, a) + i * 4)})`, display: "inline-block" }}>{ic}</span>)}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, padding: "0 30px" }}>{icons.map((ic, i) => <span key={i} style={{ fontSize: 58, opacity: fadeIn(frame, L(7.5, a) + i * 4), transform: `scale(${pop(frame, L(7.5, a) + i * 4)})`, display: "inline-block" }}>{ic}</span>)}</div>
           <div style={{ fontFamily: MONO, fontSize: 26, color: "#6B6F78", marginTop: 12 }}>the benefits</div>
         </div>
       </Card>
-      <Mascot x={80} y={660} prop="glass" at={L(6.0, a)} px={9} />
+      <Mascot x={80} y={660} prop="glass" at={L(7.6, a)} px={9} />
     </>
   );
 };
 const Page: React.FC = () => { // full cream: the official Amex AU page (fee + key info)
-  const a = 8.05;
+  const a = 9.55;
   return (
     <Stage>
-      <Serif at={L(8.4, a)} y={150} size={104}>Amex <span style={{ color: OR }}>Platinum</span></Serif>
+      <Serif at={L(9.7, a)} y={150} size={104}>Amex <span style={{ color: OR }}>Platinum</span></Serif>
       <Card x={60} y={330} w={960} h={654} at={2}>
         <MacBar title="americanexpress.com/en-au · The Platinum Card" dark={false} />
         <OffthreadVideo src={staticFile("b/r18/amex_page.mp4")} muted style={{ width: 960, height: 600, objectFit: "cover", objectPosition: "50% 0%" }} />
       </Card>
-      <Row y={1040}><Pill at={L(9.9, a)} bg={INK} color={GOLD}>🇦🇺 Australia</Pill><Pill at={L(10.2, a)} bg="#fff" color={INK}>💳 annual fee $1,450</Pill></Row>
+      <Row y={1040}><Pill at={L(11.78, a)} bg={INK} color={GOLD}>🇦🇺 Australia</Pill><Pill at={L(10.6, a)} bg="#fff" color={INK}>💳 annual fee $1,450</Pill></Row>
     </Stage>
   );
 };
@@ -155,51 +172,51 @@ const Receipt: React.FC<{ a: number; glow?: boolean; total?: boolean }> = ({ a, 
     <Card x={110} y={150} w={860} h={total ? 560 : 470} at={-30}>
       <div style={{ padding: "26px 40px", fontFamily: MONO, fontSize: 36, color: INK }}>
         <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 34, letterSpacing: 4, color: "#6B6F78", marginBottom: 6 }}>🧾 THE MATHS</div>
-        {line("Annual fee", "$1,450", 13.3, RED)}
-        {line("✈️ Travel credit", "– $450", 17.9, MINT, glow)}
-        {line("🍽️ Dining credits", "– $400", 19.36, MINT, glow)}
-        {total && t >= 31.9 && <div style={{ display: "flex", justifyContent: "space-between", padding: "18px 0", fontSize: 44, fontWeight: 800 }}><span>Effective cost</span><span style={{ color: OR }}>$600</span></div>}
+        {line("Annual fee", "$1,450", 14.72, RED)}
+        {line("✈️ Travel credit", "– $450", 20.85, MINT, glow)}
+        {line("🍽️ Dining credits", "– $400", 22.2, MINT, glow)}
+        {total && t >= 48.3 && <div style={{ display: "flex", justifyContent: "space-between", padding: "18px 0", fontSize: 44, fontWeight: 800 }}><span>Effective cost</span><span style={{ color: OR }}>$600</span></div>}
       </div>
     </Card>
   );
 };
-const Maths1: React.FC = () => { const a = 10.85; return <><Receipt a={a} /><Serif at={L(13.3, a)} y={690} size={84} color={OR}>let's do the maths 🧮</Serif><Mascot x={860} y={800} prop="key" at={L(13.6, a)} px={7} /></>; };
-const Maths2: React.FC = () => { const a = 16.3; return <><Receipt a={a} /><Burst x={830} y={330} at={L(17.95, a)} items={["✈️", "✨"]} n={8} dist={160} /><Burst x={830} y={420} at={L(19.4, a)} items={["🍽️", "✨"]} n={8} dist={160} /></>; };
-const Maths3: React.FC = () => { const a = 27.1; return <><Receipt a={a} glow /><Serif at={L(27.3, a)} y={690} size={78} color={MINT}>actually use them ✅</Serif></>; };
+const Maths1: React.FC = () => { const a = 12.45; return <><Receipt a={a} /><Serif at={L(14.72, a)} y={690} size={84} color={OR}>let's do the maths 🧮</Serif><div style={{ position: "absolute", right: 70, top: 70, zIndex: 3 }}><Pill at={L(16.12, a)} bg={INK} color={GOLD}>🧮 quick maths</Pill></div></>; };
+const Maths2: React.FC = () => { const a = 17.4; return <><Receipt a={a} /><Serif at={L(17.5, a)} y={690} size={80} color={MINT}>first: the credits ✨</Serif><Burst x={830} y={330} at={L(20.9, a)} items={["✈️", "✨"]} n={8} dist={160} /><Burst x={830} y={420} at={L(22.25, a)} items={["🍽️", "✨"]} n={8} dist={160} /></>; };
+const Maths3: React.FC = () => { const a = 43.2; return <><Receipt a={a} glow /><Serif at={L(43.4, a)} y={690} size={78} color={MINT}>actually use them ✅</Serif></>; };
 const Perks: React.FC = () => { // full cream: lounges, hotel, insurance (from the official page)
-  const a = 21.2;
+  const a = 24.0;
   return (
     <Stage>
       <Card x={60} y={150} w={960} h={654} at={2}>
         <MacBar title="americanexpress.com/en-au · Key Benefits" dark={false} />
         <OffthreadVideo src={staticFile("b/r18/amex_page.mp4")} muted startFrom={60} style={{ width: 960, height: 600, objectFit: "cover", objectPosition: "50% 0%" }} />
       </Card>
-      <Row y={860}><Pill at={L(22.2, a)} bg={INK} color={GOLD}>🛋️ 1,550+ airport lounges</Pill></Row>
-      <Row y={960}><Pill at={L(24.76, a)} bg="#fff" color={INK}>🏨 hotel membership benefits</Pill></Row>
-      <Row y={1060}><Pill at={L(25.74, a)} bg={MINT}>🛡️ complimentary travel insurance</Pill></Row>
-      <Row y={1170}><Pill at={L(22.6, a)} bg="#fff" color="#6B6F78" size={24}>source: Amex Australia website, checked 30 Nov 2026 · T&Cs apply</Pill></Row>
+      <Row y={860}><Pill at={L(25.0, a)} bg={INK} color={GOLD}>🛋️ 1,550+ airport lounges</Pill></Row>
+      <Row y={960}><Pill at={L(27.38, a)} bg="#fff" color={INK}>🏨 hotel membership benefits</Pill></Row>
+      <Row y={1060}><Pill at={L(28.52, a)} bg={MINT}>🛡️ complimentary travel insurance</Pill></Row>
+      <Row y={1170}><Pill at={L(25.4, a)} bg="#fff" color="#6B6F78" size={24}>source: Amex Australia website, checked 30 Nov 2026 · T&Cs apply</Pill></Row>
     </Stage>
   );
 };
 const Six: React.FC = () => { // "$600" odometer
-  const a = 30.3; const frame = useCurrentFrame();
-  const v = Math.round(interpolate(frame, [L(31.9, a), L(32.4, a)], [1450, 600], { ...clamp, easing: Easing.out(Easing.cubic) }));
+  const a = 46.4; const frame = useCurrentFrame();
+  const v = Math.round(interpolate(frame, [L(48.3, a), L(48.8, a)], [1450, 600], { ...clamp, easing: Easing.out(Easing.cubic) }));
   return (
     <>
-      <Serif at={L(31.9, a)} y={140} size={200} color={OR}>${v.toLocaleString()}</Serif>
-      <Serif at={L(32.0, a)} y={380} size={64}>effective cost a year*</Serif>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 500, textAlign: "center", fontFamily: MONO, fontSize: 24, color: "#6B6F78", opacity: fadeIn(frame, L(32.1, a)) }}>*only if you use both credits in full</div>
-      <Burst x={540} y={280} at={L(32.4, a)} items={["💰", "✨", "🪙"]} n={10} dist={260} />
+      <Serif at={L(48.0, a)} y={140} size={200} color={OR}>${v.toLocaleString()}</Serif>
+      <Serif at={L(48.1, a)} y={380} size={64}>effective cost a year*</Serif>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 500, textAlign: "center", fontFamily: MONO, fontSize: 24, color: "#6B6F78", opacity: fadeIn(frame, L(48.3, a)) }}>*only if you use both credits in full</div>
+      <Burst x={540} y={280} at={L(48.8, a)} items={["💰", "✨", "🪙"]} n={10} dist={260} />
     </>
   );
 };
 const Trick: React.FC = () => { // "maximize your benefits without spending more than you normally would"
-  const a = 32.7; const frame = useCurrentFrame();
-  const h1 = interpolate(frame, [L(34.9, a), L(35.6, a)], [0, 320], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const h2 = interpolate(frame, [L(33.7, a), L(34.5, a)], [0, 460], { ...clamp, easing: Easing.out(Easing.back(1.3)) });
+  const a = 48.9; const frame = useCurrentFrame();
+  const h1 = interpolate(frame, [L(51.5, a), L(52.2, a)], [0, 320], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const h2 = interpolate(frame, [L(49.9, a), L(50.7, a)], [0, 460], { ...clamp, easing: Easing.out(Easing.back(1.3)) });
   return (
     <>
-      <Serif at={L(32.9, a)} y={70} size={92}>don't <span style={{ color: RED }}>spend more</span></Serif>
+      <Serif at={L(49.0, a)} y={70} size={92}>don't <span style={{ color: RED }}>spend more</span></Serif>
       <div style={{ position: "absolute", left: 200, top: 740 - h1, width: 240, height: h1, borderRadius: 18, background: "repeating-linear-gradient(180deg, #A9ADB5 0 14px, #DAD6CE 14px 24px)" }} />
       <div style={{ position: "absolute", left: 640, top: 740 - h2, width: 240, height: h2, borderRadius: 18, background: `repeating-linear-gradient(180deg, ${MINT} 0 14px, #BFEBD9 14px 24px)` }} />
       <div style={{ position: "absolute", left: 160, width: 320, top: 755, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: 28, color: "#6B6F78" }}>your normal spend</div>
@@ -208,11 +225,11 @@ const Trick: React.FC = () => { // "maximize your benefits without spending more
   );
 };
 const Score: React.FC = () => { // credit score gauge
-  const a = 37.2; const frame = useCurrentFrame();
-  const ang = interpolate(frame, [L(39.9, a), L(40.9, a)], [-70, 55], { ...clamp, easing: Easing.out(Easing.back(1.2)) });
+  const a = 53.4; const frame = useCurrentFrame();
+  const ang = interpolate(frame, [L(56.3, a), L(57.2, a)], [-70, 55], { ...clamp, easing: Easing.out(Easing.back(1.2)) });
   return (
     <>
-      <Serif at={L(37.4, a)} y={70} size={86}>pay it <span style={{ color: MINT }}>in full</span> ✅</Serif>
+      <Serif at={L(53.6, a)} y={70} size={86}>pay it <span style={{ color: MINT }}>in full</span> ✅</Serif>
       <svg style={{ position: "absolute", left: 240, top: 260 }} width={600} height={340} viewBox="0 0 600 340">
         <path d="M 60 300 A 240 240 0 0 1 540 300" fill="none" stroke="#EEEAE2" strokeWidth={48} strokeLinecap="round" />
         <path d="M 60 300 A 240 240 0 0 1 300 60" fill="none" stroke={RED} strokeWidth={48} strokeLinecap="round" opacity={0.35} />
@@ -220,14 +237,14 @@ const Score: React.FC = () => { // credit score gauge
         <g transform={`rotate(${ang} 300 300)`}><line x1={300} y1={300} x2={300} y2={95} stroke={INK} strokeWidth={14} strokeLinecap="round" /></g>
         <circle cx={300} cy={300} r={22} fill={INK} />
       </svg>
-      <Row y={640}><Pill at={L(39.7, a)} bg="#fff" color={INK}>📈 credit score</Pill></Row>
-      <Mascot x={60} y={700} prop="star" at={L(40.5, a)} px={8} />
+      <Row y={640}><Pill at={L(56.2, a)} bg="#fff" color={INK}>📈 credit score</Pill></Row>
+      <Mascot x={60} y={700} prop="star" at={L(56.9, a)} px={8} />
     </>
   );
 };
-const Value: React.FC = () => <Serif at={L(43.5, 41.3)} y={230} size={100} color="#fff">value &gt; spending</Serif>;
+const Value: React.FC = () => <Serif at={L(59.6, 57.6)} y={230} size={100} color="#fff">value &gt; spending</Serif>;
 const Disclaimer: React.FC = () => {
-  const a = 46.1; const frame = useCurrentFrame();
+  const a = 62.4; const frame = useCurrentFrame();
   const item = (txt: string, at: number) => { const on = frame >= L(at, a); return <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "14px 0", opacity: fadeIn(frame, L(at, a) - 6) }}><span style={{ width: 46, height: 46, borderRadius: 12, border: `4px solid ${on ? MINT : "#C9C2B5"}`, background: on ? MINT : "#fff", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 900, transform: `scale(${on ? pop(frame, L(at, a), 6) : 1})` }}>{on ? "✓" : ""}</span><span>{txt}</span></div>; };
   return (
     <>
@@ -235,36 +252,90 @@ const Disclaimer: React.FC = () => {
         <div style={{ padding: "34px 44px", fontFamily: INTER, fontSize: 40, color: INK }}>
           <div style={{ fontWeight: 900, fontSize: 50 }}>ⓘ Not financial advice</div>
           <div style={{ fontFamily: MONO, fontSize: 26, color: "#6B6F78", margin: "10px 0 20px" }}>for information only · do your own research</div>
-          {item("Fits your spending habits", 51.1)}
-          {item("Fits your personal circumstances", 52.5)}
-          {item("Check the latest T&Cs and offer", 47.6)}
+          {item("Fits your spending habits", 67.32)}
+          {item("Fits your personal circumstances", 68.32)}
+          {item("Check the latest T&Cs and offer", 63.6)}
         </div>
       </Card>
     </>
   );
 };
-const Follow: React.FC = () => {
-  const a = 57.9; const frame = useCurrentFrame(); const tap = L(58.4, a); const on = frame >= tap;
-  const press = interpolate(frame, [tap - 3, tap, tap + 5], [1, 0.9, 1], clamp);
+const Insure: React.FC = () => { // "if you travel a lot… everyone pays $50, $100, $250 for travel insurance"
+  const a = 29.9; const frame = useCurrentFrame();
+  const tags: [string, number, number][] = [["$50", 34.62, 140], ["$100", 35.38, 420], ["$250", 35.98, 700]];
   return (
     <>
-      <Row y={140}><div style={{ transform: `scale(${press})` }}><Pill at={2} bg={on ? "#fff" : INK} color={on ? INK : "#fff"} size={44}>{on ? "✓ following" : "➕ follow"}</Pill></div></Row>
-      <div style={{ position: "absolute", left: interpolate(frame, [0, tap], [760, 590], clamp), top: interpolate(frame, [0, tap], [300, 180], clamp), fontSize: 64, opacity: frame < tap + 18 ? 1 : 0 }}>👆</div>
-      <Burst x={540} y={170} at={tap} items={["💳", "✨"]} n={10} dist={170} />
-      <Serif at={4} y={300} size={90}>more <span style={{ color: OR }}>card hacks</span> 💳</Serif>
+      <Serif at={L(30.0, a)} y={70} size={84}>travel a lot? ✈️</Serif>
+      <Serif at={L(32.2, a)} y={190} size={64}>insurance is a <span style={{ color: OR }}>must</span></Serif>
+      {tags.map(([v, at, x], i) => { const k = pop(frame, L(at, a), 10); if (frame < L(at, a)) return null; return (
+        <div key={i} style={{ position: "absolute", left: x, top: 330 + (1 - k) * -200, width: 240, height: 270, transform: `rotate(${[-8, 4, -3][i]}deg)`, opacity: Math.min(1, k * 1.5) }}>
+          <div style={{ position: "absolute", inset: 0, borderRadius: 26, background: "#fff", boxShadow: "0 18px 40px rgba(40,30,20,0.18)", textAlign: "center", paddingTop: 36 }}>
+            <div style={{ fontSize: 60 }}>🛡️</div><div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 60, color: RED }}>{v}</div><div style={{ fontFamily: MONO, fontSize: 22, color: "#6B6F78" }}>insurance</div>
+          </div>
+        </div>); })}
+      <Row y={680}><Pill at={L(36.66, a)} bg={INK} color="#fff">everyone pays for it 😩</Pill></Row>
     </>
   );
 };
-const Outro: React.FC = () => {
-  const frame = useCurrentFrame(); const out = interpolate(frame, [f(OUTRO) - 16, f(OUTRO)], [1, 0], clamp);
+const Covered: React.FC = () => { // "but just getting the card, you'll be covered with travel insurance"
+  const a = 39.0; const frame = useCurrentFrame();
+  return (
+    <>
+      <PlatCard x={120} y={140} w={420} at={2} />
+      <div style={{ position: "absolute", left: 620, top: 120, fontSize: 210, transform: `scale(${pop(frame, L(40.4, a), 10)})` }}>🛡️</div>
+      <Serif at={L(40.6, a)} y={470} size={88}>travel insurance</Serif>
+      <Serif at={L(41.6, a)} y={580} size={100} color={MINT}>included ✓</Serif>
+      <Row y={720}><Pill at={L(42.0, a)} bg="#fff" color="#6B6F78" size={24}>complimentary cover · terms and conditions apply</Pill></Row>
+    </>
+  );
+};
+const More: React.FC = () => { // "want to discover more credit card hacks, travel rewards and smart ways to save money?"
+  const a = 69.9;
+  const items: [string, string, number][] = [["💳", "credit card hacks", 71.08], ["✈️", "travel rewards", 71.86], ["💰", "smart ways to save", 72.66]];
+  return (
+    <>
+      <Serif at={L(70.1, a)} y={70} size={96}>want <span style={{ color: OR }}>more?</span></Serif>
+      {items.map(([ic, txt, at], i) => (
+        <Card key={i} x={110} y={230 + i * 175} w={860} h={150} at={L(at, a)}>
+          <div style={{ display: "flex", alignItems: "center", gap: 26, padding: "28px 36px", fontFamily: INTER, fontWeight: 900, fontSize: 52, color: INK }}><span style={{ fontSize: 70 }}>{ic}</span>{txt}</div>
+        </Card>
+      ))}
+    </>
+  );
+};
+const FollowBtn: React.FC<{ tap: number; size?: number }> = ({ tap, size = 60 }) => { // animated follow button + tapping finger
+  const frame = useCurrentFrame(); const on = frame >= tap;
+  const press = interpolate(frame, [tap - 3, tap, tap + 5], [1, 0.9, 1], clamp);
+  return (
+    <>
+      <div style={{ display: "inline-flex", transform: `scale(${press})` }}>
+        <div style={{ padding: `${size * 0.35}px ${size * 0.9}px`, borderRadius: 999, background: on ? "#fff" : "#0A84FF", color: on ? INK : "#fff", fontFamily: INTER, fontWeight: 900, fontSize: size, boxShadow: "0 16px 34px rgba(10,132,255,0.35)", border: on ? `4px solid ${INK}` : "4px solid transparent" }}>{on ? "✓ Following" : "Follow"}</div>
+      </div>
+      <div style={{ position: "absolute", right: -40, top: interpolate(frame, [0, tap], [120, 30], clamp), fontSize: size * 1.1, opacity: frame < tap + 20 ? 1 : 0 }}>👆</div>
+    </>
+  );
+};
+const Follow: React.FC = () => {
+  const a = 74.5;
+  return (
+    <>
+      <Serif at={2} y={80} size={110}>follow for <span style={{ color: OR }}>more</span></Serif>
+      <Row y={290}><div style={{ position: "relative" }}><FollowBtn tap={L(75.0, a)} /></div></Row>
+      <Serif at={6} y={480} size={70}>Save with Manoj</Serif>
+    </>
+  );
+};
+const Outro: React.FC = () => { // a clear follow ending
+  const frame = useCurrentFrame(); const out = interpolate(frame, [f(OUTRO) - 14, f(OUTRO)], [1, 0], clamp);
   return (
     <Stage>
       <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Serif at={4} y={600} size={150}>Amex <span style={{ color: OR }}>Platinum</span></Serif>
-        <Row y={830}><Pill at={10} bg={OR}>💬 comment CARD</Pill></Row>
-        <Row y={930}><Pill at={16} bg="#fff" color={INK} size={32}>➕ follow for more card hacks</Pill></Row>
-        <Row y={1030}><Pill at={20} bg="#fff" color="#6B6F78" size={24}>Not financial advice · T&Cs apply</Pill></Row>
-        <Mascot x={470} y={1150} prop="star" at={14} px={11} />
+        <PlatCard x={330} y={260} w={420} at={2} />
+        <div style={{ position: "absolute", left: 60, right: 60, top: 640, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 86, lineHeight: 1.05, letterSpacing: -3, color: INK, opacity: fadeIn(frame, 4), transform: `scale(${0.9 + 0.1 * pop(frame, 4, 10)})` }}>FOLLOW FOR MORE<br /><span style={{ color: OR }}>CARD HACKS</span> 💳</div>
+        <Row y={930}><div style={{ position: "relative" }}><FollowBtn tap={f(1.6)} size={64} /></div></Row>
+        <Serif at={10} y={1130} size={76}>Save with Manoj</Serif>
+        <Row y={1260}><Pill at={18} bg="#fff" color="#6B6F78" size={24}>Not financial advice · T&Cs apply</Pill></Row>
+        <Burst x={540} y={1000} at={f(1.6)} items={["💳", "✨", "💰"]} n={12} dist={260} />
       </div>
     </Stage>
   );
@@ -281,7 +352,7 @@ const Scribble: React.FC<{ kind: "arrow" | "circle"; x: number; y: number; w: nu
 };
 type Cut = { a: number; b: number; src: string; from: number; tag?: string; land?: boolean; mark?: { kind: "arrow" | "circle"; x: number; y: number; w: number; h: number; rot?: number }; pos?: string };
 const CUTS: Cut[] = [ // one stock meme moment
-  { a: 7.25, b: 8.05, src: "b/r18/mx36080.mp4", from: 15.0, land: true },
+  { a: 8.7, b: 9.55, src: "b/r18/mx36080.mp4", from: 15.0, land: true },
 ];
 const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
   const frame = useCurrentFrame(); const z = interpolate(frame, [0, f(c.b - c.a)], [1.08, 1.0], clamp);
@@ -300,10 +371,11 @@ const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
 };
 const OPEN_END = 0; // the AI shot now lands on the "tokens wasted" line, not the opening
 type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [ // Higgsfield-generated clips (see demo/ASSETS.md): 28 + 10 + 10 = 48 credits
-  { a: 10.85, b: 12.9, src: "b/r18/ai_hero.mp4", from: 0, tag: "😰 too expensive?" },
-  { a: 16.35, b: 17.9, src: "b/r18/ai_wallet.mp4", from: 0, tag: "✈️ $450 travel credit" },
-  { a: 30.3, b: 31.9, src: "b/r18/ai_coins.mp4", from: 0, tag: "✂️ $1,450 → $600" },
+const AI: AiClip[] = [ // Higgsfield-generated clips (see demo/ASSETS.md): 28 + 10 + 10 + 10 = 58 credits
+  { a: 12.45, b: 14.6, src: "b/r18/ai_hero.mp4", from: 0, tag: "😰 too expensive?" },
+  { a: 19.15, b: 20.8, src: "b/r18/ai_wallet.mp4", from: 0, tag: "✈️ $450 travel credit" },
+  { a: 37.3, b: 39.0, src: "b/r18/ai_umbrella.mp4", from: 0, tag: "🛡️ covered" },
+  { a: 46.4, b: 48.0, src: "b/r18/ai_coins.mp4", from: 0, tag: "✂️ $1,450 → $600" },
 ];
 const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
   const frame = useCurrentFrame(); const dur = f(c.b - c.a);
@@ -321,20 +393,22 @@ const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
 type Kind = "split" | "face" | "full";
 type Seg = { a: number; b: number; kind: Kind; C?: React.FC };
 const SEGS: Seg[] = [
-  { a: 0, b: 3.7, kind: "face", C: Open },
-  { a: 3.7, b: 8.05, kind: "split", C: Worth },
-  { a: 8.05, b: 10.85, kind: "full", C: Page },
-  { a: 10.85, b: 16.3, kind: "split", C: Maths1 },
-  { a: 16.3, b: 21.2, kind: "split", C: Maths2 },
-  { a: 21.2, b: 27.1, kind: "full", C: Perks },
-  { a: 27.1, b: 30.3, kind: "split", C: Maths3 },
-  { a: 30.3, b: 32.7, kind: "split", C: Six },
-  { a: 32.7, b: 37.2, kind: "split", C: Trick },
-  { a: 37.2, b: 41.3, kind: "split", C: Score },
-  { a: 41.3, b: 46.1, kind: "face", C: Value },
-  { a: 46.1, b: 53.6, kind: "split", C: Disclaimer },
-  { a: 53.6, b: 57.9, kind: "face" },
-  { a: 57.9, b: D.duration, kind: "split", C: Follow },
+  { a: 0, b: 5.2, kind: "face", C: Open },
+  { a: 5.2, b: 9.55, kind: "split", C: Worth },
+  { a: 9.55, b: 12.45, kind: "full", C: Page },
+  { a: 12.45, b: 17.4, kind: "split", C: Maths1 },
+  { a: 17.4, b: 24.0, kind: "split", C: Maths2 },
+  { a: 24.0, b: 29.9, kind: "full", C: Perks },
+  { a: 29.9, b: 39.0, kind: "split", C: Insure },
+  { a: 39.0, b: 43.2, kind: "split", C: Covered },
+  { a: 43.2, b: 46.4, kind: "split", C: Maths3 },
+  { a: 46.4, b: 48.9, kind: "split", C: Six },
+  { a: 48.9, b: 53.4, kind: "split", C: Trick },
+  { a: 53.4, b: 57.6, kind: "split", C: Score },
+  { a: 57.6, b: 62.4, kind: "face", C: Value },
+  { a: 62.4, b: 69.9, kind: "split", C: Disclaimer },
+  { a: 69.9, b: 74.5, kind: "split", C: More },
+  { a: 74.5, b: D.duration, kind: "split", C: Follow },
   { a: D.duration, b: END, kind: "full", C: Outro },
 ];
 const segAt = (t: number) => SEGS.find((s) => t >= s.a && t < s.b) ?? SEGS[SEGS.length - 1];
@@ -370,10 +444,10 @@ const Shot: React.FC<{ s: Seg; prev?: Seg }> = ({ s, prev }) => {
 
 /* captions: bold white word chunks over the chest (face/split), a black pill on full graphics */
 const chunks = chunkWords(D.words, 3, 16);
-const KEY = /^(\$|card|Amex|Platinum|credits?|lounges|CARD|value|1,500|insurance)/i;
+const KEY = /^(\$|card|Amex|Platinum|credits?|lounges|value|1,500|insurance|follow)/i;
 const Captions: React.FC = () => {
   const t = useCurrentFrame() / FPS;
-  if ((t >= 53.8 && t < 57.9) || t >= D.duration) return null;
+  if (t >= D.duration) return null;
   const c = activeChunk(chunks, t); if (!c) return null;
   const s = segAt(t); const inCut = CUTS.some((c) => t >= c.a && t < c.b) || AI.some((c) => t >= c.a && t < c.b);
   const top = inCut ? 1500 : s.kind === "split" ? 1640 : s.kind === "face" ? 1450 : 1700;
@@ -397,15 +471,16 @@ export const Reel18: React.FC = () => {
   const zf = since < 10 ? interpolate(since, [0, 9], [1.06, 1.0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
   const punch = 1;
   const sfx: [number, string, number][] = [
-    [0.05, "pop", 0.12], [2.1, "impact", 0.07], [3.7, "swish", 0.07], [5.3, "pop", 0.1], [7.25, "whoosh", 0.06], [8.05, "swish", 0.07], [9.9, "click", 0.1],
-    [10.85, "impact", 0.09], [11.4, "riser", 0.05], [13.3, "click", 0.1], [16.35, "whoosh", 0.07], [17.95, "8bit_coin", 0.08], [19.4, "8bit_coin", 0.08],
-    [21.2, "swish", 0.07], [22.2, "pop", 0.1], [24.76, "pop", 0.1], [25.74, "pop", 0.1], [27.3, "ding", 0.1], [30.3, "whoosh", 0.07], [31.9, "8bit_coin", 0.09],
-    [32.4, "ding", 0.1], [33.7, "click", 0.1], [39.9, "riser", 0.05], [40.9, "ding", 0.1], [43.5, "pop", 0.1], [47.6, "click", 0.1], [51.1, "click", 0.1], [52.5, "click", 0.1],
-    [58.4, "pop", 0.12], [D.duration + 0.05, "8bit_levelup", 0.08],
+    [0.05, "pop", 0.12], [3.62, "impact", 0.07], [5.2, "swish", 0.07], [7.4, "pop", 0.1], [8.7, "whoosh", 0.06], [9.55, "swish", 0.07], [10.6, "click", 0.1],
+    [12.45, "impact", 0.09], [13.0, "riser", 0.05], [14.72, "click", 0.1], [16.12, "pop", 0.1], [19.15, "whoosh", 0.07], [20.9, "8bit_coin", 0.08], [22.25, "8bit_coin", 0.08],
+    [24.0, "swish", 0.07], [25.0, "pop", 0.1], [27.38, "pop", 0.1], [28.52, "pop", 0.1], [30.0, "whoosh", 0.06], [34.62, "click", 0.1], [35.38, "click", 0.1], [35.98, "click", 0.1],
+    [37.3, "whoosh", 0.07], [40.4, "ding", 0.1], [43.4, "ding", 0.09], [46.4, "whoosh", 0.07], [48.3, "8bit_coin", 0.09], [48.8, "ding", 0.1], [49.9, "click", 0.1],
+    [56.3, "riser", 0.05], [57.2, "ding", 0.1], [59.6, "pop", 0.1], [63.6, "click", 0.1], [67.32, "click", 0.1], [68.32, "click", 0.1],
+    [71.08, "pop", 0.1], [71.86, "pop", 0.1], [72.66, "pop", 0.1], [75.0, "pop", 0.12], [D.duration + 1.6, "8bit_levelup", 0.09],
   ];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <AbsoluteFill style={{ transform: `scale(${zf * 1.55})`, transformOrigin: "55% 60%" }}>
+      <AbsoluteFill style={{ transform: `scale(${zf * 1.75})`, transformOrigin: "55% 60%" }}>
         <OffthreadVideo src={staticFile(BASE)} muted style={{ width: "100%", height: "100%" }} />
       </AbsoluteFill>
       {SEGS.map((s, i) => (s.kind === "face" && !s.C ? null : (

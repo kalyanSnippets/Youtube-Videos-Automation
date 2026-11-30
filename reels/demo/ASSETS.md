@@ -37,3 +37,4 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 30 Nov 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_wallet.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_coins.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026; Reel 18 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
+| ai_umbrella.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026; Reel 18 total now 58 credits | Higgsfield | user-owned generation | Not required | USE |
