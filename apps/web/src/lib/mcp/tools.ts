@@ -1,0 +1,610 @@
+import { desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { db, ensureSchemaPatches, schema } from "@yaos/database";
+import {
+  clearPromptLibraryCache,
+  getCommentRow,
+  processStoredComment,
+  recentComments,
+  replyStats,
+  replyWithText,
+  resolveContentKind,
+  splitKeywords,
+  type CommentRow,
+} from "@yaos/comment-bot";
+import { approveScript, selectIdea, AGENT_STEPS, isAgentStep } from "@yaos/agents";
+import { CONTENT_TYPES, type ContentType } from "@yaos/shared";
+import { latestStats } from "@/lib/channel-stats";
+import { startAgentStep } from "@/lib/agent-jobs";
+import { createProjectRecord } from "@/lib/projects-core";
+import { importUploadPackage, linkPlannedPost, listPlannedPosts } from "@/lib/upload-packages";
+import { refreshPublicSite } from "@/lib/public-data";
+import { readAttachment, readUpload } from "@/lib/prompt-import";
+import { setAttachment } from "@/lib/video-files";
+import { runVideoSync } from "@/lib/video-sync";
+
+/**
+ * The tools Hermes (or any MCP client holding the key) can use in AI with Kalyan OS. Reads are
+ * free to call; writes change the site, the videos or post replies, and say so in their
+ * description so the agent confirms with the creator first.
+ */
+
+type Json = Record<string, unknown>;
+export interface Tool {
+  name: string;
+  description: string;
+  inputSchema: Json;
+  /** Changes something (shown in the description; the Kalyan OS skill asks Hermes to confirm these). */
+  write: boolean;
+  run(args: Json): Promise<unknown>;
+}
+
+const site = () => (process.env.SITE_URL ?? process.env.URL ?? "").replace(/\/$/, "");
+type VideoRow = typeof schema.videos.$inferSelect;
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const num = (v: unknown, d: number, max: number) => Math.min(max, Math.max(1, Number.isFinite(Number(v)) ? Number(v) : d));
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+function kindLabel(v: Pick<VideoRow, "platform" | "format">): string {
+  if (v.platform === "YOUTUBE") return v.format === "SHORT" ? "YouTube Short" : "YouTube video";
+  return v.format === "REEL" ? "Instagram Reel" : "Instagram post";
+}
+
+function videoSummary(v: VideoRow) {
+  return {
+    id: v.id,
+    title: v.title,
+    type: kindLabel(v),
+    published: v.publishedAt?.toISOString().slice(0, 10) ?? null,
+    keyword: v.keyword,
+    has_content: Boolean(v.prompt?.trim() || v.attachmentName),
+    content_kind: resolveContentKind(v),
+    file: v.attachmentName,
+    bot_on: v.botEnabled,
+    hidden: v.hidden,
+    views: v.views,
+    page: `${site()}/v/${v.slug}`,
+    watch: v.watchUrl,
+  };
+}
+
+/** A video by id, by its page slug, "latest" (optionally "latest short/reel/youtube/instagram"), or words from its title. */
+async function findVideo(ref: unknown): Promise<VideoRow> {
+  const r = str(ref);
+  if (!r) throw new Error("Say which video: its id, 'latest', 'latest short', or words from its title.");
+  if (isUuid(r)) {
+    const [v] = await db.select().from(schema.videos).where(eq(schema.videos.id, r));
+    if (v) return v;
+  }
+  const [bySlug] = await db.select().from(schema.videos).where(eq(schema.videos.slug, r));
+  if (bySlug) return bySlug;
+  const latest = r.toLowerCase().match(/^(latest|newest|last)\s*(short|reel|video|youtube|instagram|post)?$/);
+  const all = await db.select().from(schema.videos).where(eq(schema.videos.hidden, false)).orderBy(desc(schema.videos.publishedAt));
+  if (latest) {
+    const want = latest[2];
+    const pick = all.find((v) =>
+      !want ? true
+      : want === "short" ? v.platform === "YOUTUBE" && v.format === "SHORT"
+      : want === "reel" ? v.platform === "INSTAGRAM" && v.format === "REEL"
+      : want === "youtube" || want === "video" ? v.platform === "YOUTUBE"
+      : v.platform === "INSTAGRAM",
+    );
+    if (pick) return pick;
+  }
+  const words = r.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const scored = all
+    .map((v) => ({ v, score: words.filter((w) => `${v.title} ${v.keyword ?? ""}`.toLowerCase().includes(w)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length) throw new Error(`No video matches "${r}". Use list_videos to see them.`);
+  if (scored.length > 1 && scored[0]!.score === scored[1]!.score && scored[0]!.score < words.length) {
+    throw new Error(
+      `"${r}" matches several videos: ${scored.slice(0, 5).map((x) => `${kindLabel(x.v)} "${x.v.title}" (id ${x.v.id})`).join("; ")}. Use the id.`,
+    );
+  }
+  return scored[0]!.v;
+}
+
+async function findProject(ref: unknown) {
+  const r = str(ref);
+  if (isUuid(r)) {
+    const [p] = await db.select().from(schema.projects).where(eq(schema.projects.id, r));
+    if (p) return p;
+  }
+  const rows = await db
+    .select()
+    .from(schema.projects)
+    .where(r && r !== "latest" ? or(ilike(schema.projects.title, `%${r}%`), ilike(schema.projects.seedIdea, `%${r}%`)) : undefined)
+    .orderBy(desc(schema.projects.createdAt))
+    .limit(1);
+  if (!rows[0]) throw new Error(`No Studio project matches "${r}". Use list_projects.`);
+  return rows[0];
+}
+
+function commentSummary(c: CommentRow, videos: Map<string, VideoRow>) {
+  const v = c.mediaId ? videos.get(`${c.platform}:${c.mediaId}`) : undefined;
+  return {
+    id: c.id,
+    platform: c.platform,
+    author: c.authorName,
+    text: c.commentText,
+    when: c.createdAt.toISOString(),
+    status: c.status,
+    what_bot_did: c.action,
+    reply: c.publicReply,
+    dm: c.privateReply,
+    why_no_reply: c.skipReason,
+    error: c.error,
+    video: v ? { id: v.id, title: v.title, bot_on: v.botEnabled } : null,
+  };
+}
+
+async function videosForComments(comments: CommentRow[]) {
+  const ids = [...new Set(comments.map((c) => c.mediaId).filter((x): x is string => Boolean(x)))];
+  const rows = ids.length ? await db.select().from(schema.videos).where(inArray(schema.videos.externalId, ids)) : [];
+  return new Map(rows.map((v) => [`${v.platform}:${v.externalId}`, v]));
+}
+
+function changed() {
+  clearPromptLibraryCache();
+  refreshPublicSite();
+}
+
+/** Downloads a file for a video (Google Drive "anyone with the link" files work too). */
+async function downloadFile(url: string): Promise<File> {
+  let target = url;
+  const drive = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if (drive) target = `https://drive.google.com/uc?export=download&id=${drive[1]}`;
+  const docs = url.match(/docs\.google\.com\/document\/d\/([\w-]+)/);
+  if (docs) target = `https://docs.google.com/document/d/${docs[1]}/export?format=pdf`;
+  const res = await fetch(target, { redirect: "follow", signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Couldn't download the file (${res.status}). Make sure the link is public.`);
+  const type = res.headers.get("content-type") ?? "";
+  if (type.includes("text/html")) throw new Error("That link opens a web page, not a file. Share it as 'Anyone with the link' or use a direct download link.");
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const fromHeader = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1];
+  const ext = type.includes("pdf") ? "pdf" : type.includes("wordprocessingml") ? "docx" : type.includes("markdown") ? "md" : "txt";
+  const name = decodeURIComponent(fromHeader ?? "") || (docs ? "document.pdf" : url.split("/").pop()?.split("?")[0] || `file.${ext}`);
+  return new File([await res.arrayBuffer()], /\.(pdf|docx|md|txt)$/i.test(name) ? name : `${name}.${ext}`, { type });
+}
+
+async function attach(video: VideoRow, file: File) {
+  const stored = await readAttachment(file); // size (5 MB) and type checks
+  const text = await readUpload(file).catch(() => null);
+  await setAttachment(video.id, stored);
+  if (!video.prompt?.trim() && text?.text) {
+    await db.update(schema.videos).set({ prompt: text.text, promptSource: "file", promptFilename: stored.name, updatedAt: new Date() }).where(eq(schema.videos.id, video.id));
+  }
+  changed();
+  return { ok: true, video: video.title, file: stored.name, size_kb: Math.round(stored.size / 1024), page: `${site()}/v/${video.slug}` };
+}
+
+export const TOOLS: Tool[] = [
+  // ------------------------------------------------------------------ read
+  {
+    name: "overview",
+    write: false,
+    description:
+      "START HERE. What needs Kalyan's attention right now in AI with Kalyan OS: comments the bot failed on, new videos with no prompt/resource, upload-package videos still waiting, Studio projects in progress, plus subscriber/follower numbers and bot reply counts for the last 24 hours.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      await ensureSchemaPatches();
+      const [videos, comments, stats, counts, packages, projects] = await Promise.all([
+        db.select().from(schema.videos).where(eq(schema.videos.hidden, false)).orderBy(desc(schema.videos.publishedAt)),
+        recentComments(60),
+        latestStats(),
+        replyStats().catch(() => ({})),
+        listPlannedPosts(),
+        db.select().from(schema.projects).orderBy(desc(schema.projects.updatedAt)).limit(5),
+      ]);
+      const vmap = await videosForComments(comments);
+      const failed = comments.filter((c) => c.status === "FAILED" || (c.status === "PROCESSING" && Date.now() - c.updatedAt.getTime() > 60_000));
+      const botOff = comments.filter((c) => c.status === "SKIPPED" && /Bot is off/.test(c.skipReason ?? "")).slice(0, 10);
+      return {
+        youtube: stats.youtube,
+        instagram: stats.instagram,
+        bot_last_24h: counts,
+        failed_comments: failed.map((c) => commentSummary(c, vmap)),
+        comments_skipped_because_bot_off: botOff.map((c) => commentSummary(c, vmap)),
+        videos_needing_content: videos.filter((v) => !v.prompt?.trim() && !v.attachmentName).slice(0, 15).map(videoSummary),
+        videos_with_bot_on: videos.filter((v) => v.botEnabled).length,
+        newest_videos: videos.slice(0, 5).map(videoSummary),
+        upload_packages_waiting: packages.filter((p) => !p.matchedVideoIds.length).map((p) => ({ id: p.id, label: p.label, keywords: p.keywords })),
+        studio_projects: projects.map((p) => ({ id: p.id, title: p.title, stage: p.currentStage, updated: p.updatedAt.toISOString() })),
+      };
+    },
+  },
+  {
+    name: "list_videos",
+    write: false,
+    description: "List Kalyan's YouTube videos/Shorts and Instagram Reels/posts with keyword, whether they have a prompt/resource, bot on/off, views and public page link.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        platform: { type: "string", enum: ["youtube", "instagram", "all"], default: "all" },
+        filter: { type: "string", enum: ["all", "needs_content", "ready", "bot_on", "bot_off", "hidden"], default: "all" },
+        search: { type: "string", description: "Words from the title or keyword" },
+        limit: { type: "number", default: 20 },
+      },
+    },
+    async run(a) {
+      let rows = await db.select().from(schema.videos).orderBy(desc(schema.videos.publishedAt));
+      const p = str(a.platform);
+      if (p === "youtube") rows = rows.filter((v) => v.platform === "YOUTUBE");
+      if (p === "instagram") rows = rows.filter((v) => v.platform === "INSTAGRAM");
+      const f = str(a.filter) || "all";
+      const has = (v: VideoRow) => Boolean(v.prompt?.trim() || v.attachmentName);
+      rows = rows.filter((v) =>
+        f === "hidden" ? v.hidden
+        : v.hidden ? false
+        : f === "needs_content" ? !has(v)
+        : f === "ready" ? has(v)
+        : f === "bot_on" ? v.botEnabled
+        : f === "bot_off" ? !v.botEnabled
+        : true,
+      );
+      const q = str(a.search).toLowerCase();
+      if (q) rows = rows.filter((v) => `${v.title} ${v.keyword ?? ""}`.toLowerCase().includes(q));
+      return rows.slice(0, num(a.limit, 20, 100)).map(videoSummary);
+    },
+  },
+  {
+    name: "get_video",
+    write: false,
+    description: "Full details of one video: description, keyword, the prompt/resource text (first 3000 characters), attached file, bot switch, stats and links. 'video' can be an id, 'latest', 'latest short', 'latest reel', or words from the title.",
+    inputSchema: { type: "object", properties: { video: { type: "string" } }, required: ["video"] },
+    async run(a) {
+      const v = await findVideo(a.video);
+      return {
+        ...videoSummary(v),
+        description: v.description?.slice(0, 1500) ?? null,
+        name: v.resourceTitle,
+        content_text: v.prompt?.slice(0, 3000) ?? null,
+        content_kind_setting: v.contentKind ?? "automatic",
+        extra_link: v.extraLink,
+        duration_seconds: v.durationSeconds,
+        stats: { views: v.views, watch_minutes: v.watchMinutes, avg_view_percent: v.avgViewPercent, subscribers_gained: v.subscribersGained, likes: v.likes, comments: v.commentsCount, site_visits: v.pageViews },
+        file_download: v.attachmentName ? `${site()}/v/${v.slug}/file` : null,
+      };
+    },
+  },
+  {
+    name: "analytics",
+    write: false,
+    description: "Channel numbers (YouTube subscribers, Instagram followers, 7-day change) and the best and weakest recent videos by views, watch % and subscribers gained.",
+    inputSchema: { type: "object", properties: { limit: { type: "number", default: 10 } } },
+    async run(a) {
+      const [stats, videos] = await Promise.all([latestStats(), db.select().from(schema.videos).where(eq(schema.videos.hidden, false)).orderBy(desc(schema.videos.publishedAt))]);
+      const withViews = videos.filter((v) => v.views !== null);
+      const n = num(a.limit, 10, 50);
+      const row = (v: VideoRow) => ({ title: v.title, type: kindLabel(v), published: v.publishedAt?.toISOString().slice(0, 10), views: v.views, avg_view_percent: v.avgViewPercent, subscribers_gained: v.subscribersGained, site_visits: v.pageViews });
+      return {
+        youtube: stats.youtube,
+        instagram: stats.instagram,
+        note: withViews.length ? undefined : "No per-video YouTube Analytics yet. Turn on YouTube Analytics (Reconnect YouTube) to get views and watch %.",
+        latest_videos: videos.slice(0, n).map(row),
+        top_by_views: [...withViews].sort((x, y) => (y.views ?? 0) - (x.views ?? 0)).slice(0, n).map(row),
+        top_by_subscribers: [...withViews].sort((x, y) => (y.subscribersGained ?? 0) - (x.subscribersGained ?? 0)).slice(0, n).map(row),
+      };
+    },
+  },
+  {
+    name: "list_comments",
+    write: false,
+    description: "Recent YouTube and Instagram comments the comment bot saw, what it replied, and which failed or got no reply. Use the comment id with reply_to_comment or retry_comment.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        status: { type: "string", enum: ["needs_attention", "failed", "replied", "no_reply", "all"], default: "all" },
+        platform: { type: "string", enum: ["youtube", "instagram", "all"], default: "all" },
+        limit: { type: "number", default: 20 },
+      },
+    },
+    async run(a) {
+      let rows = await recentComments(200);
+      const p = str(a.platform);
+      if (p === "youtube") rows = rows.filter((c) => c.platform === "YOUTUBE");
+      if (p === "instagram") rows = rows.filter((c) => c.platform === "INSTAGRAM");
+      const s = str(a.status) || "all";
+      rows = rows.filter((c) =>
+        s === "failed" ? c.status === "FAILED"
+        : s === "replied" ? c.status === "REPLIED"
+        : s === "no_reply" ? c.status === "SKIPPED"
+        : s === "needs_attention" ? c.status === "FAILED" || (c.status === "SKIPPED" && /Bot is off|keyword/i.test(c.skipReason ?? ""))
+        : true,
+      );
+      rows = rows.slice(0, num(a.limit, 20, 100));
+      const vmap = await videosForComments(rows);
+      return rows.map((c) => commentSummary(c, vmap));
+    },
+  },
+  {
+    name: "list_upload_packages",
+    write: false,
+    description: "Videos imported from Claude's upload packages: keyword, prompt name, and whether each has been matched to its posted video yet.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const [posts, videos] = await Promise.all([listPlannedPosts(), db.select({ id: schema.videos.id, title: schema.videos.title }).from(schema.videos)]);
+      const titles = new Map(videos.map((v) => [v.id, v.title]));
+      return posts.map((p) => ({
+        id: p.id,
+        label: p.label,
+        keywords: p.keywords,
+        prompt_name: p.promptName,
+        status: p.matchedVideoIds.length ? "set up" : "waiting for the video",
+        matched_videos: p.matchedVideoIds.map((id) => titles.get(id) ?? id),
+        note: p.note,
+      }));
+    },
+  },
+  {
+    name: "list_projects",
+    write: false,
+    description: "Studio video projects (the pre-production pipeline: idea research → references → claims → script → production plan → shot list) with their current stage.",
+    inputSchema: { type: "object", properties: { limit: { type: "number", default: 10 } } },
+    async run(a) {
+      const rows = await db.select().from(schema.projects).orderBy(desc(schema.projects.updatedAt)).limit(num(a.limit, 10, 50));
+      return rows.map((p) => ({ id: p.id, title: p.title, stage: p.currentStage, content_type: p.contentType, created: p.createdAt.toISOString().slice(0, 10), link: `${site()}/projects/${p.id}` }));
+    },
+  },
+  {
+    name: "get_project",
+    write: false,
+    description: "One Studio project: stage, researched ideas (with ids for select_idea), the selected idea, the latest script (status and text), and whether an AI step is still running.",
+    inputSchema: { type: "object", properties: { project: { type: "string", description: "Project id, words from its title, or 'latest'" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      const [ideas, scripts, runs] = await Promise.all([
+        db.select().from(schema.videoIdeas).where(eq(schema.videoIdeas.projectId, p.id)).orderBy(desc(schema.videoIdeas.overallScore)),
+        db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version)).limit(1),
+        db.select().from(schema.agentRuns).where(eq(schema.agentRuns.projectId, p.id)).orderBy(desc(schema.agentRuns.createdAt)).limit(6),
+      ]);
+      const script = scripts[0];
+      return {
+        id: p.id,
+        title: p.title,
+        stage: p.currentStage,
+        link: `${site()}/projects/${p.id}`,
+        ideas: ideas.slice(0, 6).map((i) => ({ id: i.id, title: i.workingTitle, hook: i.hook, score: i.overallScore, selected: i.isSelected, why_now: i.whyNow })),
+        latest_script: script ? { id: script.id, version: script.version, status: script.status, words: script.estimatedWordCount, text: script.narrationMarkdown.slice(0, 6000) } : null,
+        recent_ai_steps: runs.map((r) => ({ agent: r.agentName, status: r.status, error: r.errorDetails, at: r.createdAt.toISOString() })),
+        steps_available: AGENT_STEPS,
+      };
+    },
+  },
+  {
+    name: "get_brand_notes",
+    write: false,
+    description: "Kalyan's 'About me' notes that the comment bot's AI uses to answer viewer questions in his voice (gear, schedule, FAQs, links).",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const [s] = await db.select({ about: schema.siteSettings.about, tagline: schema.siteSettings.tagline }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1));
+      return { about: s?.about ?? "", tagline: s?.tagline ?? "" };
+    },
+  },
+
+  // ------------------------------------------------------------------ write
+  {
+    name: "update_video",
+    write: true,
+    description:
+      "WRITE: change a video's card. Set the comment keyword(s) (comma-separated), the prompt or resource text, its display name, whether viewers see it as a 'prompt' or 'resource', an extra link, the comment bot switch, or hide it. Only the fields you pass change. Changes show on the public site and in bot replies straight away.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        video: { type: "string", description: "Video id, 'latest', 'latest short', 'latest reel', or words from the title" },
+        keyword: { type: "string", description: "e.g. 'IMMICH' or 'GAME, GAMES'. Empty string removes it." },
+        content_text: { type: "string", description: "The prompt or resource text viewers get. Empty string removes it." },
+        name: { type: "string", description: "Display name, e.g. 'Immich setup guide'" },
+        content_kind: { type: "string", enum: ["prompt", "resource", "automatic"] },
+        extra_link: { type: "string" },
+        bot_enabled: { type: "boolean", description: "Turn the comment bot on/off for this video" },
+        hidden: { type: "boolean" },
+      },
+      required: ["video"],
+    },
+    async run(a) {
+      const v = await findVideo(a.video);
+      const set: Partial<typeof schema.videos.$inferInsert> = { updatedAt: new Date() };
+      if (typeof a.keyword === "string") set.keyword = splitKeywords(a.keyword).join(", ") || null;
+      if (typeof a.content_text === "string") {
+        set.prompt = a.content_text.trim() || null;
+        set.promptSource = a.content_text.trim() ? "hermes" : null;
+      }
+      if (typeof a.name === "string") set.resourceTitle = a.name.trim().slice(0, 200) || null;
+      if (typeof a.content_kind === "string") set.contentKind = a.content_kind === "prompt" || a.content_kind === "resource" ? a.content_kind : null;
+      if (typeof a.extra_link === "string") set.extraLink = /^https?:\/\//.test(a.extra_link.trim()) ? a.extra_link.trim() : null;
+      if (typeof a.bot_enabled === "boolean") set.botEnabled = a.bot_enabled;
+      if (typeof a.hidden === "boolean") set.hidden = a.hidden;
+      await db.update(schema.videos).set(set).where(eq(schema.videos.id, v.id));
+      changed();
+      const [after] = await db.select().from(schema.videos).where(eq(schema.videos.id, v.id));
+      return { ok: true, video: videoSummary(after!) };
+    },
+  },
+  {
+    name: "attach_file_from_url",
+    write: true,
+    description:
+      "WRITE: attach a document (PDF, Word .docx, .md or .txt, up to 5 MB) to a video from a link: a public Google Drive file, a Google Doc (sent as PDF), GitHub raw link or any direct download. The website then shows it as a formatted document with a Download button, and the bot sends its download link.",
+    inputSchema: { type: "object", properties: { video: { type: "string" }, url: { type: "string" } }, required: ["video", "url"] },
+    async run(a) {
+      const v = await findVideo(a.video);
+      return attach(v, await downloadFile(str(a.url)));
+    },
+  },
+  {
+    name: "attach_file",
+    write: true,
+    description: "WRITE: attach a document you already have (e.g. a file Kalyan sent on Telegram) to a video. Pass the file as base64. PDF, .docx, .md or .txt, up to about 4 MB.",
+    inputSchema: {
+      type: "object",
+      properties: { video: { type: "string" }, filename: { type: "string", description: "e.g. Immich_Setup_Guide.pdf" }, base64: { type: "string" } },
+      required: ["video", "filename", "base64"],
+    },
+    async run(a) {
+      const v = await findVideo(a.video);
+      const bytes = Buffer.from(str(a.base64).replace(/^data:[^,]+,/, ""), "base64");
+      return attach(v, new File([bytes], str(a.filename) || "resource.pdf"));
+    },
+  },
+  {
+    name: "remove_file",
+    write: true,
+    description: "WRITE: remove the attached document from a video.",
+    inputSchema: { type: "object", properties: { video: { type: "string" } }, required: ["video"] },
+    async run(a) {
+      const v = await findVideo(a.video);
+      await setAttachment(v.id, null);
+      changed();
+      return { ok: true, video: v.title };
+    },
+  },
+  {
+    name: "import_upload_package",
+    write: true,
+    description:
+      "WRITE: import an upload package (the Markdown Claude writes for a batch of videos). Every video in it that offers something for a comment keyword is remembered; already-posted videos are set up now (keyword, prompt, bot on) and the rest are set up automatically when they go live.",
+    inputSchema: { type: "object", properties: { markdown: { type: "string" } }, required: ["markdown"] },
+    async run(a) {
+      const summary = await importUploadPackage(str(a.markdown));
+      changed();
+      return summary;
+    },
+  },
+  {
+    name: "link_package_to_video",
+    write: true,
+    description: "WRITE: if an upload-package item matched the wrong video (or none), set it up on the right one. Get item ids from list_upload_packages.",
+    inputSchema: { type: "object", properties: { package_item: { type: "string" }, video: { type: "string" } }, required: ["package_item", "video"] },
+    async run(a) {
+      const v = await findVideo(a.video);
+      const note = await linkPlannedPost(str(a.package_item), v.id);
+      changed();
+      return { ok: true, note };
+    },
+  },
+  {
+    name: "reply_to_comment",
+    write: true,
+    description: "WRITE, PUBLIC: post Kalyan's own reply under a comment on YouTube or Instagram (visible to everyone). Get the comment id from list_comments or overview. Always show Kalyan the exact text and get a yes first.",
+    inputSchema: { type: "object", properties: { comment_id: { type: "string" }, text: { type: "string" } }, required: ["comment_id", "text"] },
+    async run(a) {
+      const r = await replyWithText(str(a.comment_id), str(a.text));
+      return { ok: true, posted_on: r.platform, to: r.author };
+    },
+  },
+  {
+    name: "retry_comment",
+    write: true,
+    description: "WRITE, PUBLIC: let the comment bot try a failed or skipped comment again now (after fixing the problem, e.g. turning the video's bot on). It posts the bot's normal reply.",
+    inputSchema: { type: "object", properties: { comment_id: { type: "string" } }, required: ["comment_id"] },
+    async run(a) {
+      const row = await getCommentRow(str(a.comment_id));
+      if (!row) throw new Error("That comment isn't in the Comment Bot list.");
+      return processStoredComment(row.id);
+    },
+  },
+  {
+    name: "sync_videos_now",
+    write: true,
+    description: "Check YouTube and Instagram for new videos right now (normally this happens every hour) and refresh stats. New videos appear with the bot off.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const report = await runVideoSync();
+      changed();
+      return report;
+    },
+  },
+  {
+    name: "start_new_video",
+    write: true,
+    description:
+      "WRITE: start a new Studio video project from an idea. The AI researches and scores video ideas in the background (1-3 minutes); then use get_project to see them and select_idea to pick one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        idea: { type: "string", description: "The topic or seed idea" },
+        content_type: { type: "string", enum: [...CONTENT_TYPES] },
+        duration_minutes: { type: "number", description: "Target length; 1 for a Short" },
+        language: { type: "string", default: "en" },
+      },
+      required: ["idea"],
+    },
+    async run(a) {
+      const type = (CONTENT_TYPES as readonly string[]).includes(str(a.content_type)) ? (str(a.content_type) as ContentType) : undefined;
+      const p = await createProjectRecord(
+        { seedIdea: str(a.idea), contentType: type, targetDurationMinutes: a.duration_minutes ? num(a.duration_minutes, 8, 60) : undefined, language: str(a.language) || "en" },
+        "AGENT",
+      );
+      return { ok: true, project_id: p.id, title: p.title, link: `${site()}/projects/${p.id}/ideas`, next: "Idea research is running. Check get_project in about 2 minutes." };
+    },
+  },
+  {
+    name: "select_idea",
+    write: true,
+    description: "WRITE: pick which researched idea a Studio project goes ahead with (idea ids come from get_project).",
+    inputSchema: { type: "object", properties: { project: { type: "string" }, idea_id: { type: "string" } }, required: ["project", "idea_id"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      await selectIdea(db, p.id, str(a.idea_id), "Hermes");
+      return { ok: true, next: "Run the 'references' step, then 'claims', then 'script' (run_studio_step)." };
+    },
+  },
+  {
+    name: "run_studio_step",
+    write: true,
+    description:
+      "WRITE: run one AI step of a Studio project in the background: ideas (re-research), references (competitor videos), claims (fact check), methodology (experiment design), script (write the script), production (production plan; needs an approved script), assets (shot list). Takes 1-5 minutes; check with get_project.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, step: { type: "string", enum: [...AGENT_STEPS] } },
+      required: ["project", "step"],
+    },
+    async run(a) {
+      const p = await findProject(a.project);
+      const step = str(a.step);
+      if (!isAgentStep(step)) throw new Error(`Unknown step. Use one of: ${AGENT_STEPS.join(", ")}`);
+      await startAgentStep(p.id, step);
+      return { ok: true, project: p.title, step, link: `${site()}/projects/${p.id}`, next: "Running in the background. Check get_project in 1-5 minutes." };
+    },
+  },
+  {
+    name: "approve_script",
+    write: true,
+    description: "WRITE: approve a Studio project's latest script so production planning can start. If claims are still unverified, pass override_reason (only with Kalyan's say-so).",
+    inputSchema: { type: "object", properties: { project: { type: "string" }, override_reason: { type: "string" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      const [script] = await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version)).limit(1);
+      if (!script) throw new Error("This project has no script yet. Run the 'script' step first.");
+      const reason = str(a.override_reason);
+      await approveScript(db, p.id, script.id, "Kalyan (via Hermes)", Boolean(reason), reason || undefined);
+      return { ok: true, next: "Run the 'production' step, then 'assets'." };
+    },
+  },
+  {
+    name: "update_brand_notes",
+    write: true,
+    description: "WRITE: update the 'About me' notes the comment bot's AI uses to answer viewers (gear, schedule, FAQs, links). mode 'append' adds to the end; 'replace' overwrites.",
+    inputSchema: {
+      type: "object",
+      properties: { notes: { type: "string" }, mode: { type: "string", enum: ["append", "replace"], default: "append" } },
+      required: ["notes"],
+    },
+    async run(a) {
+      const [s] = await db.select({ about: schema.siteSettings.about }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1));
+      const notes = str(a.notes);
+      const about = (str(a.mode) === "replace" ? notes : [s?.about ?? "", notes].filter(Boolean).join("\n\n")).slice(0, 8000);
+      await db
+        .insert(schema.siteSettings)
+        .values({ id: 1, about })
+        .onConflictDoUpdate({ target: schema.siteSettings.id, set: { about, updatedAt: new Date() } });
+      changed();
+      return { ok: true, length: about.length };
+    },
+  },
+];
+
+export const TOOL_MAP = new Map(TOOLS.map((t) => [t.name, t]));
+

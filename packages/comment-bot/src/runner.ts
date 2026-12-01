@@ -194,3 +194,25 @@ export async function processStoredComment(id: string): Promise<ProcessNowResult
     skipReason: after?.skipReason,
   };
 }
+
+/**
+ * Posts your own words as the public reply to a stored comment (used by Hermes: "reply to Kavya
+ * with …"). Works on YouTube and Instagram, and records the reply on the Comment Bot page.
+ */
+export async function replyWithText(id: string, text: string): Promise<{ platform: string; author: string | null }> {
+  const row = await getCommentRow(id);
+  if (!row) throw new Error("That comment isn't in the Comment Bot list.");
+  const message = text.trim().slice(0, 2000);
+  if (!message) throw new Error("The reply is empty.");
+  const conn = await getConnection(row.platform as "YOUTUBE" | "INSTAGRAM");
+  if (!conn) throw new Error(`${row.platform === "YOUTUBE" ? "YouTube" : "Instagram"} isn't connected.`);
+  if (row.platform === "YOUTUBE") {
+    await replyToYouTubeComment(await youtubeAccessToken(conn), row.commentId, message);
+  } else {
+    if (!conn.accessToken) throw new Error("Instagram isn't connected.");
+    const graph = instagramGraphBase((conn.metadata as { mode?: InstagramMode } | null)?.mode);
+    await replyToInstagramComment(conn.accessToken, row.commentId, message, graph);
+  }
+  await dbStore.update(row.platform as "YOUTUBE" | "INSTAGRAM", row.commentId, { status: "REPLIED", action: "AI_ANSWER", publicReply: message, error: null, skipReason: null });
+  return { platform: row.platform, author: row.authorName };
+}

@@ -8,6 +8,7 @@ import { clearPromptLibraryCache, splitKeywords } from "@yaos/comment-bot";
 import { requireAdmin } from "@/lib/admin";
 import { fetchGoogleDoc, googleDocId, readAttachment, readUpload, takeKeywordLine, tidy } from "@/lib/prompt-import";
 import { runVideoSync, type SyncReport } from "@/lib/video-sync";
+import { setAttachment } from "@/lib/video-files";
 
 export interface VideoFormState {
   error?: string;
@@ -148,20 +149,6 @@ export async function saveVideo(_prev: VideoFormState, form: FormData): Promise<
     const message = (error as Error).message;
     return { error: /not signed in/i.test(message) ? "You've been signed out. Reload the page and sign in again." : `Couldn't save: ${message}` };
   }
-}
-
-/** Store (or with null, remove) the document a video sends as a download. */
-async function setAttachment(videoId: string, file: { name: string; type: string; size: number; base64: string } | null): Promise<void> {
-  if (!file) {
-    await db.delete(schema.videoAttachments).where(eq(schema.videoAttachments.videoId, videoId));
-    await db.update(schema.videos).set({ attachmentName: null, attachmentType: null, attachmentSize: null }).where(eq(schema.videos.id, videoId));
-    return;
-  }
-  await db
-    .insert(schema.videoAttachments)
-    .values({ videoId, data: file.base64, html: null, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: schema.videoAttachments.videoId, set: { data: file.base64, html: null, updatedAt: new Date() } });
-  await db.update(schema.videos).set({ attachmentName: file.name, attachmentType: file.type, attachmentSize: file.size }).where(eq(schema.videos.id, videoId));
 }
 
 /** Moves an old standalone resource onto a video (and its twin), then removes the old resource. */

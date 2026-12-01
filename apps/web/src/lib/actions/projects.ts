@@ -1,74 +1,26 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { startAgentStep } from "@/lib/agent-jobs";
+import { createProjectRecord } from "@/lib/projects-core";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
-import { recommendPresentationMode, type ContentType, type PresentationMode } from "@yaos/shared";
+import type { ContentType, PresentationMode } from "@yaos/shared";
 import { getCurrentUser } from "@/lib/auth";
-
-function slugify(title: string): string {
-  return `${title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")}-${randomUUID().slice(0, 6)}`;
-}
 
 export async function createProject(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Not signed in.");
-
-  const seedIdea = String(formData.get("seedIdea") ?? "").trim();
-  const contentType = String(formData.get("contentType") ?? "explainer") as ContentType;
-  const targetDurationMinutes = Number(formData.get("targetDurationMinutes") ?? 8);
-  const language = String(formData.get("language") ?? "en");
-  const budgetTier = String(formData.get("budgetTier") ?? "low_free_first");
-  const evergreenOrTrend = String(formData.get("evergreenOrTrend") ?? "evergreen");
-  const researchDepth = String(formData.get("researchDepth") ?? "standard");
-
-  // Empty selection means "use the recommendation for this content type" - the creator can
-  // always override later from the Overview tab, and doing so clears presentationModeIsRecommended.
-  const presentationModeChoice = String(formData.get("presentationMode") ?? "");
-  const presentationModeIsRecommended = presentationModeChoice === "";
-  const presentationMode: PresentationMode = presentationModeIsRecommended
-    ? recommendPresentationMode(contentType)
-    : (presentationModeChoice as PresentationMode);
-
-  const title = seedIdea || `Untitled ${contentType} video`;
-
-  const [project] = await db
-    .insert(schema.projects)
-    .values({
-      id: randomUUID(),
-      workspaceId: user.workspaceId,
-      title,
-      slug: slugify(title),
-      contentType,
-      seedIdea: seedIdea || null,
-      targetDurationMinutes,
-      language,
-      budgetTier,
-      evergreenOrTrend,
-      presentationMode,
-      presentationModeIsRecommended,
-      researchDepth,
-      currentStage: "IDEA_RESEARCH",
-    })
-    .returning();
-
-  await db.insert(schema.projectActivity).values({
-    id: randomUUID(),
-    projectId: project.id,
-    actorType: "USER",
-    action: "PROJECT_CREATED",
-    summary: `Project created${seedIdea ? ` from seed idea "${seedIdea}"` : ""}.`,
+  const project = await createProjectRecord({
+    seedIdea: String(formData.get("seedIdea") ?? ""),
+    contentType: String(formData.get("contentType") ?? "explainer") as ContentType,
+    targetDurationMinutes: Number(formData.get("targetDurationMinutes") ?? 8),
+    language: String(formData.get("language") ?? "en"),
+    budgetTier: String(formData.get("budgetTier") ?? "low_free_first"),
+    evergreenOrTrend: String(formData.get("evergreenOrTrend") ?? "evergreen"),
+    researchDepth: String(formData.get("researchDepth") ?? "standard"),
+    presentationMode: String(formData.get("presentationMode") ?? "") as PresentationMode | "",
   });
-
-  // The AI step runs in the background; the ideas tab refreshes itself until it's done.
-  await startAgentStep(project.id, "ideas");
-
   revalidatePath("/dashboard");
   revalidatePath("/projects");
   redirect(`/projects/${project.id}/ideas`);

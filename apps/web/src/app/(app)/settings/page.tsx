@@ -61,6 +61,24 @@ export default async function SettingsPage() {
         <InstallApp inline />
       </section>
 
+      <section id="hermes" className="panel p-6 space-y-3">
+        <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">Hermes (your AI agent)</h2>
+        {process.env.HERMES_MCP_TOKEN && process.env.HERMES_MCP_TOKEN.length >= 24 ? (
+          <p className="text-sm text-status-success">✓ The Hermes connection is on.</p>
+        ) : (
+          <p className="text-sm text-status-warning">Off. Add HERMES_MCP_TOKEN in Netlify (see the guide) to switch it on.</p>
+        )}
+        <div className="text-sm text-text-dim space-y-1">
+          <p>
+            Connection address: <code className="text-text">{(process.env.SITE_URL ?? process.env.URL ?? "https://your-site").replace(/\/$/, "")}/api/mcp</code>
+          </p>
+          <p>
+            Skill to install in Hermes: <code className="text-text">{(process.env.SITE_URL ?? process.env.URL ?? "https://your-site").replace(/\/$/, "")}/hermes/SKILL.md</code>
+          </p>
+          <p>Step-by-step setup: docs/HERMES.md in the project.</p>
+        </div>
+      </section>
+
       <section id="website" className="panel p-6 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">Website</h2>
