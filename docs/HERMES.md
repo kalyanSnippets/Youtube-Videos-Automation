@@ -15,6 +15,9 @@ notes; you don't type them.
 
 ---
 
+> Moving the site to this same VPS? Follow docs/HOSTINGER.md. Then in Part 1 put
+> `HERMES_MCP_TOKEN` in `/srv/kalyan-os/.env` (and `systemctl restart kalyan-os`) instead of Netlify.
+
 ## Part 1. Turn on the Hermes connection in your app (5 minutes)
 
 The app only talks to Hermes when it has a secret key. You make the key, then put the same key in

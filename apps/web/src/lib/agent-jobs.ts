@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { onNetlify } from "@/lib/hosting";
 import { revalidatePath } from "next/cache";
 import { db } from "@yaos/database";
 import { markAgentStepQueued, runAgentStep, STEP_PATHS, type AgentStep } from "@yaos/agents";
@@ -12,7 +13,6 @@ import { markAgentStepQueued, runAgentStep, STEP_PATHS, type AgentStep } from "@
  */
 function backgroundUrl(): string | null {
   if (process.env.AGENT_BACKGROUND === "off") return null;
-  const onNetlify = Boolean(process.env.NETLIFY || process.env.SITE_ID || process.env.DEPLOY_ID);
   const base = process.env.URL ?? process.env.SITE_URL;
   if (!onNetlify || !base || !process.env.APP_SECRET) return null;
   return `${base.replace(/\/$/, "")}/.netlify/functions/agent-run-background`;

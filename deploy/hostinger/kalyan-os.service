@@ -1,0 +1,22 @@
+# AI with Kalyan OS website + admin, always on. Installed by setup.sh to /etc/systemd/system/.
+[Unit]
+Description=AI with Kalyan OS (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=web
+WorkingDirectory=/srv/kalyan-os/apps/web
+EnvironmentFile=/srv/kalyan-os/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node /srv/kalyan-os/apps/web/node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=5
+# Keeps the site from using all the VPS memory (Hermes runs here too).
+MemoryMax=2500M
+
+[Install]
+WantedBy=multi-user.target
