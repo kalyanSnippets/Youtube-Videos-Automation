@@ -3,6 +3,8 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { importPrompt, removeVideoPrompt, saveVideo, type VideoFormState } from "@/lib/actions/videos";
 import { inputClass } from "@/components/form-fields";
+import { ConfirmForm } from "@/components/confirm-form";
+import { hideVideoAction } from "@/lib/actions/manage";
 import type { VideoRowData } from "./types";
 
 /** Edits one video's prompt: name, keyword, text (typed, or imported from a file / Google Doc), extra link. */
@@ -189,12 +191,23 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
         </div>
       </form>
 
+      <div className="flex flex-wrap items-center gap-4 border-t border-border-subtle pt-3">
+        <ConfirmForm
+          action={hideVideoAction}
+          fields={{ id: video.id, show: video.hidden ? "1" : "0" }}
+          confirm={video.hidden ? "Show this video on your website again?" : "Hide this video from your website and the comment bot? (You can show it again from the Hidden filter.)"}
+          label={video.hidden ? "Show video again" : "Hide video"}
+          pendingLabel="Saving…"
+          variant="link"
+          icon={false}
+        />
       {video.prompt && (
         <form action={removeVideoPrompt} onSubmit={(e) => !confirm("Remove this video's prompt and keyword?") && e.preventDefault()}>
           <input type="hidden" name="id" value={video.id} />
           <button className="text-xs text-status-danger hover:underline">Remove prompt</button>
         </form>
       )}
+      </div>
     </div>
   );
 }

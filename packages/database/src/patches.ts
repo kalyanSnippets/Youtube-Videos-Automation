@@ -90,6 +90,15 @@ END $$`,
 	"meta" jsonb
 )`,
   `CREATE INDEX IF NOT EXISTS "activity_log_at_idx" ON "activity_log" USING btree ("at")`,
+  // 0016: Mission Control ignores, hidden comment-log entries
+  `CREATE TABLE IF NOT EXISTS "mission_ignores" (
+	"id" varchar(160) PRIMARY KEY NOT NULL,
+	"sig" text NOT NULL,
+	"until" timestamp with time zone,
+	"title" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+)`,
+  `ALTER TABLE "comment_replies" ADD COLUMN IF NOT EXISTS "hidden" boolean DEFAULT false NOT NULL`,
   // Tables added by these patches after the first setup: keep them closed to Supabase's Data API
   // like the rest (the app connects as the table owner, which RLS doesn't restrict).
   `DO $$ DECLARE t record; BEGIN
@@ -101,6 +110,7 @@ END $$`,
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "5632fe88121c9cad64b1b118e7707d51890e11175add19c02ab54bc8a469054f", createdAt: 1796187120719 },
   { hash: "e1adb5f33fc974bd202f8ea1bc2f499e9353e4a96c2cc79da40a0194292225a1", createdAt: 1796182470633 },
   { hash: "4ec800fa75073f36af6829d50000d8177e86aa3df0017cde5e6ff2dc2255437b", createdAt: 1795830460478 },
   { hash: "6de8ac25eb3910549521420f33f81d7421d557db16c07d643306d8117054bbdf", createdAt: 1795667530871 },

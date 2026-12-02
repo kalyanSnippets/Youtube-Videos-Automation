@@ -7,6 +7,7 @@ import { listPlannedPosts } from "@/lib/upload-packages";
 import { cleanTitle } from "@/lib/video-match";
 import { videoKind } from "@/lib/video-details";
 import { inputClass } from "@/components/form-fields";
+import { ConfirmForm } from "@/components/confirm-form";
 import { CopyButton } from "@/components/public/copy-button";
 import { ImportForm } from "./import-form";
 
@@ -77,10 +78,7 @@ export default async function UploadPackagesPage() {
                       </select>
                       <button className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent-cyan/40">Use this video</button>
                     </form>
-                    <form action={deletePlannedPostAction}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <button className="text-xs text-status-danger hover:underline">Remove</button>
-                    </form>
+                    <ConfirmForm action={deletePlannedPostAction} fields={{ id: p.id }} confirm={`Remove “${p.label}” from your upload packages? Videos already set up keep their keyword and prompt.`} label="Remove" pendingLabel="Removing…" variant="link" />
                   </div>
                 </details>
               </div>

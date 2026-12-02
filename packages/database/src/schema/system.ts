@@ -28,3 +28,16 @@ export const systemHeartbeats = pgTable("system_heartbeats", {
   note: text("note"),
   meta: jsonb("meta"),
 });
+
+/**
+ * Mission Control items Kalyan chose to ignore or snooze. \`sig\` fingerprints what the item was about
+ * (e.g. which comments failed): when something new happens the fingerprint changes and it shows again.
+ */
+export const missionIgnores = pgTable("mission_ignores", {
+  id: varchar("id", { length: 160 }).primaryKey(),
+  sig: text("sig").notNull(),
+  /** Null = ignored for good. */
+  until: timestamp("until", { withTimezone: true }),
+  title: text("title"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -8,6 +8,8 @@ import { cleanTitle } from "@/lib/video-match";
 import { thumbSrc } from "@/lib/public-data";
 import { BotHeader } from "./bot-header";
 import { RowSend, SendProgress, type PendingComment } from "./send-progress";
+import { ConfirmForm } from "@/components/confirm-form";
+import { hideCommentAction } from "@/lib/actions/manage";
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +144,7 @@ export default async function CommentBotActivityPage() {
               <div className="flex flex-wrap items-center gap-2 sm:block sm:text-right">
                 <span className={`badge border ${pill.className}`}>{pill.label}</span>
                 {canSend && <RowSend item={toPending(c)} />}
+                <ConfirmForm action={hideCommentAction} fields={{ id: c.id }} confirm="Remove this comment from the list? (The bot won't reply to it again.)" label="Remove" pendingLabel="Removing…" variant="link" />
               </div>
             </div>
           );

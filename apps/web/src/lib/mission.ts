@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { botPaused, hasAnalyticsScope, listConnections, recentComments, replyStats, type CommentRow } from "@yaos/comment-bot";
@@ -26,6 +27,8 @@ export type NeedAction =
 
 export interface NeedItem {
   id: string;
+  /** Fingerprint of what this is about; an ignored item reappears when it changes. */
+  sig?: string;
   level: "red" | "amber";
   title: string;
   detail?: string;
@@ -61,8 +64,14 @@ export interface Glance {
   siteVisits: number;
 }
 
+export interface IgnoredNeed extends NeedItem {
+  /** ISO time it comes back, or null for "ignored for good". */
+  until: string | null;
+}
+
 export interface MissionData {
   needs: NeedItem[];
+  ignored: IgnoredNeed[];
   glance: Glance;
   automations: AutomationCard[];
   feed: FeedItem[];
@@ -151,12 +160,12 @@ export async function getMissionData(): Promise<MissionData> {
   const bot = beat.get("comment-bot");
   if (bot && now - bot.lastAt.getTime() > 10 * MIN)
     needs.push({ id: "bot-stalled", level: "red", title: `The comment bot hasn't run since ${ago(bot.lastAt, now)}`, detail: "It normally checks every minute. On the VPS: tail /var/log/kalyan-os-jobs.log" });
-  else if (bot && !bot.ok) needs.push({ id: "bot-error", level: "red", title: "The comment bot hit a problem", detail: bot.note ?? undefined });
+  else if (bot && !bot.ok) needs.push({ id: "bot-error", sig: bot.note ?? "", level: "red", title: "The comment bot hit a problem", detail: bot.note ?? undefined });
   const sync = beat.get("video-sync");
   if (sync && now - sync.lastAt.getTime() > 3 * HOUR) needs.push({ id: "sync-stalled", level: "amber", title: `New videos haven't been checked since ${ago(sync.lastAt, now)}`, detail: "It normally runs every hour." });
-  else if (sync && !sync.ok) needs.push({ id: "sync-error", level: "amber", title: "The last video check had a problem", detail: sync.note ?? undefined });
+  else if (sync && !sync.ok) needs.push({ id: "sync-error", sig: sync.note ?? "", level: "amber", title: "The last video check had a problem", detail: sync.note ?? undefined });
   const update = beat.get("site-update");
-  if (update && !update.ok) needs.push({ id: "update-failed", level: "red", title: "The last site update failed", detail: update.note ?? undefined });
+  if (update && !update.ok) needs.push({ id: "update-failed", sig: update.lastAt.toISOString(), level: "red", title: "The last site update failed", detail: update.note ?? undefined });
 
   // --- Comments ---------------------------------------------------------------------------
   const failed = comments.filter(
@@ -169,6 +178,7 @@ export async function getMissionData(): Promise<MissionData> {
       title: `${failed.length} comment${failed.length === 1 ? "" : "s"} didn't get a reply`,
       detail: failed[0]?.error ? `Latest error: ${short(failed[0].error, 120)}` : undefined,
       action: { kind: "retry-comments", items: failed.map(lite) },
+      sig: failed.map((c) => c.id).sort().join(","),
     });
 
   const botOff = new Map<string, CommentRow[]>();
@@ -186,6 +196,7 @@ export async function getMissionData(): Promise<MissionData> {
       title: `${list.length} comment${list.length === 1 ? "" : "s"} on “${short(cleanTitle(v.title))}” got no reply`,
       detail: v.botEnabled ? "The bot is on now; reply to them." : "Its bot was off. Turn it on and reply to them.",
       action: { kind: "bot-on-and-reply", videoId: v.id, botOn: v.botEnabled, items: list.map(lite) },
+      sig: list.map((c) => c.id).sort().join(","),
     });
   }
 
@@ -195,14 +206,14 @@ export async function getMissionData(): Promise<MissionData> {
   for (const v of empty.slice(0, 3))
     needs.push({ id: `empty-${v.id}`, level: "amber", title: `New ${kind(v)} has no prompt or resource`, detail: short(cleanTitle(v.title), 90), action: { kind: "link", label: "Add", href: `/videos#v-${v.id}` } });
   if (empty.length > 3)
-    needs.push({ id: "empty-more", level: "amber", title: `${empty.length - 3} more new videos have no prompt or resource`, action: { kind: "link", label: "See them", href: "/videos" } });
+    needs.push({ id: "empty-more", sig: empty.slice(3).map((v) => v.id).sort().join(","), level: "amber", title: `${empty.length - 3} more new videos have no prompt or resource`, action: { kind: "link", label: "See them", href: "/videos" } });
   for (const v of videos.filter((x) => recent(x, 30) && x.keyword && (x.prompt?.trim() || x.attachmentName) && !x.botEnabled).slice(0, 5)) {
     if (botOff.has(`${v.platform}:${v.externalId}`)) continue; // already listed above with its comments
     needs.push({ id: `bot-off-video-${v.id}`, level: "amber", title: `Bot is off on “${short(cleanTitle(v.title))}”`, detail: `It has keyword ${v.keyword} and a ${v.attachmentName ? "file" : "prompt"} ready, but won't reply.`, action: { kind: "bot-on", videoId: v.id } });
   }
   const stale = packages.filter((p) => !p.matchedVideoIds.length && now - p.createdAt.getTime() > 7 * DAY);
   if (stale.length)
-    needs.push({ id: "packages-stale", level: "amber", title: `${stale.length} upload-package video${stale.length === 1 ? " hasn't" : "s haven't"} matched a posted video in a week`, detail: "Posted under a different title? Pick the video by hand.", action: { kind: "link", label: "Fix", href: "/videos/packages" } });
+    needs.push({ id: "packages-stale", sig: stale.map((p) => p.id).sort().join(","), level: "amber", title: `${stale.length} upload-package video${stale.length === 1 ? " hasn't" : "s haven't"} matched a posted video in a week`, detail: "Posted under a different title? Pick the video by hand.", action: { kind: "link", label: "Fix", href: "/videos/packages" } });
 
   // --- Studio -----------------------------------------------------------------------------
   const runsByProject = new Map<string, (typeof runs)[number][]>();
@@ -217,18 +228,29 @@ export async function getMissionData(): Promise<MissionData> {
     const latest = runsByProject.get(p.id)?.[0];
     const running = latest && (latest.status === "RUNNING" || latest.status === "QUEUED") && now - latest.createdAt.getTime() < 16 * MIN;
     if (latest?.status === "FAILED" && now - latest.createdAt.getTime() < 3 * DAY) {
-      needs.push({ id: `run-failed-${p.id}`, level: "red", title: `${AGENT_LABEL[latest.agentName] ?? latest.agentName} failed for “${short(p.title)}”`, detail: latest.errorDetails ? short(latest.errorDetails, 140) : undefined, action: { kind: "link", label: "Open", href: `/projects/${p.id}` } });
+      needs.push({ id: `run-failed-${p.id}`, sig: latest.id, level: "red", title: `${AGENT_LABEL[latest.agentName] ?? latest.agentName} failed for “${short(p.title)}”`, detail: latest.errorDetails ? short(latest.errorDetails, 140) : undefined, action: { kind: "link", label: "Open", href: `/projects/${p.id}` } });
       continue;
     }
     if (running) continue;
     const projectIdeas = ideas.filter((i) => i.projectId === p.id);
     if (projectIdeas.length && !projectIdeas.some((i) => i.selected))
-      needs.push({ id: `pick-${p.id}`, level: "amber", title: `Pick an idea for “${short(p.title)}”`, detail: `${projectIdeas.length} researched idea${projectIdeas.length === 1 ? "" : "s"} waiting.`, action: { kind: "link", label: "Pick", href: `/projects/${p.id}/ideas` } });
+      needs.push({ id: `pick-${p.id}`, sig: String(projectIdeas.length), level: "amber", title: `Pick an idea for “${short(p.title)}”`, detail: `${projectIdeas.length} researched idea${projectIdeas.length === 1 ? "" : "s"} waiting.`, action: { kind: "link", label: "Pick", href: `/projects/${p.id}/ideas` } });
     if (scripts.some((s) => s.projectId === p.id))
       needs.push({ id: `script-${p.id}`, level: "amber", title: `Approve the script for “${short(p.title)}”`, action: { kind: "link", label: "Review", href: `/projects/${p.id}/script` } });
   }
 
   needs.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
+
+  // Ignored / snoozed items: hidden while the snooze lasts and nothing about them has changed.
+  const ignores = await db.select().from(schema.missionIgnores).catch(() => []);
+  const ignoreById = new Map(ignores.map((i) => [i.id, i]));
+  const ignored: IgnoredNeed[] = [];
+  const shown: NeedItem[] = [];
+  for (const n of needs) {
+    const ig = ignoreById.get(n.id);
+    if (ig && ig.sig === needSig(n) && (!ig.until || ig.until.getTime() > now)) ignored.push({ ...n, until: ig.until?.toISOString() ?? null });
+    else shown.push(n);
+  }
 
   // --- Automations ------------------------------------------------------------------------
   const automations: AutomationCard[] = [];
@@ -315,7 +337,8 @@ export async function getMissionData(): Promise<MissionData> {
   feed.sort((a, b) => b.at.localeCompare(a.at));
 
   return {
-    needs,
+    needs: shown,
+    ignored,
     glance: {
       youtube: stats.youtube,
       instagram: stats.instagram,
@@ -329,4 +352,9 @@ export async function getMissionData(): Promise<MissionData> {
     feed: feed.slice(0, 40),
     generatedAt: new Date(now).toISOString(),
   };
+}
+
+/** The fingerprint stored when an item is ignored (short hash of its sig, or its id). */
+export function needSig(n: Pick<NeedItem, "id" | "sig">): string {
+  return createHash("sha1").update(`${n.id}|${n.sig ?? ""}`).digest("hex").slice(0, 16);
 }

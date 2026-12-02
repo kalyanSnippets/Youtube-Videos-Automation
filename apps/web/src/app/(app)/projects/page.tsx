@@ -67,7 +67,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((p) => (
-            <ProjectCard key={p.id} project={p} />
+            <ProjectCard key={p.id} project={p} deletable />
           ))}
         </div>
       )}

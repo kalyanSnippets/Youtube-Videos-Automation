@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ago, getMissionData, type Light } from "@/lib/mission";
-import { MissionRefresh, NeedCard } from "./actions";
+import { CollapsibleSection } from "@/components/collapsible-section";
+import { IgnoredRow, MissionRefresh, NeedCard } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mission Control" };
@@ -31,7 +32,7 @@ function change(n: number | null | undefined): { sub?: string; tone?: "good" | "
 
 export default async function MissionControlPage() {
   const data = await getMissionData();
-  const { needs, glance, automations, feed } = data;
+  const { needs, ignored, glance, automations, feed } = data;
   const red = needs.filter((n) => n.level === "red").length;
 
   return (
@@ -45,10 +46,11 @@ export default async function MissionControlPage() {
         <p className="text-xs text-text-faint">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · refreshes every 30 s</p>
       </div>
 
-      <section className="space-y-3" aria-labelledby="needs">
-        <h2 id="needs" className="text-sm font-semibold uppercase tracking-wide text-text-dim">
-          Needs you {needs.length > 0 && <span className={red ? "text-status-danger" : "text-status-warning"}>· {needs.length}</span>}
-        </h2>
+      <CollapsibleSection
+        id="needs"
+        title="Needs you"
+        badge={needs.length > 0 ? <span className={red ? "text-status-danger" : "text-status-warning"}>· {needs.length}</span> : <span className="text-status-success">· all clear</span>}
+      >
         {needs.length === 0 ? (
           <div className="panel p-5 flex items-center gap-3 border-status-success/30 bg-status-success/5">
             <span className="text-2xl" aria-hidden>
@@ -66,12 +68,21 @@ export default async function MissionControlPage() {
             ))}
           </div>
         )}
-      </section>
+        {ignored.length > 0 && (
+          <details className="mt-3 panel overflow-hidden">
+            <summary className="cursor-pointer px-4 py-3 text-sm text-text-dim hover:text-text">
+              Ignored ({ignored.length})
+            </summary>
+            <div className="divide-y divide-border-subtle border-t border-border-subtle">
+              {ignored.map((n) => (
+                <IgnoredRow key={n.id} item={n} />
+              ))}
+            </div>
+          </details>
+        )}
+      </CollapsibleSection>
 
-      <section className="space-y-3" aria-labelledby="glance">
-        <h2 id="glance" className="text-sm font-semibold uppercase tracking-wide text-text-dim">
-          Today at a glance
-        </h2>
+      <CollapsibleSection id="glance" title="Today at a glance">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Tile label="YouTube subscribers" value={glance.youtube?.followers != null ? fmt.format(glance.youtube.followers) : "—"} {...change(glance.youtube?.followersChange7d)} />
           <Tile label="Instagram followers" value={glance.instagram?.followers != null ? fmt.format(glance.instagram.followers) : "—"} {...change(glance.instagram?.followersChange7d)} />
@@ -85,12 +96,9 @@ export default async function MissionControlPage() {
           <Tile label="New videos (7 days)" value={fmt.format(glance.newVideos7d)} />
           <Tile label="Website visits" value={fmt.format(glance.siteVisits)} sub="all time, video pages" />
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section className="space-y-3" aria-labelledby="automations">
-        <h2 id="automations" className="text-sm font-semibold uppercase tracking-wide text-text-dim">
-          Your automations
-        </h2>
+      <CollapsibleSection id="automations" title="Your automations">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {automations.map((a) => (
             <Link key={a.id} href={a.href} className="panel p-4 space-y-1.5 hover:border-accent-cyan/40 transition">
@@ -106,12 +114,9 @@ export default async function MissionControlPage() {
             </Link>
           ))}
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section className="space-y-3" aria-labelledby="feed">
-        <h2 id="feed" className="text-sm font-semibold uppercase tracking-wide text-text-dim">
-          Activity
-        </h2>
+      <CollapsibleSection id="feed" title="Activity" badge={<span className="text-text-faint font-normal normal-case">· {feed.length}</span>}>
         {feed.length === 0 ? (
           <p className="panel p-5 text-sm text-text-dim">Nothing yet. Replies, new videos, Studio steps and Hermes changes will show here.</p>
         ) : (
@@ -130,7 +135,7 @@ export default async function MissionControlPage() {
             })}
           </ol>
         )}
-      </section>
+      </CollapsibleSection>
     </div>
   );
 }

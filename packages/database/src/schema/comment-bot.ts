@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
 /**
  * Comment auto-reply bot (packages/comment-bot). One row per connected social account.
@@ -39,6 +39,8 @@ export const commentReplies = pgTable(
     commentedAt: timestamp("commented_at", { withTimezone: true }),
     /** PROCESSING | REPLIED | SKIPPED | FAILED */
     status: varchar("status", { length: 20 }).notNull().default("PROCESSING"),
+    /** Removed from the Comment Bot list by Kalyan. Kept (not deleted) so the bot never answers it again. */
+    hidden: boolean("hidden").notNull().default(false),
     /** KEYWORD | AI_ANSWER | KEYWORD_AND_ANSWER | NONE */
     action: varchar("action", { length: 30 }).notNull().default("NONE"),
     matchedKeyword: varchar("matched_keyword", { length: 100 }),

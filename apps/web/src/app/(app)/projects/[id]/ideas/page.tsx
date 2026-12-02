@@ -6,6 +6,8 @@ import { AgentPendingPanel } from "@/components/agent-pending-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PresentationModeBadge } from "@/components/ui/stage-chip";
+import { ConfirmForm } from "@/components/confirm-form";
+import { deleteIdeaAction } from "@/lib/actions/manage";
 
 // The re-run trigger fires the agent in the background via after() rather than blocking on it -
 // this extends how long that background work may keep running.
@@ -86,6 +88,9 @@ function IdeaCard({ idea, projectId }: { idea: typeof schema.videoIdeas.$inferSe
           </Button>
         </form>
       )}
+      <div className="flex justify-end">
+        <ConfirmForm action={deleteIdeaAction} fields={{ id: idea.id, projectId }} confirm={`Delete the idea “${idea.workingTitle}”?`} label="Delete idea" />
+      </div>
     </div>
   );
 }

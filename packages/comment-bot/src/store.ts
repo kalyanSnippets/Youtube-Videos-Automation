@@ -165,7 +165,8 @@ export async function listConnections(): Promise<ConnectionRow[]> {
 }
 
 export async function recentComments(limit = 50): Promise<CommentRow[]> {
-  return db.select().from(t).orderBy(desc(t.createdAt)).limit(limit);
+  // Entries removed from the list stay in the table (so they're never answered twice) but aren't shown.
+  return db.select().from(t).where(eq(t.hidden, false)).orderBy(desc(t.createdAt)).limit(limit);
 }
 
 export async function replyStats(): Promise<Record<string, number>> {
@@ -225,4 +226,9 @@ export async function failStaleProcessing(olderThanMs = 3 * 60_000): Promise<num
     .where(and(eq(t.status, "PROCESSING"), lt(t.updatedAt, new Date(Date.now() - olderThanMs))))
     .returning({ id: t.id });
   return rows.length;
+}
+
+/** "Remove from list" on the Comment Bot page. The row stays so the bot never replies to it again. */
+export async function hideComment(id: string): Promise<void> {
+  await db.update(t).set({ hidden: true, updatedAt: new Date() }).where(eq(t.id, id));
 }

@@ -210,6 +210,7 @@ export const TOOLS: Tool[] = [
           detail: n.detail,
           link: n.action?.kind === "link" ? `${site()}${n.action.href}` : `${site()}/mission`,
         })),
+        ignored_count: mission.ignored.length,
         automations: mission.automations.map((a) => ({ name: a.name, light: a.light, status: a.status, detail: a.detail })),
         today: mission.glance,
         youtube: stats.youtube,

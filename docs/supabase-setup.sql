@@ -1077,6 +1077,18 @@ CREATE TABLE IF NOT EXISTS "system_heartbeats" (
 CREATE INDEX IF NOT EXISTS "activity_log_at_idx" ON "activity_log" USING btree ("at");
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('e1adb5f33fc974bd202f8ea1bc2f499e9353e4a96c2cc79da40a0194292225a1', 1796182470633);
 
+-- 0016_mission_ignores
+CREATE TABLE IF NOT EXISTS "mission_ignores" (
+	"id" varchar(160) PRIMARY KEY NOT NULL,
+	"sig" text NOT NULL,
+	"until" timestamp with time zone,
+	"title" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "comment_replies" ADD COLUMN IF NOT EXISTS "hidden" boolean DEFAULT false NOT NULL;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('5632fe88121c9cad64b1b118e7707d51890e11175add19c02ab54bc8a469054f', 1796187120719);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

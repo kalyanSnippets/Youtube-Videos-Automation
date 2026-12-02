@@ -5,10 +5,13 @@ import { StageChip, PresentationModeBadge } from "@/components/ui/stage-chip";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress";
 import { formatRelativeTime } from "@/lib/utils";
+import { ConfirmForm } from "@/components/confirm-form";
+import { deleteProjectAction } from "@/lib/actions/manage";
 
-export function ProjectCard({ project }: { project: ProjectSummary }) {
+export function ProjectCard({ project, deletable = false }: { project: ProjectSummary; deletable?: boolean }) {
   return (
-    <Link href={`/projects/${project.id}`} className="panel p-5 flex flex-col gap-3 hover:border-accent-cyan/40 transition group">
+    <div className="panel flex flex-col hover:border-accent-cyan/40 transition">
+    <Link href={`/projects/${project.id}`} className="p-5 flex flex-1 flex-col gap-3 group">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -58,5 +61,15 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
         </span>
       </div>
     </Link>
+    {deletable && (
+      <div className="flex justify-end border-t border-border-subtle px-5 py-2.5">
+        <ConfirmForm
+          action={deleteProjectAction}
+          fields={{ id: project.id }}
+          confirm={`Delete the project “${project.title}”? Its ideas, research, script and plans are deleted too. This can't be undone.`}
+        />
+      </div>
+    )}
+    </div>
   );
 }

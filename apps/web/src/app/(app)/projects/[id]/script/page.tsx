@@ -6,6 +6,8 @@ import { getLatestAgentRun } from "@/lib/agent-status";
 import { AgentPendingPanel } from "@/components/agent-pending-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmForm } from "@/components/confirm-form";
+import { deleteScriptAction } from "@/lib/actions/manage";
 
 // The draft trigger fires the agent in the background via after() rather than blocking on it -
 // this extends how long that background work may keep running.
@@ -47,9 +49,12 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
               <h3 className="font-medium text-sm">Version {latest.version}</h3>
               <Badge variant={latest.status === "APPROVED" ? "success" : "cyan"}>{latest.status}</Badge>
             </div>
-            <p className="text-xs text-text-faint">
-              {latest.estimatedWordCount} words • ~{Math.round((latest.estimatedDurationSeconds ?? 0) / 60)} min
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs text-text-faint">
+                {latest.estimatedWordCount} words • ~{Math.round((latest.estimatedDurationSeconds ?? 0) / 60)} min
+              </p>
+              <ConfirmForm action={deleteScriptAction} fields={{ id: latest.id, projectId: id }} confirm={`Delete script version ${latest.version}?`} label="Delete" />
+            </div>
           </div>
 
           <div className="prose prose-invert prose-sm max-w-none whitespace-pre-wrap text-text-dim leading-relaxed">
@@ -94,9 +99,10 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
           <h3 className="text-sm font-semibold text-text-dim uppercase tracking-wide mb-3">Version History</h3>
           <div className="space-y-2">
             {scripts.slice(1).map((s) => (
-              <div key={s.id} className="flex items-center justify-between text-sm">
-                <span>Version {s.version}</span>
+              <div key={s.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex-1">Version {s.version}</span>
                 <Badge variant="default">{s.status}</Badge>
+                <ConfirmForm action={deleteScriptAction} fields={{ id: s.id, projectId: id }} confirm={`Delete script version ${s.version}?`} label="Delete" />
               </div>
             ))}
           </div>

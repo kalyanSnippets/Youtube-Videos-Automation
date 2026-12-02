@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { setVideoBot } from "@/lib/actions/videos";
+import { ignoreNeed, restoreNeed } from "@/lib/actions/mission";
 import { SendProgress } from "@/app/(app)/comment-bot/send-progress";
-import type { NeedItem } from "@/lib/mission";
+import type { IgnoredNeed, NeedItem } from "@/lib/mission";
 
 /** While a fix is running, the page doesn't auto-refresh (so its progress list doesn't vanish mid-way). */
 let busy = 0;
@@ -89,7 +90,10 @@ export function NeedCard({ item }: { item: NeedItem }) {
           <p className="text-sm font-medium">{item.title}</p>
           {item.detail && <p className="mt-0.5 text-xs text-text-dim break-words">{item.detail}</p>}
         </div>
-        <div className="shrink-0">{control}</div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+          {control}
+          <IgnoreMenu id={item.id} />
+        </div>
       </div>
       {error && <p className="text-xs text-status-danger">{error}</p>}
       {open && action?.kind === "bot-on-and-reply" && !botOn && (
@@ -103,6 +107,75 @@ export function NeedCard({ item }: { item: NeedItem }) {
       {open && (action?.kind === "retry-comments" || (action?.kind === "bot-on-and-reply" && botOn)) && (
         <SendProgress items={action.items} label={`Send ${action.items.length} repl${action.items.length === 1 ? "y" : "ies"}`} />
       )}
+    </div>
+  );
+}
+
+/** "Ignore" with a choice: 1 day, 7 days or for good. */
+function IgnoreMenu({ id }: { id: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  useBusy(open || pending);
+  const choose = (days: number | null) =>
+    start(async () => {
+      await ignoreNeed(id, days);
+      setOpen(false);
+      router.refresh();
+    });
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        disabled={pending}
+        aria-expanded={open}
+        className="rounded-lg border border-border px-3 py-2 text-sm text-text-dim hover:text-text disabled:opacity-50"
+      >
+        {pending ? "…" : "Ignore"}
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-bg-panel shadow-xl">
+          {[
+            { label: "For 1 day", days: 1 },
+            { label: "For 7 days", days: 7 },
+            { label: "For good", days: null },
+          ].map((o) => (
+            <button key={o.label} role="menuitem" type="button" onClick={() => choose(o.days)} className="block w-full px-3 py-2.5 text-left text-sm hover:bg-bg-raised">
+              {o.label}
+            </button>
+          ))}
+          <p className="border-t border-border-subtle px-3 py-2 text-[11px] text-text-faint">Comes back if something new happens.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** An ignored item, shown under "Ignored", with Restore. */
+export function IgnoredRow({ item }: { item: IgnoredNeed }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex items-center gap-3 p-3 text-sm">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${item.level === "red" ? "bg-status-danger" : "bg-status-warning"}`} aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-text-dim">{item.title}</span>
+        <span className="block text-xs text-text-faint">{item.until ? `Snoozed until ${new Date(item.until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "Ignored for good"}</span>
+      </span>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            await restoreNeed(item.id);
+            router.refresh();
+          })
+        }
+        className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-dim hover:text-text disabled:opacity-50"
+      >
+        {pending ? "…" : "Restore"}
+      </button>
     </div>
   );
 }
