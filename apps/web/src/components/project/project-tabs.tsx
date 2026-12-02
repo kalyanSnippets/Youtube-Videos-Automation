@@ -19,7 +19,7 @@ const TABS = [
   { key: "edit-plan", label: "Edit Plan" },
   { key: "qa", label: "QA" },
   { key: "render", label: "Render" },
-  { key: "publish", label: "Publish" },
+  { key: "publish", label: "Ready to post" },
   { key: "analytics", label: "Analytics" },
   { key: "activity", label: "Activity" },
 ] as const;

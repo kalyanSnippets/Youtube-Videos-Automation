@@ -234,6 +234,25 @@ export const PublishPackageSchema = z.object({
 });
 export type PublishPackage = z.infer<typeof PublishPackageSchema>;
 
+/** The last Start New Video step: everything Kalyan needs to post, in one place. */
+export const ReadyToPostSchema = z.object({
+  titleOptions: z.array(z.object({ title: z.string().min(5).max(100), score: z.number().min(0).max(100), rationale: z.string().optional() })).min(3).max(5),
+  thumbnailConcepts: z.array(z.object({ concept: z.string(), text: z.string().max(40) })).min(2).max(4),
+  description: z.string().min(80),
+  chapters: z.array(z.object({ label: z.string(), startSeconds: z.number().min(0) })).default([]),
+  hashtags: z.array(z.string()).min(3).max(15),
+  keywords: z.array(z.string()).default([]),
+  pinnedComment: z.string().min(10),
+  instagramCaption: z.string().min(20),
+  commentKeyword: z.string().min(2).max(30),
+  resource: z.object({ name: z.string().min(2).max(120), kind: z.enum(["prompt", "resource"]), text: z.string().min(40) }),
+  shortsIdeas: z.array(z.object({ title: z.string(), hook: z.string(), script: z.string() })).max(5).default([]),
+  checklist: z.array(z.string()).min(3).max(15),
+  disclosures: z.string().optional(),
+  communityPost: z.string().optional(),
+});
+export type ReadyToPost = z.infer<typeof ReadyToPostSchema>;
+
 export const AnalyticsReviewSchema = z.object({
   postmortem: z.string(),
   whatToRepeat: z.array(z.string()),

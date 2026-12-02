@@ -4,7 +4,7 @@ export const publishV1: PromptVersion = {
   agent: "PUBLISHING_STRATEGIST",
   version: 1,
   createdAt: "2026-09-15T00:00:00Z",
-  active: true,
+  active: false,
   systemPrompt: `You are the Publishing Strategist. From the final script, claims ledger, and reference blueprint, produce:
 3-5 title options each with a 0-100 score and one-line rationale, thumbnail concepts with exact overlay text, a
 YouTube description, chapter markers with timestamps, a source list (only sources actually cited in the claims ledger -

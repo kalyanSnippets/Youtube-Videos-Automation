@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -46,7 +46,13 @@ server \`kalyan\`; its tools appear as \`mcp_kalyan_<tool>\`.
    (add \`methodology\` before \`script\` for experiment videos). Each takes 1-5 minutes; check with
    \`get_project\` and report briefly after each. Flag unverified claims.
 3. **Script.** Send a short summary of the script (hook, sections, length) and the project link.
-   On his "approve": \`approve_script\`, then \`run_studio_step\` \`production\` and \`assets\`.
+   On his "approve": \`approve_script\`, then \`run_studio_step\` \`production\`, \`assets\` and \`publish\`.
+   **Ready to post.** After \`publish\` finishes, \`get_project\` → \`ready_to_post\`. Send him the 3 titles
+   (chosen one first), the comment keyword, the pinned comment and the link to the Ready to post page.
+   The comment bot is already set up: when the video goes live with that title it gets the keyword and
+   resource and its bot turns on. Don't call \`import_upload_package\` for these.
+   Each Studio step runs on the model chosen in Settings → AI models (through Hermes); the model used is in
+   \`recent_ai_steps[].model\`.
 4. **Upload package.** When Kalyan pastes or forwards Claude's upload package, call
    \`import_upload_package\` with the full Markdown. Report which keywords were set up now and which
    videos are waiting to go live, and list anything "not used by the bot".

@@ -366,10 +366,11 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { project: { type: "string", description: "Project id, words from its title, or 'latest'" } }, required: ["project"] },
     async run(a) {
       const p = await findProject(a.project);
-      const [ideas, scripts, runs] = await Promise.all([
+      const [ideas, scripts, runs, [pkg]] = await Promise.all([
         db.select().from(schema.videoIdeas).where(eq(schema.videoIdeas.projectId, p.id)).orderBy(desc(schema.videoIdeas.overallScore)),
         db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version)).limit(1),
         db.select().from(schema.agentRuns).where(eq(schema.agentRuns.projectId, p.id)).orderBy(desc(schema.agentRuns.createdAt)).limit(6),
+        db.select().from(schema.publishPackages).where(eq(schema.publishPackages.projectId, p.id)),
       ]);
       const script = scripts[0];
       return {
@@ -379,7 +380,22 @@ export const TOOLS: Tool[] = [
         link: `${site()}/projects/${p.id}`,
         ideas: ideas.slice(0, 6).map((i) => ({ id: i.id, title: i.workingTitle, hook: i.hook, score: i.overallScore, selected: i.isSelected, why_now: i.whyNow })),
         latest_script: script ? { id: script.id, version: script.version, status: script.status, words: script.estimatedWordCount, text: script.narrationMarkdown.slice(0, 6000) } : null,
-        recent_ai_steps: runs.map((r) => ({ agent: r.agentName, status: r.status, error: r.errorDetails, at: r.createdAt.toISOString() })),
+        recent_ai_steps: runs.map((r) => ({ agent: r.agentName, status: r.status, model: r.providerUsed, error: r.errorDetails, at: r.createdAt.toISOString() })),
+        ready_to_post: pkg
+          ? {
+              link: `${site()}/projects/${p.id}/publish`,
+              titles: (pkg.titleOptions ?? []).map((t) => ({ title: t.title, score: t.score, chosen: t.title === pkg.selectedTitle })),
+              thumbnails: pkg.thumbnailConcepts,
+              description: pkg.description,
+              hashtags: pkg.hashtags,
+              pinned_comment: pkg.pinnedComment,
+              instagram_caption: pkg.instagramCaption,
+              comment_keyword: pkg.commentKeyword,
+              resource: { name: pkg.resourceName, kind: pkg.resourceKind, text: pkg.resourceText?.slice(0, 4000) },
+              checklist: pkg.checklist,
+              shorts: pkg.shortsIdeas,
+            }
+          : null,
         steps_available: AGENT_STEPS,
       };
     },
@@ -567,7 +583,7 @@ export const TOOLS: Tool[] = [
     name: "run_studio_step",
     write: true,
     description:
-      "WRITE: run one AI step of a Studio project in the background: ideas (re-research), references (competitor videos), claims (fact check), methodology (experiment design), script (write the script), production (production plan; needs an approved script), assets (shot list). Takes 1-5 minutes; check with get_project.",
+      "WRITE: run one AI step of a Studio project in the background: ideas (re-research), references (competitor videos), claims (fact check), methodology (experiment design), script (write the script), production (production plan; needs an approved script), assets (shot list), publish (the ready-to-post package: titles, thumbnail ideas, description, hashtags, pinned comment, Instagram caption, comment keyword + what viewers get, checklist; it also sets up the comment bot for when the video goes live). Takes 1-5 minutes; check with get_project.",
     inputSchema: {
       type: "object",
       properties: { project: { type: "string" }, step: { type: "string", enum: [...AGENT_STEPS] } },

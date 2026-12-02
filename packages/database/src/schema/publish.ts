@@ -18,6 +18,16 @@ export const publishPackages = pgTable("publish_packages", {
   pinnedComment: text("pinned_comment"),
   keywords: jsonb("keywords").$type<string[]>().default([]),
   communityPost: text("community_post"),
+  // Ready-to-post extras (0018)
+  hashtags: jsonb("hashtags").$type<string[]>().default([]),
+  instagramCaption: text("instagram_caption"),
+  commentKeyword: varchar("comment_keyword", { length: 120 }),
+  resourceName: varchar("resource_name", { length: 200 }),
+  resourceKind: varchar("resource_kind", { length: 20 }),
+  resourceText: text("resource_text"),
+  shortsIdeas: jsonb("shorts_ideas").$type<{ title: string; hook: string; script: string }[]>().default([]),
+  checklist: jsonb("checklist").$type<string[]>().default([]),
+  plannedPostId: uuid("planned_post_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

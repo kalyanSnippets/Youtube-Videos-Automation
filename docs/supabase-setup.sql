@@ -1093,6 +1093,18 @@ INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('5632fe8
 ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "ai_routes" jsonb;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('c85060873c24e2aa49fbca50201798c12c3a31e193128febd92cd9ef48682e27', 1796188843949);
 
+-- 0018_ready_to_post
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "hashtags" jsonb DEFAULT '[]'::jsonb;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "instagram_caption" text;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "comment_keyword" varchar(120);--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_name" varchar(200);--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_kind" varchar(20);--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_text" text;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "shorts_ideas" jsonb DEFAULT '[]'::jsonb;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "checklist" jsonb DEFAULT '[]'::jsonb;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "planned_post_id" uuid;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('0be817f6a8163f327ee8f06f541919f74f577431bad9e71d9beccddbe1fc2d3d', 1796190316735);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

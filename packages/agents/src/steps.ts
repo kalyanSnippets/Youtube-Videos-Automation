@@ -7,6 +7,7 @@ import { runExperimentDesigner } from "./runners/methodology";
 import { runStoryWriter } from "./runners/story";
 import { runProductionDirector } from "./runners/production";
 import { runAssetPlanner } from "./runners/assets";
+import { runPublishingStrategist } from "./runners/publish";
 import { transitionStage } from "./domain";
 
 /**
@@ -14,7 +15,7 @@ import { transitionStage } from "./domain";
  * background function (15 minute limit) because a real model call takes far longer than a
  * normal request is allowed to run.
  */
-export const AGENT_STEPS = ["ideas", "references", "claims", "methodology", "script", "production", "assets"] as const;
+export const AGENT_STEPS = ["ideas", "references", "claims", "methodology", "script", "production", "assets", "publish"] as const;
 export type AgentStep = (typeof AGENT_STEPS)[number];
 
 export function isAgentStep(value: unknown): value is AgentStep {
@@ -30,6 +31,7 @@ export const STEP_PATHS: Record<AgentStep, string[]> = {
   script: ["script"],
   production: ["production"],
   assets: ["shot-list", "assets"],
+  publish: ["publish"],
 };
 
 /** The agent_runs.agent_name each step writes. */
@@ -41,6 +43,7 @@ export const STEP_AGENT = {
   script: "STORY_WRITER",
   production: "PRODUCTION_DIRECTOR",
   assets: "ASSET_PLANNER",
+  publish: "PUBLISHING_STRATEGIST",
 } as const satisfies Record<AgentStep, string>;
 
 /**
@@ -106,6 +109,9 @@ async function runStep(db: Database, projectId: string, step: AgentStep): Promis
       if (project.currentStage === "PRODUCTION_PLAN_READY") {
         await transitionStage(db, projectId, "ASSETS_REQUESTED", "AGENT", "Asset Planner");
       }
+      return;
+    case "publish":
+      await runPublishingStrategist({ db, projectId, topic });
       return;
   }
 }

@@ -8,6 +8,7 @@ export * from "./runners/claims";
 export * from "./runners/story";
 export * from "./runners/production";
 export * from "./runners/assets";
+export * from "./runners/publish";
 export * from "./runners/methodology";
 export * from "./steps";
 export * from "./routes";

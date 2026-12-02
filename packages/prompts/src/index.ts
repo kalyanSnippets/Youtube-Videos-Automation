@@ -11,6 +11,7 @@ import { assetsV1 } from "./assets/v1";
 import { editDirectorV1 } from "./edit-director/v1";
 import { videoCriticV1 } from "./video-critic/v1";
 import { publishV1 } from "./publish/v1";
+import { publishV2 } from "./publish/v2";
 import { analyticsV1 } from "./analytics/v1";
 import type { PromptVersion } from "./types";
 import { getActivePrompt } from "./types";
@@ -26,7 +27,7 @@ export const PROMPT_REGISTRY: Record<string, PromptVersion[]> = {
   ASSET_PLANNER: [assetsV1],
   EDIT_DIRECTOR: [editDirectorV1],
   VIDEO_CRITIC: [videoCriticV1],
-  PUBLISHING_STRATEGIST: [publishV1],
+  PUBLISHING_STRATEGIST: [publishV1, publishV2],
   ANALYTICS_REVIEWER: [analyticsV1],
 };
 

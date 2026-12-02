@@ -101,6 +101,16 @@ END $$`,
   `ALTER TABLE "comment_replies" ADD COLUMN IF NOT EXISTS "hidden" boolean DEFAULT false NOT NULL`,
   // 0017: AI model routing table
   `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "ai_routes" jsonb`,
+  // 0018: ready-to-post package extras
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "hashtags" jsonb DEFAULT '[]'::jsonb`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "instagram_caption" text`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "comment_keyword" varchar(120)`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_name" varchar(200)`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_kind" varchar(20)`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "resource_text" text`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "shorts_ideas" jsonb DEFAULT '[]'::jsonb`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "checklist" jsonb DEFAULT '[]'::jsonb`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "planned_post_id" uuid`,
   // Tables added by these patches after the first setup: keep them closed to Supabase's Data API
   // like the rest (the app connects as the table owner, which RLS doesn't restrict).
   `DO $$ DECLARE t record; BEGIN
@@ -112,6 +122,7 @@ END $$`,
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "0be817f6a8163f327ee8f06f541919f74f577431bad9e71d9beccddbe1fc2d3d", createdAt: 1796190316735 },
   { hash: "c85060873c24e2aa49fbca50201798c12c3a31e193128febd92cd9ef48682e27", createdAt: 1796188843949 },
   { hash: "5632fe88121c9cad64b1b118e7707d51890e11175add19c02ab54bc8a469054f", createdAt: 1796187120719 },
   { hash: "e1adb5f33fc974bd202f8ea1bc2f499e9353e4a96c2cc79da40a0194292225a1", createdAt: 1796182470633 },
