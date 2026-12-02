@@ -111,31 +111,10 @@ const Burst: React.FC<{ x: number; y: number; at: number; items?: string[]; n?: 
   const e = 1 - Math.pow(1 - u, 3);
   return <>{Array.from({ length: n }, (_, i) => { const ang = (i / n) * Math.PI * 2 + 0.3; return <div key={i} style={{ position: "absolute", left: x + Math.cos(ang) * dist * e - 20, top: y + Math.sin(ang) * dist * e - 20, fontSize: 40, opacity: 1 - u * u, transform: `scale(${1.2 - 0.6 * u}) rotate(${i * 30 + u * 120}deg)` }}>{items[i % items.length]}</div>; })}</>;
 };
-/* ---------- beats: glass product film (top area is 0..~990 in split shots) ---------- */
+/* ---------- beats: glass product film with real things only (top area is 0..~990 in split shots) ---------- */
 const useAbs = (a: number) => useCurrentFrame() / FPS + a;
 const CY = "#5EE7FF", TXT = "#F4F7FF", DIM = "rgba(235,240,255,0.62)";
 const glass: React.CSSProperties = { background: "linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05))", backdropFilter: "blur(26px)", WebkitBackdropFilter: "blur(26px)", border: "1.5px solid rgba(255,255,255,0.28)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 30px 70px rgba(0,0,20,0.45)" };
-const Glass: React.FC<{ x: number; y: number; w: number; h: number; at?: number; r?: number; children?: React.ReactNode; style?: React.CSSProperties }> = ({ x, y, w, h, at = 0, r = 32, children, style }) => {
-  const frame = useCurrentFrame(); const k = pop(frame, at, 9); if (frame < at) return null;
-  return <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: r, ...glass, opacity: Math.min(1, k * 1.4), transform: `translateY(${(1 - k) * 30}px) scale(${0.94 + 0.06 * k})`, overflow: "hidden", ...style }}>{children}</div>;
-};
-/* floating landscape phone with a real PhoneBox screen; gentle 3D tilt */
-const Phone: React.FC<{ x: number; y: number; w: number; src: string; at?: number; flip?: boolean; video?: boolean; from?: number }> = ({ x, y, w, src, at = 0, flip, video, from = 0 }) => {
-  const frame = useCurrentFrame(); if (frame < at) return null;
-  const u = frame - at; const k = interpolate(u, [0, 16], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const ry = (flip ? (1 - k) * -70 : 0) + Math.sin(u / 40) * 6, rx = (flip ? (1 - k) * 35 : 0) + 6 + Math.cos(u / 50) * 3;
-  const h = w * 0.5; const b = w * 0.035;
-  return (
-    <div style={{ position: "absolute", left: x, top: y + Math.sin(u / 30) * 8, width: w, height: h, perspective: 1600, opacity: Math.min(1, k * 2) }}>
-      <div style={{ width: "100%", height: "100%", transform: `rotateY(${ry}deg) rotateX(${rx}deg)`, borderRadius: w * 0.07, background: "linear-gradient(145deg,#3A3F4C,#12141A)", padding: b, boxShadow: `0 50px 90px rgba(0,0,30,0.6), 0 0 80px ${CY}33, inset 0 2px 0 rgba(255,255,255,0.35)` }}>
-        <div style={{ width: "100%", height: "100%", borderRadius: w * 0.045, overflow: "hidden", background: "#000", position: "relative" }}>
-          {video ? <OffthreadVideo src={staticFile(src)} muted startFrom={f(from)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(115deg, rgba(255,255,255,0.18) 0%, transparent ${30 + Math.sin(u / 25) * 8}%, transparent 100%)` }} />
-        </div>
-      </div>
-    </div>
-  );
-};
 const Tag: React.FC<{ at: number; children: React.ReactNode; size?: number; color?: string }> = ({ at, children, size = 36, color = TXT }) => {
   const frame = useCurrentFrame(); const k = pop(frame, at); if (frame < at) return null;
   return <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "14px 28px", borderRadius: 999, ...glass, color, fontFamily: INTER, fontWeight: 800, fontSize: size, transform: `scale(${0.85 + 0.15 * k})`, opacity: Math.min(1, k * 1.5) }}>{children}</div>;
@@ -145,90 +124,122 @@ const Title: React.FC<{ at: number; y: number; size?: number; children: React.Re
   return <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: size, letterSpacing: -3, lineHeight: 1.04, color: TXT, opacity: Math.min(1, k * 1.4), filter: `blur(${(1 - Math.min(1, k)) * 10}px)`, transform: `translateY(${(1 - k) * 24}px)` }}>{children}</div>;
 };
 const Grad: React.FC<{ children: React.ReactNode }> = ({ children }) => <span style={{ background: `linear-gradient(90deg, ${CY}, #A78BFA)`, WebkitBackgroundClip: "text", color: "transparent" }}>{children}</span>;
+/* the pre-rendered 3D Android phone (transparent clip) */
+const Phone: React.FC<{ clip: string; x: number; y: number; w?: number; h?: number; at?: number }> = ({ clip, x, y, w = 1080, h = 900, at = 0 }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  return <Sequence from={at} layout="none"><OffthreadVideo src={staticFile(`b/r21/${clip}.webm`)} transparent muted style={{ position: "absolute", left: x, top: y, width: w, height: h }} /></Sequence>;
+};
+/* a desktop window (Windows 11 dark) */
+const Win: React.FC<{ x: number; y: number; w: number; h: number; title: string; icon?: string; at?: number; children?: React.ReactNode; active?: boolean }> = ({ x, y, w, h, title, icon = "🗔", at = 0, children, active = true }) => {
+  const frame = useCurrentFrame(); const k = pop(frame, at, 8); if (frame < at) return null;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 14, overflow: "hidden", background: "#202020", border: `1px solid ${active ? "#4A4A4A" : "#333"}`, boxShadow: "0 30px 70px rgba(0,0,0,0.55)", opacity: Math.min(1, k * 1.5), transform: `scale(${0.95 + 0.05 * k})` }}>
+      <div style={{ height: 44, display: "flex", alignItems: "center", padding: "0 0 0 16px", background: active ? "#2B2B2B" : "#242424", fontFamily: "'Segoe UI', Inter, sans-serif", fontSize: 20, color: "#E6E6E6" }}>
+        <span style={{ marginRight: 10 }}>{icon}</span>{title}
+        <div style={{ marginLeft: "auto", display: "flex", height: "100%" }}>{["—", "☐", "✕"].map((c) => <div key={c} style={{ width: 56, display: "flex", alignItems: "center", justifyContent: "center", color: "#CFCFCF", fontSize: 18 }}>{c}</div>)}</div>
+      </div>
+      <div style={{ position: "relative", height: h - 44 }}>{children}</div>
+    </div>
+  );
+};
+const Cursor: React.FC<{ x: number; y: number }> = ({ x, y }) => <svg style={{ position: "absolute", left: x, top: y, filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.6))" }} width={38} height={50} viewBox="0 0 19 25"><path d="M1 1 L1 20 L6 15 L9.5 23 L12.5 21.8 L9 14 L16 14 Z" fill="#fff" stroke="#111" strokeWidth={1.4} strokeLinejoin="round" /></svg>;
+/* real PhoneBox desktop app screenshot (2880x1960) with a pan/zoom */
+const DeskApp: React.FC<{ x: number; y: number; w: number; h: number; zoom?: [number, number, number]; at?: number; zAt?: number; zDur?: number }> = ({ x, y, w, h, zoom, at = 0, zAt = 0, zDur = 18 }) => {
+  const frame = useCurrentFrame();
+  const s0 = w / 2880; const k = zoom ? interpolate(frame, [zAt, zAt + zDur], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) }) : 0;
+  const s = s0 * (1 + ((zoom?.[2] ?? 1) - 1) * k);
+  const cx = zoom ? interpolate(k, [0, 1], [1440, zoom[0]]) : 1440, cy = zoom ? interpolate(k, [0, 1], [h / 2 / s0, zoom[1]]) : h / 2 / s0;
+  return (
+    <Win x={x} y={y} w={w} h={h + 44} title="PhoneBox — settings (127.0.0.1:8765)" icon="📱" at={at}>
+      <Img src={staticFile("b/r21/settings-editor.png")} style={{ position: "absolute", width: 2880 * s, height: 1960 * s, left: w / 2 - cx * s, top: h / 2 - cy * s }} />
+    </Win>
+  );
+};
 
 const Reveal: React.FC = () => { // full: "look at what it could actually become"
   const a = 2.95;
   return (
     <Stage>
-      <Title at={L(3.0, a)} y={330} size={104}>look what it<br /><Grad>could become</Grad></Title>
-      <Phone x={90} y={720} w={900} src="b/r21/home.png" at={L(3.3, a)} flip />
-      <Row y={1290} gap={14}><Tag at={L(3.9, a)} size={30}>⏰ clock</Tag><Tag at={L(4.05, a)} size={30}>♫ music</Tag><Tag at={L(4.2, a)} size={30}>📊 PC stats</Tag></Row>
+      <Title at={L(3.0, a)} y={300} size={104}>look what it<br /><Grad>could become</Grad></Title>
+      <Phone clip="p_reveal" x={0} y={620} at={L(3.05, a)} />
+      <Row y={1400} gap={14}><Tag at={L(3.9, a)} size={30}>⏰ clock</Tag><Tag at={L(4.05, a)} size={30}>♫ music</Tag><Tag at={L(4.2, a)} size={30}>📊 PC stats</Tag></Row>
     </Stage>
   );
 };
-const Gauge: React.FC<{ x: number; y: number; label: string; val: number; at: number; color: string; unit?: string }> = ({ x, y, label, val, at, color, unit = "%" }) => {
-  const frame = useCurrentFrame(); if (frame < at) return null;
-  const k = interpolate(frame - at, [0, 18], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) }); const v = Math.round(val * k);
-  const C = 2 * Math.PI * 86;
-  return (
-    <Glass x={x} y={y} w={290} h={330} at={at}>
-      <svg width={290} height={250} viewBox="0 0 290 250"><circle cx={145} cy={130} r={86} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={18} />
-        <circle cx={145} cy={130} r={86} fill="none" stroke={color} strokeWidth={18} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - (val / 100) * k)} transform="rotate(-90 145 130)" style={{ filter: `drop-shadow(0 0 10px ${color})` }} />
-        <text x={145} y={146} textAnchor="middle" fontFamily="Inter" fontWeight={900} fontSize={54} fill={TXT}>{v}{unit}</text></svg>
-      <div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 40, color }}>{label}</div>
-    </Glass>
-  );
-};
-const PanelBeat: React.FC = () => { // "a tiny control panel for your computer"
+const PanelBeat: React.FC = () => { // "a tiny control panel for your computer": the real desktop app + the phone docked in front
   const a = 4.95;
   return (
     <>
-      <Title at={L(5.1, a)} y={60} size={78}>a tiny <Grad>control panel</Grad></Title>
-      <Glass x={150} y={210} w={780} h={440} at={L(5.3, a)} r={26}>
-        <div style={{ height: 40, display: "flex", gap: 10, alignItems: "center", padding: "0 18px", borderBottom: "1px solid rgba(255,255,255,0.15)" }}>{["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />)}<span style={{ marginLeft: 10, fontFamily: INTER, fontSize: 22, color: DIM }}>your computer</span></div>
-        <div style={{ padding: 26, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18 }}>{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} style={{ height: 130, borderRadius: 18, background: "rgba(255,255,255,0.06)" }} />)}</div>
-      </Glass>
-      <Phone x={560} y={520} w={440} src="b/r21/home.png" at={L(5.86, a)} />
+      <Title at={L(5.0, a)} y={40} size={74}>a tiny <Grad>control panel</Grad></Title>
+      <DeskApp x={50} y={150} w={760} h={517} at={L(5.1, a)} />
+      <Phone clip="p_dock" x={260} y={300} w={820} h={577} at={L(5.4, a)} />
     </>
   );
 };
-const Edit: React.FC = () => { // "let's say you are editing a video and your laptop fan…"
-  const a = 7.15; const frame = useCurrentFrame(); const t = useAbs(a);
-  const spin = interpolate(t, [7.2, 9.3], [2, 40], clamp); const ang = (frame * spin) % 360;
+/* Windows Task Manager > Performance (faithful dark-mode recreation) */
+const TMItem: React.FC<{ name: string; sub: string; on: boolean; color: string; seed: number }> = ({ name, sub, on, color, seed }) => {
+  const frame = useCurrentFrame();
+  const pts = Array.from({ length: 24 }, (_, i) => `${i * 4},${22 - (0.5 + 0.45 * Math.sin((frame + i * 3) / 6 + seed)) * 18}`).join(" ");
   return (
-    <>
-      <Glass x={70} y={90} w={940} h={330} at={0}>
-        <div style={{ padding: "22px 28px", fontFamily: INTER, fontWeight: 800, fontSize: 28, color: DIM }}>🎬 editing · final_cut_v7.mp4</div>
-        {[0, 1, 2].map((r) => <div key={r} style={{ position: "absolute", left: 28, right: 28, top: 100 + r * 70, height: 50, display: "flex", gap: 8 }}>{Array.from({ length: 6 }, (_, i) => <div key={i} style={{ flex: 1 + ((r + i) % 3), borderRadius: 10, background: [CY, "#A78BFA", "#F9A8D4"][r] + "66" }} />)}</div>)}
-        <div style={{ position: "absolute", top: 90, bottom: 20, left: 28 + ((t - 7.15) / 2.1) * 860, width: 4, background: "#fff" }} />
-      </Glass>
-      <div style={{ position: "absolute", left: 390, top: 470, width: 300, height: 300, borderRadius: 999, ...glass, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <svg width={240} height={240} viewBox="-120 -120 240 240" style={{ transform: `rotate(${ang}deg)` }}>{[0, 1, 2, 3, 4].map((i) => <path key={i} d="M0 0 C 30 -40, 80 -60, 100 -20 C 70 -10, 30 -5, 0 0" fill={t > 8.8 ? "#FF6B6B" : TXT} opacity={0.85} transform={`rotate(${i * 72})`} />)}<circle r={22} fill="#1B1E2A" /></svg>
-      </div>
-      {t > 8.6 && <Row y={800}><Tag at={L(8.6, a)} color="#FF8A8A">🌡️ fan: 4,800 rpm</Tag></Row>}
-    </>
+    <div style={{ display: "flex", gap: 14, alignItems: "center", padding: "12px 14px", borderRadius: 8, background: on ? "#3A3A3A" : "transparent", borderLeft: `4px solid ${on ? color : "transparent"}` }}>
+      <svg width={96} height={26} style={{ border: `1px solid ${color}`, background: "#1B1B1B" }}><polyline points={pts} fill="none" stroke={color} strokeWidth={2} /></svg>
+      <div style={{ fontFamily: "'Segoe UI', Inter, sans-serif" }}><div style={{ fontSize: 24, color: "#F0F0F0", fontWeight: 600 }}>{name}</div><div style={{ fontSize: 18, color: "#A8A8A8" }}>{sub}</div></div>
+    </div>
   );
 };
 const Gauges: React.FC = () => { // "check whether it's your CPU or GPU or RAM"
-  const a = 11.0;
+  const a = 11.0; const frame = useCurrentFrame(); const t = useAbs(a);
+  const sel = t >= 14.32 ? 2 : t >= 13.52 ? 1 : 0;
+  const items: [string, string, string, number][] = [["CPU", "97% 4.20 GHz", "#3AA0FF", 97], ["GPU 0", "NVIDIA GPU · 68%", "#C17CFF", 68], ["Memory", "14.8/16.0 GB (93%)", "#E26BFF", 93]];
+  const [, , col, val] = items[sel];
+  const big = Array.from({ length: 60 }, (_, i) => `${i * 10.5},${300 - Math.min(0.99, (val / 100) * (0.82 + 0.18 * Math.sin((frame + i * 5) / 7 + sel))) * 290}`).join(" ");
   return (
     <>
-      <Title at={L(11.1, a)} y={70} size={76}>what's eating it?</Title>
-      <Gauge x={60} y={260} label="CPU" val={92} at={L(12.62, a)} color="#FF8A8A" />
-      <Gauge x={395} y={200} label="GPU" val={64} at={L(13.52, a)} color={CY} />
-      <Gauge x={730} y={260} label="RAM" val={78} at={L(14.32, a)} color="#A78BFA" />
+      <Win x={50} y={70} w={980} h={640} title="Task Manager" icon="📈" at={0}>
+        <div style={{ display: "flex", height: "100%" }}>
+          <div style={{ width: 52, background: "#1C1C1C" }} />
+          <div style={{ width: 330, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ fontFamily: "'Segoe UI', Inter", fontSize: 26, fontWeight: 700, color: "#fff", margin: "4px 0 10px 6px" }}>Performance</div>
+            {items.map(([n, s, c], i) => <TMItem key={n} name={n} sub={s} on={i === sel && t >= 12.5} color={c} seed={i} />)}
+            <TMItem name="Disk 0 (C:)" sub="SSD · 12%" on={false} color="#5FD068" seed={4} />
+          </div>
+          <div style={{ flex: 1, padding: "20px 26px", fontFamily: "'Segoe UI', Inter" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div style={{ fontSize: 40, fontWeight: 700, color: "#fff" }}>{items[sel][0]}</div><div style={{ fontSize: 22, color: col, fontWeight: 700 }}>{val}%</div></div>
+            <div style={{ fontSize: 18, color: "#A8A8A8", margin: "6px 0 10px" }}>% Utilization · 60 seconds</div>
+            <svg width={560} height={310} style={{ border: `1px solid ${col}`, background: `linear-gradient(${col}22 1px, transparent 1px) 0 0 / 100% 31px, #191919` }}><polygon points={`0,310 ${big} 619.5,310`} fill={`${col}33`} /><polyline points={big} fill="none" stroke={col} strokeWidth={3} /></svg>
+          </div>
+        </div>
+      </Win>
+      {[[12.62, "CPU"], [13.52, "GPU"], [14.32, "RAM"]].map(([at, l], i) => t >= (at as number) ? <div key={i} style={{ position: "absolute", left: 100 + i * 0, top: 0 }} /> : null)}
+      <Row y={755} gap={16}><Tag at={L(12.62, a)} color="#7CC4FF">CPU?</Tag><Tag at={L(13.52, a)} color="#D6A8FF">GPU?</Tag><Tag at={L(14.32, a)} color="#F0A8FF">RAM?</Tag></Row>
     </>
   );
 };
-const Menus: React.FC = () => { // "instead of digging through menus"
-  const a = 14.75; const frame = useCurrentFrame();
-  const cross = interpolate(frame, [L(15.75, a), L(16.05, a)], [0, 1], clamp);
+const Menus: React.FC = () => { // "instead of digging through menus": Start > Settings > System > About, then crossed out
+  const a = 14.75; const frame = useCurrentFrame(); const t = useAbs(a);
+  const step = t >= 15.45 ? 3 : t >= 15.2 ? 2 : t >= 14.95 ? 1 : 0;
+  const cross = interpolate(t, [15.75, 16.05], [0, 1], clamp);
+  const cur: [number, number][] = [[200, 240], [300, 300], [460, 340], [600, 470]];
+  const [cx, cy] = cur[step];
   return (
     <>
-      {["Settings", "System › Advanced", "Task Manager › Performance", "Resource Monitor"].map((m, i) => (
-        <Glass key={i} x={150 + i * 40} y={120 + i * 120} w={700} h={160} at={i * 2}>
-          <div style={{ padding: "26px 30px", fontFamily: INTER, fontWeight: 800, fontSize: 34, color: TXT }}>⚙️ {m}<div style={{ marginTop: 14, height: 14, width: "70%", borderRadius: 7, background: "rgba(255,255,255,0.12)" }} /></div>
-        </Glass>
-      ))}
-      {cross > 0 && <svg style={{ position: "absolute", left: 140, top: 110 }} width={840} height={660}><line x1={40} y1={40} x2={40 + 760 * cross} y2={40 + 560 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /><line x1={800} y1={40} x2={800 - 760 * cross} y2={40 + 560 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /></svg>}
+      <Win x={60} y={140} w={520} h={680} title="Start" icon="⊞" at={0} active={step === 0}>
+        <div style={{ padding: 20, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18, fontFamily: "'Segoe UI', Inter", color: "#ddd", fontSize: 20, textAlign: "center" }}>{["⚙️ Settings", "📁 Files", "🌐 Edge", "🖼️ Photos", "🧮 Calc", "📝 Notepad", "🎵 Media", "📷 Camera", "🗂️ Office"].map((c) => <div key={c} style={{ padding: "16px 0", borderRadius: 8, background: "#2C2C2C" }}>{c}</div>)}</div>
+      </Win>
+      {step >= 1 && <Win x={260} y={220} w={620} h={560} title="Settings" icon="⚙️" at={L(14.95, a)} active={step === 1}><div style={{ padding: 24, fontFamily: "'Segoe UI', Inter", color: "#ddd", fontSize: 24, lineHeight: 2.1 }}>🖥️ System<br />📶 Network & internet<br />🔋 Power & battery<br />🛠️ Advanced</div></Win>}
+      {step >= 2 && <Win x={400} y={300} w={600} h={460} title="System › About" icon="🖥️" at={L(15.2, a)} active={step === 2}><div style={{ padding: 24, fontFamily: "'Segoe UI', Inter", color: "#ddd", fontSize: 22, lineHeight: 1.9 }}>Device specifications<br /><span style={{ color: "#999" }}>Processor · Installed RAM · Graphics</span><br />Related: Task Manager ›</div></Win>}
+      {step >= 3 && <Win x={300} y={420} w={620} h={360} title="Resource Monitor" icon="📊" at={L(15.45, a)}><div style={{ padding: 20, fontFamily: "'Segoe UI', Inter", color: "#bbb", fontSize: 20, lineHeight: 1.8 }}>CPU ▸ Processes ▸ Services<br />Memory ▸ Hard faults/sec<br />Disk ▸ Network ▸ …</div></Win>}
+      <Cursor x={cx} y={cy} />
+      {cross > 0 && <svg style={{ position: "absolute", left: 60, top: 130 }} width={960} height={680}><line x1={40} y1={40} x2={40 + 880 * cross} y2={40 + 600 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /><line x1={920} y1={40} x2={920 - 880 * cross} y2={40 + 600 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /></svg>}
+      {frame < 0 && null}
     </>
   );
 };
 const OnPhone: React.FC = () => ( // full: "the numbers are right there on your phone"
   <Stage>
-    <Title at={L(16.2, 16.15)} y={330} size={98}>right there<br /><Grad>on your phone</Grad></Title>
-    <Phone x={90} y={720} w={900} src="b/r21/system.png" at={2} flip />
-    <Row y={1290} gap={14}><Tag at={L(16.8, 16.15)} size={30} color="#7CF5C8">CPU 41%</Tag><Tag at={L(17.0, 16.15)} size={30} color="#B7F36B">GPU 37%</Tag><Tag at={L(17.2, 16.15)} size={30} color="#C4B5FD">RAM 22 GB</Tag></Row>
+    <Title at={L(16.2, 16.15)} y={300} size={98}>right there<br /><Grad>on your phone</Grad></Title>
+    <Phone clip="p_system" x={0} y={620} at={0} />
+    <Row y={1400} gap={14}><Tag at={L(16.8, 16.15)} size={30} color="#7CF5C8">CPU 41%</Tag><Tag at={L(17.0, 16.15)} size={30} color="#B7F36B">GPU 37%</Tag><Tag at={L(17.2, 16.15)} size={30} color="#C4B5FD">RAM 22 GB</Tag></Row>
   </Stage>
 );
 const Repo: React.FC = () => { // full: the real repo
@@ -237,79 +248,58 @@ const Repo: React.FC = () => { // full: the real repo
   return (
     <Stage>
       <Title at={L(19.46, a)} y={140} size={120}><Grad>PhoneBox</Grad></Title>
-      <Glass x={70} y={320} w={940} h={760} at={2} r={30}>
-        <div style={{ height: 50, display: "flex", alignItems: "center", padding: "0 22px", fontFamily: MONO, fontSize: 22, color: DIM, borderBottom: "1px solid rgba(255,255,255,0.15)" }}>github.com/ersinkoc/phonebox</div>
+      <Win x={70} y={320} w={940} h={760} title="github.com/ersinkoc/phonebox" icon="🌐" at={2}>
         <OffthreadVideo src={staticFile("b/r21/gh.mp4")} muted style={{ width: 940, height: 808, objectFit: "cover", objectPosition: "0% 0%" }} />
-      </Glass>
+      </Win>
       <Row y={1120}><Tag at={L(18.5, a)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={L(18.9, a)}>MIT · free</Tag><Tag at={L(19.3, a)} size={30}>Win · Mac · Linux</Tag></Row>
     </Stage>
   );
 };
 const Connect: React.FC = () => { // "connect an Android phone to a small desktop app over USB or Wi-Fi"
   const a = 20.1; const frame = useCurrentFrame(); const t = useAbs(a);
-  const line = interpolate(t, [21.1, 21.8], [0, 1], clamp); const wifi = t >= 23.8;
+  const app = t >= 22.55;
   return (
     <>
-      <Glass x={60} y={200} w={420} h={300} at={0}>
-        <div style={{ padding: 26, fontFamily: INTER, fontWeight: 800, fontSize: 30, color: TXT }}>💻 desktop app<div style={{ marginTop: 18, fontFamily: MONO, fontSize: 22, color: DIM, lineHeight: 1.7 }}>127.0.0.1:8765<br />● agent running</div></div>
-      </Glass>
-      <Phone x={620} y={250} w={400} src="b/r21/home.png" at={L(20.8, a)} />
-      <svg style={{ position: "absolute", left: 0, top: 0 }} width={1080} height={1000}>
-        {!wifi ? <path d={`M480 350 C 540 ${350 + 120 * line}, 580 ${350 + 120 * line}, ${480 + 160 * line} 350`} stroke={CY} strokeWidth={8} fill="none" strokeLinecap="round" style={{ filter: `drop-shadow(0 0 10px ${CY})` }} />
-          : [0, 1, 2].map((i) => { const r = ((frame + i * 10) % 30) / 30; return <circle key={i} cx={550} cy={350} r={20 + r * 90} fill="none" stroke={CY} strokeWidth={5} opacity={1 - r} />; })}
-      </svg>
-      <Row y={600} gap={24}><Tag at={L(23.04, a)}>🔌 USB</Tag><Tag at={L(23.8, a)}>📶 Wi-Fi</Tag></Row>
-      <Row y={720}><Tag at={L(22.0, a)} size={28} color={DIM}>Android 5+ · Windows · macOS · Linux</Tag></Row>
+      {!app && <Phone clip="p_cable" x={0} y={40} w={1080} h={760} at={0} />}
+      {!app && <Row y={60}><Tag at={L(20.5, a)} size={32}>📱 any Android 5+ phone</Tag></Row>}
+      {app && <DeskApp x={70} y={90} w={940} h={560} at={L(22.55, a)} zoom={[553, 80, 2.4]} zAt={L(22.75, a)} zDur={14} />}
+      {app && t >= 23.2 && <div style={{ position: "absolute", left: 420, top: 335, width: 360, height: 110, borderRadius: 999, border: "6px solid #3BE37A", boxShadow: "0 0 40px #3BE37A", opacity: fadeIn(frame, L(23.2, a), 5) }} />}
+      <Row y={720} gap={24}><Tag at={L(23.04, a)}>🔌 USB</Tag><Tag at={L(23.8, a)}>📶 Wi-Fi</Tag></Row>
     </>
   );
 };
 const Widgets: React.FC = () => { // "build your own dashboard with widgets and shortcuts"
-  const a = 24.8; const frame = useCurrentFrame();
-  const items = ["📊 CPU", "🎮 GPU", "🧠 RAM", "🌐 Net", "🎵 Music", "⏰ Clock", "🤖 Claude", "▶️ Run", "📅 Plan", "🌤️ Weather"];
+  const a = 24.8; const t = useAbs(a);
   return (
     <>
-      <Glass x={90} y={80} w={900} h={470} at={0} r={44}>
-        <div style={{ padding: 24, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 16 }}>
-          {items.map((it, i) => { const at = L(25.68, a) + i * 3; return frame >= at ? <div key={i} style={{ height: 190, borderRadius: 22, background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 800, fontSize: 28, color: TXT, transform: `scale(${pop(frame, at, 7)})` }}>{it}</div> : <div key={i} style={{ height: 190, borderRadius: 22, border: "2px dashed rgba(255,255,255,0.15)" }} />; })}
-        </div>
-      </Glass>
-      <Row y={600} gap={20}><Tag at={L(26.4, a)} color={CY}>146 widgets</Tag><Tag at={L(26.98, a)} color="#C4B5FD">30 templates</Tag></Row>
+      {t < 26.0 && <DeskApp x={70} y={90} w={940} h={560} at={0} zoom={[1830, 990, 1.9]} zAt={4} zDur={20} />}
+      {t >= 26.0 && <Phone clip="p_deck" x={0} y={40} w={1080} h={760} at={L(26.0, a)} />}
+      <Row y={720} gap={20}><Tag at={L(25.6, a)} color={CY}>146 widgets</Tag><Tag at={L(26.66, a)} color="#C4B5FD">shortcuts · 30 templates</Tag></Row>
     </>
   );
 };
 const More: React.FC = () => <Row y={210}><Tag at={L(27.6, 27.45)} size={52}>one more thing 👀</Tag></Row>;
-const Sessions: React.FC = () => { // "If you use Claude Code, PhoneBox can show coding sessions and permission requests"
-  const a = 29.45; const frame = useCurrentFrame(); const t = useAbs(a);
+const Sessions: React.FC = () => { // real PhoneBox demo footage: sessions -> Claude Code permission prompt -> allowed
+  const a = 29.45;
   return (
     <>
-      <Row y={60}><Tag at={L(30.18, a)} color="#FFB27A" size={40}>✳️ Claude Code sessions</Tag></Row>
-      <Phone x={90} y={190} w={900} src="b/r21/work.png" at={L(31.04, a)} />
-      {t >= 33.56 && (
-        <Glass x={250} y={360} w={580} h={300} at={L(33.56, a)} style={{ background: "rgba(20,22,32,0.82)" }}>
-          <div style={{ padding: 28, fontFamily: INTER, color: TXT }}>
-            <div style={{ fontWeight: 800, fontSize: 28, color: "#FFB27A" }}>✳️ Claude Code · permission</div>
-            <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 26, color: DIM }}>run: npm test</div>
-            <div style={{ display: "flex", gap: 16, marginTop: 30 }}>
-              <div style={{ flex: 1, padding: "18px 0", textAlign: "center", borderRadius: 16, background: "#22C55E", fontWeight: 900, fontSize: 32, color: "#06210F", transform: `scale(${t > 34.3 && t < 34.45 ? 0.92 : 1})` }}>Allow</div>
-              <div style={{ flex: 1, padding: "18px 0", textAlign: "center", borderRadius: 16, background: "rgba(255,255,255,0.12)", fontWeight: 900, fontSize: 32 }}>Deny</div>
-            </div>
-          </div>
-        </Glass>
-      )}
-      <Row y={790}><Tag at={L(34.46, a)} size={32}>answer it from your phone</Tag></Row>
+      <Phone clip="p_tour" x={0} y={90} w={1080} h={760} at={0} />
+      <Row y={60}><Tag at={L(30.18, a)} color="#FFB27A" size={38}>✳️ Claude Code sessions</Tag></Row>
+      <Row y={780}><Tag at={L(33.56, a)} size={32}>permission request → Allow / Deny</Tag></Row>
     </>
   );
 };
-const Windows: React.FC = () => { // "so you're not constantly checking windows just to check what the agent is doing"
-  const a = 35.35; const frame = useCurrentFrame(); const t = useAbs(a);
-  const cross = interpolate(t, [36.8, 37.1], [0, 1], clamp); const phone = t >= 37.7;
+const Windows: React.FC = () => { // "not constantly checking windows just to check what the agent is doing"
+  const a = 35.35; const t = useAbs(a);
+  const cross = interpolate(t, [36.8, 37.1], [0, 1], clamp); const phone = t >= 37.6;
+  const wins: [string, string][] = [["Visual Studio Code", "🟦"], ["Windows Terminal", "⬛"], ["Claude Code — terminal", "✳️"], ["Microsoft Edge", "🌐"]];
+  const front = Math.floor(Math.max(0, t - 35.4) / 0.32) % 4;
   return (
     <>
-      {!phone && [0, 1, 2, 3, 4, 5].map((i) => <Glass key={i} x={80 + (i % 3) * 300 + (i > 2 ? 60 : 0)} y={130 + Math.floor(i / 3) * 280} w={340} h={240} at={i * 2}><div style={{ padding: 22, fontFamily: MONO, fontSize: 22, color: DIM }}>{["terminal", "VS Code", "browser", "Claude Code", "logs", "Slack"][i]}</div></Glass>)}
-      {!phone && cross > 0 && <svg style={{ position: "absolute", left: 80, top: 120 }} width={920} height={560}><line x1={30} y1={30} x2={30 + 860 * cross} y2={30 + 500 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /><line x1={890} y1={30} x2={890 - 860 * cross} y2={30 + 500 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /></svg>}
-      {phone && <Phone x={190} y={240} w={700} src="b/r21/work.png" at={L(37.7, a)} />}
-      {phone && <Row y={680}><Tag at={L(38.1, a)} color={CY}>👀 glance, don't switch</Tag></Row>}
-      {frame < 0 && null}
+      {!phone && wins.map(([n, ic], i) => { const o = (i - front + 4) % 4; return <Win key={n} x={90 + o * 40} y={110 + o * 50} w={760} h={480} title={n} icon={ic} active={o === 3}><div style={{ padding: 22, fontFamily: MONO, fontSize: 22, color: "#9AA4B2", lineHeight: 1.7 }}>{i === 2 ? <>● agent running…<br />› editing src/app.ts<br />? waiting for permission</> : i === 0 ? <>src/app.ts<br />export function main() {"{"}<br />  …</> : i === 1 ? <>PS C:\dev&gt; npm test<br />…</> : <>docs · issues · PR #412</>}</div></Win>; })}
+      {!phone && cross > 0 && <svg style={{ position: "absolute", left: 80, top: 100 }} width={920} height={680}><line x1={30} y1={30} x2={30 + 860 * cross} y2={30 + 620 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /><line x1={890} y1={30} x2={890 - 860 * cross} y2={30 + 620 * cross} stroke="#FF6B6B" strokeWidth={22} strokeLinecap="round" /></svg>}
+      {phone && <Phone clip="p_status" x={0} y={60} w={1080} h={760} at={L(37.6, a)} />}
+      {phone && <Row y={760}><Tag at={L(37.9, a)} color={CY}>👀 just glance at the phone</Tag></Row>}
     </>
   );
 };
@@ -340,11 +330,12 @@ const Outro: React.FC = () => {
   return (
     <Stage>
       <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Row y={470}><Tag at={2} color="#FFD76A">⛏ GITHUB GOLDMINE</Tag></Row>
-        <Title at={6} y={580} size={120}><Grad>PhoneBox</Grad></Title>
-        <Row y={760}><Tag at={10} size={44}>💬 comment PHONE</Tag></Row>
-        <Row y={880}><div style={{ position: "relative" }}><FollowBtn tap={f(1.2)} size={52} /></div></Row>
-        <Row y={1040}><Tag at={16} size={30}>📘 full setup guide · aiwithkalyan.com</Tag></Row>
+        <Phone clip="p_spin" x={0} y={30} at={0} />
+        <Row y={880}><Tag at={2} color="#FFD76A">⛏ GITHUB GOLDMINE</Tag></Row>
+        <Title at={6} y={980} size={120}><Grad>PhoneBox</Grad></Title>
+        <Row y={1160}><Tag at={10} size={44}>💬 comment PHONE</Tag></Row>
+        <Row y={1280}><div style={{ position: "relative" }}><FollowBtn tap={f(1.2)} size={52} /></div></Row>
+        <Row y={1440}><Tag at={16} size={30}>📘 full setup guide · aiwithkalyan.com</Tag></Row>
       </div>
     </Stage>
   );
@@ -359,8 +350,8 @@ const Scribble: React.FC<{ kind: "arrow" | "circle"; x: number; y: number; w: nu
   return <svg style={{ position: "absolute", left: x, top: y, transform: `rotate(${rot}deg)`, overflow: "visible" }} width={w} height={h}><path d={d} fill="none" stroke={RED} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - k} style={{ filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.35))" }} /></svg>;
 };
 type Cut = { a: number; b: number; src: string; from: number; tag?: string; land?: boolean; mark?: { kind: "arrow" | "circle"; x: number; y: number; w: number; h: number; rot?: number }; pos?: string };
-const CUTS: Cut[] = [ // one stock meme moment
-  { a: 14.8, b: 15.7, src: "b/r21/mx39852.mp4", from: 6.0 },
+const CUTS: Cut[] = [ // one stock moment: a real person editing a video
+  { a: 7.15, b: 9.2, src: "b/r21/mx41292.mp4", from: 0.3, tag: "🎬 editing a video" },
 ];
 const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
   const frame = useCurrentFrame(); const z = interpolate(frame, [0, f(c.b - c.a)], [1.08, 1.0], clamp);
@@ -379,10 +370,10 @@ const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
 };
 const _OE = 0; // the AI shot now lands on the "tokens wasted" line, not the opening
 type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [ // Higgsfield clips: 28 + 10 + 10 = 48 credits
-  { a: 0, b: 2.95, src: "b/r21/ai_bin.mp4", from: 0.9, tag: "📱 that old Android phone" },
-  { a: 9.2, b: 11.0, src: "b/r21/ai_hero.mp4", from: 0.8, tag: "🔥 fan going crazy" },
-  { a: 34.05, b: 35.35, src: "b/r21/ai_allow.mp4", from: 2.2, tag: "✅ approve from your phone" },
+const AI: AiClip[] = [ // Higgsfield photoreal clips: 28 + 12 + 12 = 52 credits
+  { a: 0, b: 2.95, src: "b/r21/ai_bin2.mp4", from: 0.75, tag: "📱 that old Android phone" },
+  { a: 9.2, b: 11.0, src: "b/r21/ai_fan2.mp4", from: 1.0, tag: "🔥 fan going crazy" },
+  { a: 34.05, b: 35.35, src: "b/r21/ai_allow2.mp4", from: 2.2, tag: "✅ tap Allow from your phone" },
 ];
 const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
   const frame = useCurrentFrame(); const dur = f(c.b - c.a);
@@ -403,7 +394,7 @@ const SEGS: Seg[] = [
   { a: 0, b: 2.95, kind: "face" },
   { a: 2.95, b: 4.95, kind: "full", C: Reveal },
   { a: 4.95, b: 7.15, kind: "split", C: PanelBeat },
-  { a: 7.15, b: 11.0, kind: "split", C: Edit },
+  { a: 7.15, b: 11.0, kind: "face" },
   { a: 11.0, b: 14.75, kind: "split", C: Gauges },
   { a: 14.75, b: 16.15, kind: "split", C: Menus },
   { a: 16.15, b: 18.0, kind: "full", C: OnPhone },
@@ -430,7 +421,7 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
         <OffthreadVideo src={staticFile(BASE)} muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
       </div>
       {/* the pop-out: the cut-out person, only above the card edge */}
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 12px 24px rgba(0,0,30,0.5))" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 80, overflow: "hidden", WebkitMaskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)`, maskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)` }}>
         <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
       </div>
     </Stage>
@@ -478,10 +469,10 @@ export const Reel21: React.FC = () => {
   const punch = 1;
   const sfx: [number, string, number][] = [
     [0.05, "blip", 0.1], [1.2, "ding", 0.06], [2.95, "swish", 0.07], [3.3, "whoosh", 0.06], [4.95, "swish", 0.06], [5.86, "pop", 0.1],
-    [7.2, "click", 0.08], [8.6, "pop", 0.1], [9.2, "impact", 0.08], [11.0, "swish", 0.06], [12.62, "ding", 0.08], [13.52, "ding", 0.08], [14.32, "ding", 0.08],
-    [14.8, "whoosh", 0.06], [15.75, "glitch", 0.08], [16.15, "swish", 0.07], [18.0, "swish", 0.07], [18.5, "8bit_coin", 0.06], [19.46, "ding", 0.08],
-    [20.8, "pop", 0.1], [21.1, "uplink", 0.07], [23.04, "click", 0.1], [23.8, "signal", 0.07], [25.68, "pop", 0.08], [26.4, "ding", 0.07],
-    [27.6, "pop", 0.1], [30.18, "pop", 0.1], [31.04, "whoosh", 0.05], [33.56, "ding", 0.1], [34.05, "whoosh", 0.06], [36.8, "glitch", 0.08],
+    [7.15, "whoosh", 0.05], [9.2, "impact", 0.08], [11.0, "swish", 0.06], [12.62, "ding", 0.08], [13.52, "ding", 0.08], [14.32, "ding", 0.08],
+    [14.95, "click", 0.1], [15.2, "click", 0.1], [15.45, "click", 0.1], [15.75, "glitch", 0.08], [16.15, "swish", 0.07], [18.0, "swish", 0.07], [18.5, "8bit_coin", 0.06], [19.46, "ding", 0.08],
+    [20.9, "click", 0.12], [21.1, "uplink", 0.07], [22.55, "swish", 0.06], [23.04, "click", 0.1], [23.8, "signal", 0.07], [25.68, "pop", 0.08], [26.4, "ding", 0.07],
+    [27.6, "pop", 0.1], [30.18, "pop", 0.1], [31.04, "whoosh", 0.05], [33.56, "ding", 0.1], [34.05, "whoosh", 0.06], [35.7, "click", 0.06], [36.0, "click", 0.06], [36.35, "click", 0.06], [36.8, "glitch", 0.08],
     [37.7, "swish", 0.06], [42.55, "pop", 0.12], [D.duration + 1.2, "8bit_levelup", 0.08],
   ];
   return (

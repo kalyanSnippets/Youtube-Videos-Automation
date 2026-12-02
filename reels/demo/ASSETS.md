@@ -57,3 +57,8 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | mx39852 https://mixkit.co/free-stock-video/frustrated-and-tired-young-man-working-on-computer-39852/ | Mixkit Stock Video Free License | Not required | USE |
 | ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_bin.mp4, ai_allow.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 21 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
+| mx41292 https://mixkit.co/free-stock-video/man-editing-a-video-on-his-computer-41292/ | Mixkit Stock Video Free License | Not required | USE (v2, replaces mx39852) |
+| settings-editor.png, dashboard.png, deck.png, status.png, ai.png, tour.mp4 | https://github.com/ersinkoc/phonebox/tree/main/docs (official screenshots and demo video, demo data) | ersinkoc | MIT | Not required | USE |
+| p_*.webm | 3D Android phone renders (our own unbranded model in src/Phone3D.tsx) showing the PhoneBox screens above | AI with Kalyan | own work | Not required | USE |
+| ai_bin2.mp4 | Higgsfield Seedance 2.5 720p 4 s photoreal (28 credits), 2 Dec 2026, v2 | Higgsfield | user-owned generation | Not required | USE |
+| ai_fan2.mp4, ai_allow2.mp4 | Higgsfield Seedance 2.5 480p 4 s photoreal (12 credits each; one filtered attempt refunded), 2 Dec 2026; Reel 21 v2 total 52 credits | Higgsfield | user-owned generation | Not required | USE |
