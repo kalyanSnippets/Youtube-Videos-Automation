@@ -50,3 +50,10 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | mx43832 https://mixkit.co/free-stock-video/face-of-a-very-surprised-young-woman-43832/ | Mixkit Stock Video Free License | Not required | USE |
 | ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_conductor.mp4, ai_check.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 20 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
+
+## Reel 21 (PhoneBox)
+| gh.mp4 | https://github.com/ersinkoc/phonebox (screen recording, 2 Dec 2026) | ersinkoc | MIT repo, editorial | Not required | USE |
+| home.png, work.png, system.png | https://github.com/ersinkoc/phonebox/tree/main/docs/screenshots (demo data screenshots) | ersinkoc | MIT | Not required | USE |
+| mx39852 https://mixkit.co/free-stock-video/frustrated-and-tired-young-man-working-on-computer-39852/ | Mixkit Stock Video Free License | Not required | USE |
+| ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
+| ai_bin.mp4, ai_allow.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 21 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
