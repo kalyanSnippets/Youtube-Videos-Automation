@@ -15,3 +15,5 @@ coverage/
 apps/local-worker/data/
 packages/remotion/out/
 .preview/
+apps/web/.next-new/
+apps/web/.next-old/

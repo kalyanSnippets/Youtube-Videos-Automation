@@ -13,6 +13,9 @@ const allowedOrigins = [...new Set(siteHosts.flatMap((h) => [h, h.startsWith("ww
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // deploy/hostinger/deploy.sh builds into a separate folder while the live site keeps running,
+  // then swaps it in. Normal builds (and Netlify) use .next.
+  distDir: process.env.NEXT_BUILD_DIR || ".next",
   experimental: {
     serverActions: { allowedOrigins, bodySizeLimit: "6mb" },
   },
