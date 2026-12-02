@@ -354,6 +354,8 @@ minutes, rebuilds, and restarts. The old version keeps serving until the new one
 ### If something goes wrong
 | Problem | Fix |
 |---|---|
+| **Plain "404 page not found"** | Another web router (Traefik, from a Hostinger Docker template such as Hermes) holds ports 80/443. Run `bash setup.sh` again: it now detects Traefik and adds the site to it instead of Caddy |
+| **Site loads but no videos / admin "Something went wrong"** | A broken line in `/srv/kalyan-os/.env`: each setting on its own line, `NAME=value`, no spaces or quotes. Check the start of each line with `cut -c1-22 /srv/kalyan-os/.env`, fix with `nano`, then `systemctl restart kalyan-os` |
 | **502 Bad Gateway** | The app stopped: `systemctl restart kalyan-os`, then `journalctl -u kalyan-os -n 50` |
 | **No padlock / certificate error** | The domain doesn't point here yet (dnschecker.org), or ports 80/443 are blocked (Phase 3) |
 | **Sign-in loops back to the login page** | `SITE_URL` must be exactly `https://aiwithkalyan.com` in `/srv/kalyan-os/.env` |

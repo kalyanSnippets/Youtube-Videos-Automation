@@ -1,0 +1,22 @@
+# Route for aiwithkalyan.com when the VPS already runs Traefik (Hostinger Docker templates, e.g.
+# Hermes). setup.sh copies this into the Traefik project's dynamic/ folder.
+http:
+  routers:
+    aiwithkalyan:
+      rule: "Host(`aiwithkalyan.com`) || Host(`www.aiwithkalyan.com`)"
+      entryPoints: [websecure]
+      middlewares: [www-to-apex]
+      service: aiwithkalyan
+      tls:
+        certResolver: letsencrypt
+  middlewares:
+    www-to-apex:
+      redirectRegex:
+        regex: "^https://www\\.aiwithkalyan\\.com/(.*)"
+        replacement: "https://aiwithkalyan.com/${1}"
+        permanent: true
+  services:
+    aiwithkalyan:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:3000"

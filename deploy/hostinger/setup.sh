@@ -86,8 +86,25 @@ SHELL=/bin/bash
 # Auto-update when new code is pushed to GitHub (like Netlify). Delete this line to update by hand only.
 */5 * * * * root $APP_DIR/deploy/hostinger/auto-update.sh >> /var/log/kalyan-os-deploy.log 2>&1
 CRON
-install -m 644 "$APP_DIR/deploy/hostinger/Caddyfile" /etc/caddy/Caddyfile
-systemctl reload caddy || systemctl restart caddy
+TRAEFIK_DIR=$(ls -d /docker/traefik* 2>/dev/null | head -1 || true)
+if [ -n "$TRAEFIK_DIR" ] && [ -f "$TRAEFIK_DIR/docker-compose.yml" ]; then
+  # A Hostinger Docker template (e.g. Hermes) already runs Traefik on ports 80/443: route the site
+  # through it instead of Caddy. Traefik also gets the HTTPS certificate.
+  echo "Traefik found in $TRAEFIK_DIR: adding aiwithkalyan.com to it (Caddy not used)."
+  systemctl disable --now caddy >/dev/null 2>&1 || true
+  mkdir -p "$TRAEFIK_DIR/dynamic"
+  install -m 644 "$APP_DIR/deploy/hostinger/traefik-aiwithkalyan.yml" "$TRAEFIK_DIR/dynamic/aiwithkalyan.yml"
+  if ! grep -q 'providers.file.directory' "$TRAEFIK_DIR/docker-compose.yml"; then
+    cp "$TRAEFIK_DIR/docker-compose.yml" "$TRAEFIK_DIR/docker-compose.yml.bak"
+    sed -i 's|^\(\s*\)- --providers.docker.exposedbydefault=false|&\n\1- --providers.file.directory=/dynamic\n\1- --providers.file.watch=true|' "$TRAEFIK_DIR/docker-compose.yml"
+    sed -i 's|^\(\s*\)- /var/run/docker.sock:/var/run/docker.sock:ro|&\n\1- ./dynamic:/dynamic:ro|' "$TRAEFIK_DIR/docker-compose.yml"
+    (cd "$TRAEFIK_DIR" && docker compose up -d)
+  fi
+else
+  install -m 644 "$APP_DIR/deploy/hostinger/Caddyfile" /etc/caddy/Caddyfile
+  systemctl enable caddy >/dev/null 2>&1 || true
+  systemctl reload caddy || systemctl restart caddy
+fi
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
 fi
