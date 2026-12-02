@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Film, Menu, MessagesSquare, Radar, X } from "lucide-react";
+import { Film, Menu, MessagesSquare, Radar, Sparkles, X } from "lucide-react";
 import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS } from "./nav-sidebar";
+import { NAV_GROUPS, navActive } from "./nav-sidebar";
 import { SiteLogo } from "@/components/site-logo";
 
 const TABS = [
   { href: "/mission", label: "Mission", icon: Radar },
+  { href: "/projects/new", label: "New video", icon: Sparkles },
   { href: "/videos", label: "Videos", icon: Film },
   { href: "/comment-bot", label: "Comments", icon: MessagesSquare },
 ];
@@ -27,7 +28,7 @@ export function MobileNav() {
       document.body.style.overflow = "";
     };
   }, [open]);
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const isActive = (href: string) => navActive(pathname, href);
 
   return (
     <>
@@ -40,7 +41,7 @@ export function MobileNav() {
       </header>
 
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-bg-panel/95 backdrop-blur grid grid-cols-4"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-bg-panel/95 backdrop-blur grid grid-cols-5"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {TABS.map((t) => {

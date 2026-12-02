@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban, Lightbulb, Bot, Clapperboard, MessagesSquare, Settings, Mail, Film, BarChart3, Radar } from "lucide-react";
+import { FolderKanban, Sparkles, MessagesSquare, Settings, Mail, Film, BarChart3, Radar } from "lucide-react";
 import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
 import { SiteLogo } from "@/components/site-logo";
@@ -22,15 +22,18 @@ export const NAV_GROUPS: { title: string; items: { href: string; label: string; 
   {
     title: "Studio",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/projects/new", label: "Start New Video", icon: Sparkles },
       { href: "/projects", label: "Projects", icon: FolderKanban },
-      { href: "/idea-lab", label: "Idea Lab", icon: Lightbulb },
-      { href: "/agent-runs", label: "Agent Runs", icon: Bot },
-      { href: "/motion-templates", label: "Motion Templates", icon: Clapperboard },
     ],
   },
   { title: "", items: [{ href: "/settings", label: "Settings", icon: Settings }] },
 ];
+
+/** "/projects" isn't active on "/projects/new" (Start New Video has its own item). */
+export function navActive(pathname: string, href: string): boolean {
+  if (href === "/projects" && pathname.startsWith("/projects/new")) return false;
+  return pathname === href || pathname.startsWith(href + "/");
+}
 
 export function NavSidebar() {
   const pathname = usePathname();
@@ -46,7 +49,7 @@ export function NavSidebar() {
           <div key={group.title || i} className="space-y-1">
             {group.title && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-faint">{group.title}</p>}
             {group.items.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(item.href + "/");
+              const active = navActive(pathname, item.href);
               const Icon = item.icon;
               return (
                 <Link

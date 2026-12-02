@@ -11,14 +11,23 @@ export interface StepRulesState {
   saved?: string;
 }
 
-/** "Nate Herk | UC2ojq..." per line, or a bare channel id, or a youtube.com/channel/UC... link. */
+/** One creator per line: "Nate Herk | @nateherk | UC2ojq...", any part optional except a name, handle or id. */
 function parseCompetitors(text: string): Competitor[] {
   const out: Competitor[] = [];
   for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
     const id = line.match(/UC[\w-]{22}/)?.[0];
-    if (!id) continue;
-    const name = line.split("|")[0]!.replace(/https?:\/\/\S+/, "").replace(id, "").trim() || id;
-    out.push({ name: name.slice(0, 80), channelId: id });
+    const handle = line.match(/@([\w.-]{3,40})/)?.[1];
+    const name =
+      line
+        .split("|")[0]!
+        .replace(/https?:\/\/\S+/, "")
+        .replace(id ?? "\u0000", "")
+        .replace(/@[\w.-]+/, "")
+        .trim() ||
+      (handle ? `@${handle}` : id);
+    if (!name) continue;
+    out.push({ name: name.slice(0, 80), ...(id ? { channelId: id } : {}), ...(handle ? { handle: `@${handle}` } : {}) });
   }
   return out;
 }
@@ -38,7 +47,9 @@ export async function saveStepRules(_prev: StepRulesState, form: FormData): Prom
     if (reset && (RULE_KEYS as readonly string[]).includes(reset)) rules[reset] = SUGGESTED_RULES[reset];
     const competitorsText = form.get("competitors");
     const competitors = typeof competitorsText === "string" ? parseCompetitors(competitorsText) : current.competitors;
-    const stepRules = normaliseStepRules({ rules, autopilot: form.get("autopilot") === "on", competitors });
+    const extra = form.get("discoverExtra");
+    const discoverExtra = typeof extra === "string" ? Number(extra) : current.discoverExtra;
+    const stepRules = normaliseStepRules({ rules, autopilot: form.get("autopilot") === "on", competitors, discoverExtra });
     await db
       .insert(schema.siteSettings)
       .values({ id: 1, stepRules })

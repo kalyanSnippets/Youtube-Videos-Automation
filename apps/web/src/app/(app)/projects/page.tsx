@@ -5,11 +5,7 @@ import { ProjectCard } from "@/components/dashboard/project-card";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
-  { key: "active", label: "Active" },
-  { key: "waiting", label: "Waiting for Me" },
-  { key: "rendering", label: "Rendering" },
-  { key: "blocked", label: "Blocked" },
-  { key: "published", label: "Published" },
+  { key: "active", label: "All videos" },
   { key: "archived", label: "Archived" },
 ] as const;
 
@@ -21,28 +17,16 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const includeArchived = filter === "archived";
   const allProjects = await getProjectSummaries(user.workspaceId, includeArchived);
 
-  const filtered = allProjects.filter((p) => {
-    switch (filter) {
-      case "waiting":
-        return p.requiresApproval;
-      case "rendering":
-        return p.currentStage === "EDIT_PLAN_READY" || p.currentStage === "ROUGH_RENDERED";
-      case "blocked":
-        return p.isBlocked;
-      case "published":
-        return p.currentStage === "PUBLISHED" || p.currentStage === "ANALYTICS_REVIEWED";
-      case "archived":
-        return true;
-      default:
-        return true;
-    }
-  });
+  const filtered = allProjects;
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-[1400px]">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Projects</h1>
-        <Link href="/projects/new" className="text-sm text-accent-cyan hover:underline">
+        <div>
+          <h1 className="text-xl font-semibold">Projects</h1>
+          <p className="text-sm text-text-dim">Every video you&apos;ve started. Open one to carry on where you left off.</p>
+        </div>
+        <Link href="/projects/new" className="rounded-xl bg-accent-cyan px-4 py-2 text-sm font-semibold text-bg hover:brightness-110">
           + Start New Video
         </Link>
       </div>
@@ -63,7 +47,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       </div>
 
       {filtered.length === 0 ? (
-        <div className="panel p-10 text-center text-text-dim text-sm">No projects match this filter.</div>
+        <div className="panel p-10 text-center space-y-3">
+          <p className="text-text-dim text-sm">{filter === "archived" ? "Nothing archived." : "No videos yet."}</p>
+          {filter !== "archived" && (
+            <Link href="/projects/new" className="inline-block rounded-xl bg-accent-cyan px-5 py-2.5 text-sm font-semibold text-bg">
+              Start your first idea research
+            </Link>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((p) => (

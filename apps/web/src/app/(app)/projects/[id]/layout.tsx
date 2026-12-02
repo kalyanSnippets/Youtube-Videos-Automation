@@ -1,22 +1,33 @@
+import Link from "next/link";
 import { getProjectDetail } from "@/lib/project-detail";
-import { ProjectHeader } from "@/components/project/project-header";
-import { ProjectTabs } from "@/components/project/project-tabs";
+import { ConfirmForm } from "@/components/confirm-form";
+import { deleteProjectAction } from "@/lib/actions/manage";
+import { StepBar } from "@/components/project/step-bar";
 
-export default async function ProjectLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ id: string }>;
-}) {
+/** Step by step: only Idea & Research for now. The older tabs still work by URL but aren't shown. */
+export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const detail = await getProjectDetail(id);
+  const { project } = await getProjectDetail(id);
+  const step = project.currentStage === "IDEA_RESEARCH" || project.currentStage === "IDEA_SELECTED" ? 1 : 2;
 
   return (
-    <div>
-      <ProjectHeader detail={detail} />
-      <ProjectTabs projectId={id} />
-      <div className="p-4 sm:p-6 max-w-[1200px]">{children}</div>
+    <div className="p-4 sm:p-6 max-w-[1200px] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <Link href="/projects" className="text-xs text-text-faint hover:text-text">
+            ← Projects
+          </Link>
+          <h1 className="text-lg sm:text-xl font-semibold truncate">{project.title}</h1>
+        </div>
+        <ConfirmForm
+          action={deleteProjectAction}
+          fields={{ id: project.id, redirect: "1" }}
+          confirm={`Delete “${project.title}”? Its research and ideas are deleted too. This can't be undone.`}
+          label="Delete"
+        />
+      </div>
+      <StepBar current={step} projectId={id} />
+      {children}
     </div>
   );
 }

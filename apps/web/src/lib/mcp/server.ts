@@ -47,6 +47,8 @@ function describeWrite(name: string, a: Record<string, unknown>): string {
       return "Hermes retried a comment";
     case "sync_videos_now":
       return "Hermes checked for new videos";
+    case "start_idea_research":
+      return `Hermes started idea research${a.focus ? `: “${String(a.focus).slice(0, 60)}”` : ""}`;
     case "start_new_video":
       return `Hermes started a new video: “${String(a.idea ?? "").slice(0, 60)}”`;
     case "select_idea":

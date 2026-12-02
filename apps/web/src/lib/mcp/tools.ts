@@ -1,6 +1,6 @@
 import { afterGate } from "@/lib/autopilot";
 import { approvePackageCore, approveValueGateCore } from "@/lib/gates";
-import type { StoredIdeaReport, StoredValueGate } from "@yaos/agents";
+import type { StoredIdeaReport, StoredValueGate, Suggestion } from "@yaos/agents";
 import { desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import {
@@ -14,7 +14,7 @@ import {
   splitKeywords,
   type CommentRow,
 } from "@yaos/comment-bot";
-import { approveScript, selectIdea, AGENT_STEPS, isAgentStep } from "@yaos/agents";
+import { approveScript, selectIdea, AGENT_STEPS, isAgentStep, isIdeaResearchReport } from "@yaos/agents";
 import { CONTENT_TYPES, type ContentType } from "@yaos/shared";
 import { latestStats } from "@/lib/channel-stats";
 import { startAgentStep } from "@/lib/agent-jobs";
@@ -382,9 +382,29 @@ export const TOOLS: Tool[] = [
         stage: p.currentStage,
         link: `${site()}/projects/${p.id}`,
         ideas: [...ideas].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99)).slice(0, 10).map((i) => ({ id: i.id, rank: i.rank, title: i.workingTitle, hook: i.hook, score: i.overallScore, selected: i.isSelected, why_now: i.whyNow })),
+        idea_research: (() => {
+          const r = p.ideaReport;
+          if (!isIdeaResearchReport(r)) return null;
+          const sug = (s: Suggestion) => ({ idea_id: s.ideaId, title: s.title, hook: s.hook, angle: s.angle, format: s.format, effort: s.effort, score: s.score, why: s.whyItWillWork, picked: Boolean(s.ideaId && s.ideaId === p.selectedIdeaId) });
+          return {
+            status: r.status,
+            phase: r.phase,
+            focus: r.focus,
+            market_now: r.market ? { summary: r.market.summary, trends: r.market.trends, gap_ideas: r.market.gapIdeas.map(sug) } : null,
+            creators: r.creators.map((c) => ({
+              creator: c.channelTitle ?? c.name,
+              found_by_hermes: Boolean(c.discovered),
+              reference: c.reference ? { title: c.reference.title, url: c.reference.url, views: c.reference.views, vs_normal: c.reference.vsNormal, age_days: c.reference.ageDays, short: c.reference.isShort } : null,
+              why_it_works: c.whyItWorks,
+              note: c.note,
+              suggestions: c.suggestions.map(sug),
+            })),
+            errors: r.errors,
+          };
+        })(),
         idea_lab: (() => {
           const r = p.ideaReport as StoredIdeaReport | null;
-          return r ? { verdict: r.verdict, best: r.best, competitor_watch: r.competitorWatch, market_gap: r.marketGap } : null;
+          return r && !isIdeaResearchReport(r) ? { verdict: r.verdict, best: r.best, competitor_watch: r.competitorWatch, market_gap: r.marketGap } : null;
         })(),
         value_gate: (() => {
           const g = p.valueGate as StoredValueGate | null;
@@ -557,6 +577,17 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "start_idea_research",
+    write: true,
+    description:
+      "WRITE: Step 1 of a new video, Idea & Research. Use when Kalyan says 'start idea research', 'find me video ideas', 'what should I make next'. Reads each followed AI creator's breakout video of the last 14 days (plus a couple of creators Hermes finds), checks the market right now, and writes 3 ideas in Kalyan's style per creator, plus 3 market-gap ideas. Runs in the background (1-3 minutes); a Telegram message arrives when it's ready. Then use get_project to read it and select_idea to pick one.",
+    inputSchema: { type: "object", properties: { focus: { type: "string", description: "Optional topic to lean towards, e.g. 'Claude Code' or 'AI for small business'" } } },
+    async run(a) {
+      const p = await createProjectRecord({ seedIdea: str(a.focus) }, "AGENT");
+      return { ok: true, project_id: p.id, title: p.title, link: `${site()}/projects/${p.id}/ideas`, next: "Idea & Research is running. Check get_project in about 2 minutes (or wait for the Telegram message)." };
+    },
+  },
+  {
     name: "start_new_video",
     write: true,
     description:
@@ -583,7 +614,7 @@ export const TOOLS: Tool[] = [
   {
     name: "select_idea",
     write: true,
-    description: "WRITE: pick which researched idea a Studio project goes ahead with (idea ids come from get_project).",
+    description: "WRITE: pick which researched idea a Studio project goes ahead with (idea_id comes from get_project's idea_research suggestions). This finishes Step 1; ask Kalyan whether to continue to the script (Step 2).",
     inputSchema: { type: "object", properties: { project: { type: "string" }, idea_id: { type: "string" } }, required: ["project", "idea_id"] },
     async run(a) {
       const p = await findProject(a.project);
@@ -591,6 +622,7 @@ export const TOOLS: Tool[] = [
       const auto = await afterGate(p.id, "idea");
       return {
         ok: true,
+        link: `${site()}/projects/${p.id}/ideas`,
         next: auto
           ? "Autopilot is on: the Viewer Value Gate runs now; if it says APPROVE, references, claims and the script follow by themselves. Check get_project in a few minutes."
           : "Run the 'value' step (Viewer Value Gate), then 'references', 'claims' and 'script' (run_studio_step).",

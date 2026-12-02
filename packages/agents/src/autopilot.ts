@@ -29,7 +29,7 @@ export async function nextAfter(db: Database, projectId: string, finished: Step)
 
   switch (finished) {
     case "ideas":
-      return { gate: { title: `💡 Ideas are ready for “${title}”. Pick one to continue.`, path: link("ideas") } };
+      return { gate: { title: `💡 Idea & Research is ready: each creator's breakout video and 3 ideas from each. Pick one to continue.`, path: link("ideas") } };
     case "value": {
       const gate = p.valueGate as StoredValueGate | null;
       if (gate?.decision === "APPROVE" && autopilot) {

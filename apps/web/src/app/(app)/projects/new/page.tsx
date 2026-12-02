@@ -1,121 +1,82 @@
+import Link from "next/link";
+import { Sparkles, Youtube, TrendingUp, Lightbulb } from "lucide-react";
+import { db, ensureSchemaPatches } from "@yaos/database";
+import { loadStepRules } from "@yaos/agents";
 import { createProject } from "@/lib/actions/projects";
+import { SubmitButton } from "./submit-button";
+import { StepBar } from "@/components/project/step-bar";
 
-// createProject fires idea research in the background via after() rather than blocking the
-// redirect on it - this extends how long that background work may keep running.
+// createProject starts the research in the background via after(); this lets that work keep running.
 export const maxDuration = 300;
+export const dynamic = "force-dynamic";
 
-const CONTENT_TYPES = [
-  { value: "experiment", label: "Experiment" },
-  { value: "comparison", label: "Comparison" },
-  { value: "tutorial", label: "Tutorial" },
-  { value: "build", label: "Build" },
-  { value: "opinion", label: "Opinion" },
-  { value: "news_reaction", label: "News / Reaction" },
-  { value: "case_study", label: "Case Study" },
-  { value: "explainer", label: "Explainer" },
-];
+export default async function NewVideoPage() {
+  await ensureSchemaPatches();
+  const rules = await loadStepRules(db);
+  const creators = rules.competitors;
 
-export default function NewVideoPage() {
   return (
-    <div className="p-4 sm:p-6 max-w-2xl">
-      <h1 className="text-xl font-semibold mb-1">Start New Video</h1>
-      <p className="text-sm text-text-dim mb-6">
-        We&apos;ll kick off Idea Research immediately based on what you enter here. It recommends one idea rather than a
-        list - re-run it anytime for a different angle.
-      </p>
+    <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
+      <StepBar current={1} />
 
-      <form action={createProject} className="panel p-6 space-y-5">
-        <Field label="Seed idea (optional)">
-          <input
-            name="seedIdea"
-            placeholder="e.g. Is Runway's free plan actually usable?"
-            className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50"
-          />
-        </Field>
-
-        <Field label="Content type">
-          <select
-            name="contentType"
-            defaultValue="explainer"
-            className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50"
-          >
-            {CONTENT_TYPES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Language">
-            <input
-              name="language"
-              defaultValue="en"
-              className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50"
-            />
-          </Field>
-          <Field label="Target duration (minutes)">
-            <input
-              type="number"
-              name="targetDurationMinutes"
-              defaultValue={8}
-              min={2}
-              max={30}
-              className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50"
-            />
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Budget">
-            <select name="budgetTier" defaultValue="low_free_first" className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50">
-              <option value="low_free_first">Low / free-first</option>
-              <option value="moderate">Moderate</option>
-              <option value="flexible">Flexible</option>
-            </select>
-          </Field>
-          <Field label="Evergreen vs Trend">
-            <select name="evergreenOrTrend" defaultValue="evergreen" className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50">
-              <option value="evergreen">Evergreen</option>
-              <option value="trend">Trend</option>
-            </select>
-          </Field>
-        </div>
-
-        <Field label="Presentation mode">
-          <select name="presentationMode" defaultValue="" className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50">
-            <option value="">Recommended for this content type</option>
-            <option value="FACE_LED">Face-led - creator on camera through most of the video</option>
-            <option value="HYBRID">Hybrid - creator on camera where it adds trust, screens carry the rest</option>
-            <option value="FACELESS">Faceless - no on-camera footage required</option>
-          </select>
-          <p className="text-xs text-text-faint mt-1.5">
-            Never locked in - change it anytime from the project&apos;s Overview tab. Never required for a faceless project, never forced off for face-led/hybrid.
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent-cyan/15 via-bg-raised to-accent-purple/15 p-6 sm:p-10">
+        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent-cyan/20 blur-3xl" />
+        <div className="relative space-y-4">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-cyan/40 bg-accent-cyan/10 px-3 py-1 text-xs font-medium text-accent-cyan">
+            <Sparkles size={13} /> Step 1 · Idea &amp; Research
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-semibold leading-tight">What should your next video be?</h1>
+          <p className="text-sm sm:text-base text-text-dim max-w-2xl">
+            Hermes reads what the AI creators you follow posted in the last 14 days, finds each one&apos;s breakout video, checks the market right now,
+            and gives you 3 ideas per creator in your style. Pick one and we move to the script.
           </p>
-        </Field>
 
-        <Field label="Research depth">
-          <select name="researchDepth" defaultValue="standard" className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm outline-none focus:border-accent-cyan/50">
-            <option value="quick">Quick</option>
-            <option value="standard">Standard</option>
-            <option value="deep">Deep</option>
-          </select>
-        </Field>
+          <form action={createProject} className="space-y-3 pt-2">
+            <input
+              name="seedIdea"
+              placeholder="Optional focus, e.g. “Claude Code for beginners” or “AI agents for small business”"
+              className="w-full rounded-xl border border-border bg-bg/80 px-4 py-3 text-sm outline-none focus:border-accent-cyan"
+            />
+            <SubmitButton />
+          </form>
+          <p className="text-xs text-text-faint">Takes 1–3 minutes. You can also say “start idea research” to your Hermes bot on Telegram.</p>
+        </div>
+      </section>
 
-        <button type="submit" className="w-full rounded-lg bg-accent-cyan text-bg font-medium text-sm py-2.5 hover:brightness-110 transition">
-          Start Research
-        </button>
-      </form>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <How icon={<Youtube size={16} />} title="Creators' breakouts" text="Each creator's biggest video of the last 14 days, against their own normal." />
+        <How icon={<TrendingUp size={16} />} title="Market now" text="What's moving in AI this week, and 3 gaps nobody has covered well." />
+        <How icon={<Lightbulb size={16} />} title="3 ideas per creator" text="Each reference turned into 3 videos in your style. Pick one." />
+      </div>
+
+      <section className="panel p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Creators Hermes watches ({creators.length}{rules.discoverExtra ? ` + ${rules.discoverExtra} it finds` : ""})</h2>
+          <Link href="/settings/rules#ideas" className="text-xs text-accent-cyan hover:underline">
+            Edit list
+          </Link>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {creators.map((c) => (
+            <span key={c.name} className="rounded-full border border-border bg-bg-raised px-3 py-1 text-xs">
+              {c.name}
+              {c.handle && <span className="text-text-faint"> {c.handle.replace(/^@?/, "@")}</span>}
+            </span>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function How({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
   return (
-    <label className="block">
-      <span className="block text-xs text-text-dim mb-1.5">{label}</span>
-      {children}
-    </label>
+    <div className="panel p-4 space-y-1.5">
+      <div className="flex items-center gap-2 text-accent-cyan">
+        {icon}
+        <span className="text-sm font-semibold text-text">{title}</span>
+      </div>
+      <p className="text-xs text-text-dim">{text}</p>
+    </div>
   );
 }

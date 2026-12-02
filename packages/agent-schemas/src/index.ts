@@ -70,6 +70,33 @@ export const IdeaLabOutputSchema = IdeaLabReportSchema.extend({
 });
 export type IdeaLabOutput = z.infer<typeof IdeaLabOutputSchema>;
 
+/** Idea & Research: one video idea for Kalyan. */
+export const VideoSuggestionSchema = z.object({
+  title: z.string().min(5).max(110),
+  hook: z.string().min(5),
+  angle: z.string().min(5),
+  format: z.enum(["LONG", "SHORT"]),
+  whyItWillWork: z.string().min(5),
+  effort: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
+  score: z.number().min(0).max(100),
+});
+export type VideoSuggestion = z.infer<typeof VideoSuggestionSchema>;
+
+export const MarketNowSchema = z.object({
+  summary: z.string().min(20),
+  trends: z.array(z.object({ trend: z.string(), why: z.string(), source: z.string().optional() })).min(1).max(6),
+  gapIdeas: z.array(VideoSuggestionSchema).min(3).max(3),
+  extraCreators: z.array(z.object({ name: z.string(), handle: z.string().optional(), why: z.string().optional() })).max(4).default([]),
+});
+export type MarketNow = z.infer<typeof MarketNowSchema>;
+
+export const CreatorIdeasSchema = z.object({
+  creators: z
+    .array(z.object({ key: z.string(), whyItWorks: z.string().min(5), suggestions: z.array(VideoSuggestionSchema).min(3).max(3) }))
+    .min(1),
+});
+export type CreatorIdeas = z.infer<typeof CreatorIdeasSchema>;
+
 /** Viewer Value Gate: is this idea worth a viewer's time, and can Kalyan honestly deliver it? */
 export const ViewerValueSchema = z.object({
   viewer: z.string(),

@@ -45,7 +45,9 @@ export const SUGGESTED_RULES: Record<RuleKey, string> = {
 - Use primary sources first (official docs, changelogs, release notes, repositories) for anything that changes: features, pricing, availability.
 - Never copy another creator's title, thumbnail, script wording or distinctive structure.
 - Every video must help the viewer do something useful, save time or money, avoid a mistake, or make a better decision.`,
-  ideas: `- Research window: the last 14 days, extra weight on the last 7. Anything older is EVERGREEN REFERENCE, not a trend.
+  ideas: `- For each creator's reference video: explain in 1-2 lines why it's working (topic, hook, format, timing), then give 3 video ideas for Kalyan built from it: his own angle, his own test or demo, beginner-first, his own title. Never copy the title, thumbnail or wording.
+- Mix the 3 ideas: e.g. one tutorial/build, one honest test or comparison, one quick Short. At least one must be doable this week with free tools.
+- Research window: the last 14 days, extra weight on the last 7. Anything older is EVERGREEN REFERENCE, not a trend.
 - Lane: Claude and Claude Code, ChatGPT and Codex, AI agents, MCP and automation, beginner-friendly AI coding, free AI alternatives, productivity workflows.
 - Start from the COMPETITOR WATCH data you are given: a followed creator's video beating that creator's own normal views is a signal; a big channel's raw views are not. Turn the best one into Kalyan's own angle (his own test or demo, his own title, aimed at beginners).
 - Kalyan is a new creator: ideas must not depend on being famous. Prefer specific, searchable problems, tutorials, honest experiments, comparisons and meaningful updates.
@@ -97,13 +99,20 @@ export const SUGGESTED_RULES: Record<RuleKey, string> = {
 
 export interface Competitor {
   name: string;
-  channelId: string;
+  /** YouTube channel id (UC...). Either this or the handle is enough. */
+  channelId?: string;
+  /** "@handle" */
+  handle?: string;
 }
 
 export const DEFAULT_COMPETITORS: Competitor[] = [
-  { name: "Selling With Nas", channelId: "UCKicxEde4D9n6yhntZy_EDw" },
-  { name: "Ken Kai does AI", channelId: "UCTs8tCOY2h31UOKT-BhAoYw" },
-  { name: "Nate Herk | AI Automation", channelId: "UC2ojq-nuP8ceeHqiroeKhBA" },
+  { name: "Nate Herk", handle: "@nateherk", channelId: "UC2ojq-nuP8ceeHqiroeKhBA" },
+  { name: "Outskill", handle: "@outskillai", channelId: "UCNssyoLJiA2oB5xM7XjxmJA" },
+  { name: "Sharbel", handle: "@sharbelxyz", channelId: "UCxLzvFAUbpdNUIh0hGsEH0w" },
+  { name: "Riley Brown", handle: "@rileybrownai", channelId: "UCMcoud_ZW7cfxeIugBflSBw" },
+  { name: "Greg Isenberg", handle: "@GregIsenberg", channelId: "UCPjNBjflYl0-HQtUvOx0Ibw" },
+  { name: "Matt Wolfe", handle: "@mreflow", channelId: "UChpleBmo18P08aKCIgti38g" },
+  { name: "AI Jason", handle: "@AIJasonZ", channelId: "UCrXSVX9a1mj8l0CMLwKgMVw" },
 ];
 
 export interface StepRules {
@@ -111,6 +120,8 @@ export interface StepRules {
   /** Run the next steps by itself, stopping at the 3 gates (idea, script, package). */
   autopilot: boolean;
   competitors: Competitor[];
+  /** How many extra creators Hermes finds each run (trending in Kalyan's lane right now). */
+  discoverExtra: number;
 }
 
 export function normaliseStepRules(raw: unknown): StepRules {
@@ -120,10 +131,15 @@ export function normaliseStepRules(raw: unknown): StepRules {
     const v = o.rules?.[k];
     rules[k] = typeof v === "string" ? v : SUGGESTED_RULES[k];
   }
-  const competitors = Array.isArray(o.competitors)
-    ? o.competitors.filter((c): c is Competitor => Boolean(c && typeof c.channelId === "string" && c.channelId.startsWith("UC"))).slice(0, 6)
-    : DEFAULT_COMPETITORS;
-  return { rules, autopilot: typeof o.autopilot === "boolean" ? o.autopilot : true, competitors };
+  const valid = (c: Competitor | null | undefined): c is Competitor =>
+    // A name alone is fine too: the watch then searches YouTube for it.
+    Boolean(c && typeof c.name === "string" && c.name.trim() && (c.channelId === undefined || (typeof c.channelId === "string" && c.channelId.startsWith("UC"))));
+  const saved = Array.isArray(o.competitors) ? o.competitors.filter(valid).slice(0, 12) : null;
+  // The first watch list (Nas, Ken Kai, Nate) predates the Idea & Research step: replace it with the new default.
+  const legacy = saved && saved.length <= 3 && saved.some((c) => c.channelId === "UCKicxEde4D9n6yhntZy_EDw");
+  const competitors = saved && saved.length && !legacy ? saved : DEFAULT_COMPETITORS;
+  const discoverExtra = typeof o.discoverExtra === "number" ? Math.max(0, Math.min(4, Math.round(o.discoverExtra))) : 2;
+  return { rules, autopilot: typeof o.autopilot === "boolean" ? o.autopilot : true, competitors, discoverExtra };
 }
 
 export async function loadStepRules(db: Database): Promise<StepRules> {

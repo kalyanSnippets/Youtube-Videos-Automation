@@ -30,7 +30,7 @@ export async function createProjectRecord(input: NewProjectInput, actor: "USER" 
   const contentType = input.contentType ?? ("explainer" as ContentType);
   const presentationModeIsRecommended = !input.presentationMode;
   const presentationMode: PresentationMode = input.presentationMode || recommendPresentationMode(contentType);
-  const title = seedIdea || `Untitled ${contentType} video`;
+  const title = seedIdea || `Idea research · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 
   const [project] = await db
     .insert(schema.projects)
