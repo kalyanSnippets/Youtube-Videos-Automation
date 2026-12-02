@@ -244,6 +244,33 @@ denies approvals in cron by default. Keep it that way.
 
 ---
 
+## Hermes installed from Hostinger's Docker template (hPanel → OS & Panel → Hermes Agent)
+
+If `docker ps` shows a container like `hermes-agent-…-hermes-agent-1`, Hermes runs in Docker and
+Parts 2–4 above are already done for you. Its settings live in **`/opt/data/config.yaml`** inside the
+container (not `~/.hermes`). From the VPS terminal as root:
+
+```bash
+C=$(docker ps --format '{{.Names}}' | grep hermes-agent | head -1); echo "$C"
+docker exec "$C" grep -n "mcp_servers" /opt/data/config.yaml || echo "no mcp_servers yet"
+```
+- **No `mcp_servers` yet:** add the block from Part 5 to `/opt/data/config.yaml` (the key can be
+  read from `/srv/kalyan-os/.env` when the site runs on the same VPS).
+- **It already has one (e.g. ClawLink):** add `kalyan:` *under the existing* `mcp_servers:`, never a
+  second `mcp_servers:` line. Hermes ignores the whole file if a key appears twice.
+
+Then:
+```bash
+docker exec "$C" hermes config check
+docker exec "$C" hermes mcp test kalyan          # 23 tools
+docker exec -it "$C" hermes skills install https://aiwithkalyan.com/hermes/SKILL.md --name kalyan-os
+docker restart "$C"
+```
+Commands from this guide work the same way with `docker exec "$C"` in front, e.g.
+`docker exec "$C" hermes cron list`.
+
+---
+
 ### Reference: what Hermes can do in the app (23 tools)
 **Read:** overview, list_videos, get_video, analytics, list_comments, list_upload_packages,
 list_projects, get_project, get_brand_notes.
