@@ -1089,6 +1089,10 @@ CREATE TABLE IF NOT EXISTS "mission_ignores" (
 ALTER TABLE "comment_replies" ADD COLUMN IF NOT EXISTS "hidden" boolean DEFAULT false NOT NULL;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('5632fe88121c9cad64b1b118e7707d51890e11175add19c02ab54bc8a469054f', 1796187120719);
 
+-- 0017_ai_routes
+ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "ai_routes" jsonb;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('c85060873c24e2aa49fbca50201798c12c3a31e193128febd92cd9ef48682e27', 1796188843949);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

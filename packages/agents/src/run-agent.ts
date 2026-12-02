@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { db as defaultDb, schema } from "@yaos/database";
 import type { Database } from "@yaos/database";
-import { resolveAIProvider } from "@yaos/ai-providers";
+import { generateRouted, resolveAIProvider } from "@yaos/ai-providers";
+import { routeForAgent } from "./routes";
 import type { AIProviderId } from "@yaos/ai-providers";
 import { getPromptForAgent } from "@yaos/prompts";
 import type { AgentName } from "@yaos/shared";
@@ -46,6 +47,9 @@ export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutc
   const db = ctx.db ?? defaultDb;
   const provider = resolveAIProvider(ctx.preferredProvider);
   const prompt = getPromptForAgent(ctx.agentName);
+  // Settings → AI models decides which model does this task (through Hermes when it's set up).
+  const route = await routeForAgent(db, ctx.agentName).catch(() => undefined);
+  const usesHermes = Boolean(route && process.env.HERMES_API_KEY);
 
   const [run] = await db
     .insert(schema.agentRuns)
@@ -54,7 +58,7 @@ export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutc
       projectId: ctx.projectId,
       agentName: ctx.agentName,
       status: "RUNNING",
-      providerUsed: provider.id,
+      providerUsed: usesHermes && route ? `Hermes · ${route.provider} · ${route.model}` : provider.id,
       inputSummary: ctx.inputSummary,
       startedAt: new Date(),
     })
@@ -68,14 +72,15 @@ export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutc
   let lastError: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await provider.generate({
+      const result = await generateRouted({
+        route,
         task: ctx.agentName,
         systemPrompt: prompt.systemPrompt,
         userPrompt: attempt === 0 ? ctx.userPrompt : `${ctx.userPrompt}\n\nYour previous output failed validation: ${lastError}\nFix it and respond again with valid JSON only.`,
         jsonSchemaHint: ctx.jsonSchemaHint,
         maxOutputTokens: ctx.maxOutputTokens ?? 8192,
-      });
-      const value = ctx.build(result.rawText, provider.id);
+      }, ctx.preferredProvider);
+      const value = ctx.build(result.rawText, result.provider);
       const validation = ctx.validate(value);
       if (!validation.success) {
         lastError = validation.error;
@@ -93,11 +98,12 @@ export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutc
           outputSummary: ctx.outputSummaryOf(value),
           tokensUsed: result.tokensUsed,
           costUsd: result.costUsd,
+          providerUsed: result.label ?? result.provider,
           retries: attempt,
           finishedAt: new Date(),
         })
         .where(eq(schema.agentRuns.id, run.id));
-      return { agentRunId: run.id, providerUsed: provider.id, value };
+      return { agentRunId: run.id, providerUsed: result.provider, value };
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }

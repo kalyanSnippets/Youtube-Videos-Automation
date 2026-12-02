@@ -41,6 +41,8 @@ export const siteSettings = pgTable("site_settings", {
   logoData: text("logo_data"),
   /** Comment bot reply wording (see packages/comment-bot ReplyTemplates). Null = built-in defaults. */
   botTemplates: jsonb("bot_templates").$type<Record<string, unknown>>(),
+  /** Settings → AI models: which provider/model each kind of task uses (research, writing, coding, quick). */
+  aiRoutes: jsonb("ai_routes"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

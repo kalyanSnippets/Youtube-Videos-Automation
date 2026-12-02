@@ -1,0 +1,44 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db, ensureSchemaPatches, schema } from "@yaos/database";
+import { checkHermes } from "@yaos/ai-providers";
+import { normaliseRoutes, TASK_KINDS } from "@yaos/agents";
+import { requireAdmin } from "@/lib/admin";
+import { recordEvent } from "@/lib/events";
+
+export interface AiRoutesState {
+  error?: string;
+  saved?: string;
+}
+
+/** Settings → AI models: save which provider/model each task kind uses. */
+export async function saveAiRoutes(_prev: AiRoutesState, form: FormData): Promise<AiRoutesState> {
+  try {
+    await requireAdmin();
+    await ensureSchemaPatches();
+    const raw: Record<string, unknown> = {};
+    for (const t of TASK_KINDS) {
+      raw[t.id] = {
+        provider: String(form.get(`${t.id}.provider`) ?? ""),
+        model: String(form.get(`${t.id}.model`) ?? ""),
+        webSearch: form.get(`${t.id}.webSearch`) === "on",
+      };
+    }
+    const aiRoutes = normaliseRoutes(raw);
+    await db
+      .insert(schema.siteSettings)
+      .values({ id: 1, aiRoutes })
+      .onConflictDoUpdate({ target: schema.siteSettings.id, set: { aiRoutes, updatedAt: new Date() } });
+    await recordEvent("admin", "Changed the AI model routing table");
+    revalidatePath("/settings");
+    return { saved: "Saved. New Studio steps use these models." };
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+}
+
+export async function testHermesConnection(): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  return checkHermes();
+}

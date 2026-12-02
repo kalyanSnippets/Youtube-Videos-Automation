@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   newsletterEnabled: true,
   botTemplates: null,
   logoData: null,
+  aiRoutes: null,
   updatedAt: new Date(0),
 };
 

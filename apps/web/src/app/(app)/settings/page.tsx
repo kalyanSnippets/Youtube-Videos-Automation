@@ -1,4 +1,6 @@
 import { InstallApp } from "@/components/install-app";
+import { AiRoutesForm } from "@/components/admin/ai-routes-form";
+import { loadRoutes, TASK_KINDS } from "@yaos/agents";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
 import { getCurrentUser } from "@/lib/auth";
@@ -59,6 +61,15 @@ export default async function SettingsPage() {
         <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">Phone app</h2>
         <p className="text-sm text-text-dim">Put AI with Kalyan OS on your home screen. It opens full screen with your logo, and stays signed in.</p>
         <InstallApp inline />
+      </section>
+
+      <section id="ai-models" className="panel p-6 space-y-3">
+        <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">AI models</h2>
+        <p className="text-sm text-text-dim">
+          Which model does each kind of work. Studio steps run through your Hermes on these models (your Nous Portal and ChatGPT subscriptions);
+          if Hermes can&apos;t be reached they fall back to your direct API keys.
+        </p>
+        <AiRoutesForm kinds={TASK_KINDS} routes={await loadRoutes(db)} hermesReady={Boolean(process.env.HERMES_API_KEY)} />
       </section>
 
       <section id="hermes" className="panel p-6 space-y-3">

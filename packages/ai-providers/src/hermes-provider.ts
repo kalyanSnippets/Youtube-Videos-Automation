@@ -1,0 +1,75 @@
+import type { AIGenerateRequest, AIGenerateResult, AIProvider } from "./types";
+
+/**
+ * Sends AI work to Hermes (the user's own agent on the VPS) through its OpenAI-compatible API
+ * server, so it runs on the subscriptions connected there (Nous Portal, ChatGPT) with the model
+ * chosen per task. Hermes runs its full agent for each request, including web search when the
+ * route asks for research mode.
+ *
+ * Env: HERMES_API_URL (default http://127.0.0.1:8642) and HERMES_API_KEY (Hermes's API_SERVER_KEY).
+ */
+export const HERMES_TIMEOUT_MS = Number(process.env.HERMES_TIMEOUT_MS ?? 10 * 60_000);
+
+export function hermesBaseUrl(): string {
+  return (process.env.HERMES_API_URL || "http://127.0.0.1:8642").replace(/\/$/, "");
+}
+
+export class HermesProvider implements AIProvider {
+  readonly id = "HERMES" as const;
+  readonly label = "Hermes";
+
+  isAvailable(): boolean {
+    return Boolean(process.env.HERMES_API_KEY);
+  }
+
+  async generate(request: AIGenerateRequest): Promise<AIGenerateResult> {
+    if (!this.isAvailable()) throw new Error("HERMES_API_KEY is not set.");
+    if (!request.route) throw new Error("No model route given for Hermes.");
+    const { provider, model, webSearch } = request.route;
+    const instructions = [
+      request.systemPrompt,
+      webSearch
+        ? "Research mode: search the web for current, specific information before answering, and prefer recent primary sources."
+        : "",
+      request.jsonSchemaHint ? `Respond ONLY with JSON matching this shape (no prose, no code fences):\n${request.jsonSchemaHint}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    const res = await fetch(`${hermesBaseUrl()}/v1/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.HERMES_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        provider,
+        stream: false,
+        messages: [
+          { role: "system", content: instructions },
+          { role: "user", content: request.userPrompt },
+        ],
+      }),
+      signal: AbortSignal.timeout(HERMES_TIMEOUT_MS),
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`Hermes request failed (${res.status}): ${text.slice(0, 300)}`);
+    const json = JSON.parse(text) as { choices?: { message?: { content?: string } }[]; usage?: { total_tokens?: number } };
+    const content = json.choices?.[0]?.message?.content ?? "";
+    if (!content.trim()) throw new Error("Hermes returned an empty answer.");
+    return { provider: "HERMES", rawText: content, tokensUsed: json.usage?.total_tokens, label: `Hermes · ${provider} · ${model}` };
+  }
+}
+
+/** Quick check for Settings: is the Hermes API server reachable with this key, and which models does it offer? */
+export async function checkHermes(): Promise<{ ok: boolean; message: string }> {
+  if (!process.env.HERMES_API_KEY) return { ok: false, message: "HERMES_API_KEY isn't set on the server." };
+  try {
+    const res = await fetch(`${hermesBaseUrl()}/v1/models`, {
+      headers: { authorization: `Bearer ${process.env.HERMES_API_KEY}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 401) return { ok: false, message: "Hermes refused the key (401). HERMES_API_KEY must equal Hermes's API_SERVER_KEY." };
+    if (!res.ok) return { ok: false, message: `Hermes answered ${res.status}.` };
+    return { ok: true, message: `Connected to Hermes at ${hermesBaseUrl()}.` };
+  } catch (error) {
+    return { ok: false, message: `Can't reach Hermes at ${hermesBaseUrl()}: ${(error as Error).message}` };
+  }
+}

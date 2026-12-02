@@ -1,0 +1,80 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import type { AIRoute } from "@yaos/ai-providers";
+import { saveAiRoutes, testHermesConnection, type AiRoutesState } from "@/lib/actions/ai-routes";
+import { inputClass } from "@/components/form-fields";
+
+type Kind = { id: string; label: string; description: string };
+
+const PROVIDERS = [
+  { id: "nous", label: "Nous Portal" },
+  { id: "openai-codex", label: "ChatGPT subscription" },
+];
+
+/** The routing table: one row per task kind, each picking a Hermes provider + model. */
+export function AiRoutesForm({ kinds, routes, hermesReady }: { kinds: Kind[]; routes: Record<string, AIRoute>; hermesReady: boolean }) {
+  const [state, action, pending] = useActionState<AiRoutesState, FormData>(saveAiRoutes, {});
+  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
+  const [testing, startTest] = useTransition();
+
+  return (
+    <form action={action} className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className={hermesReady ? "text-status-success" : "text-status-warning"}>
+          {hermesReady ? "✓ Hermes API key is set on the server." : "Hermes API isn't set up yet: Studio uses your direct API keys until it is."}
+        </span>
+        <button
+          type="button"
+          disabled={testing}
+          onClick={() => startTest(async () => setTest(await testHermesConnection()))}
+          className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-dim hover:text-text disabled:opacity-50"
+        >
+          {testing ? "Testing…" : "Test connection"}
+        </button>
+        {test && <span className={`text-xs ${test.ok ? "text-status-success" : "text-status-danger"}`}>{test.message}</span>}
+      </div>
+
+      <div className="space-y-3">
+        {kinds.map((k) => {
+          const r = routes[k.id]!;
+          return (
+            <div key={k.id} className="rounded-lg border border-border-subtle p-3 sm:p-4 space-y-2">
+              <div>
+                <p className="text-sm font-medium">{k.label}</p>
+                <p className="text-xs text-text-dim">{k.description}</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[200px_1fr_auto] sm:items-center">
+                <select name={`${k.id}.provider`} defaultValue={r.provider} className={inputClass} aria-label={`${k.label} provider`}>
+                  {PROVIDERS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                  {!PROVIDERS.some((p) => p.id === r.provider) && <option value={r.provider}>{r.provider}</option>}
+                </select>
+                <input name={`${k.id}.model`} defaultValue={r.model} className={`${inputClass} font-mono text-[13px]`} aria-label={`${k.label} model`} />
+                <label className="flex items-center gap-2 text-xs text-text-dim whitespace-nowrap">
+                  <input type="checkbox" name={`${k.id}.webSearch`} defaultChecked={Boolean(r.webSearch)} />
+                  Research mode (web search)
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-xs text-text-faint">
+        Model names as Hermes shows them, e.g. <code>anthropic/claude-opus-5.5</code>, <code>anthropic/claude-fable-5.2</code> (Nous Portal) or{" "}
+        <code>gpt-6-astra</code> (ChatGPT). Comment-bot replies always use Gemini Flash directly, so they stay instant.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={pending} className="rounded-lg bg-accent-cyan text-bg font-medium text-sm px-5 py-2 disabled:opacity-50">
+          {pending ? "Saving…" : "Save models"}
+        </button>
+        {state.error && <span className="text-sm text-status-danger">{state.error}</span>}
+        {state.saved && <span className="text-sm text-status-success">{state.saved}</span>}
+      </div>
+    </form>
+  );
+}

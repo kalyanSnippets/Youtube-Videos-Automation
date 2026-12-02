@@ -1,4 +1,14 @@
-export type AIProviderId = "MOCK" | "OPENAI" | "ANTHROPIC";
+export type AIProviderId = "MOCK" | "OPENAI" | "ANTHROPIC" | "HERMES";
+
+/** Which model a task should use when it goes through Hermes (Settings → AI models). */
+export interface AIRoute {
+  /** Hermes provider id, e.g. "nous" (Nous Portal) or "openai-codex" (ChatGPT subscription). */
+  provider: string;
+  /** Model id within that provider, e.g. "anthropic/claude-opus-5.5" or "gpt-6-astra". */
+  model: string;
+  /** Research mode: tell Hermes to search the web before answering. */
+  webSearch?: boolean;
+}
 
 export interface AIGenerateRequest {
   /** Agent/task identifier, used by the MOCK provider to pick canned fixtures and for logging. */
@@ -9,6 +19,8 @@ export interface AIGenerateRequest {
   jsonSchemaHint?: string;
   temperature?: number;
   maxOutputTokens?: number;
+  /** Send this request to Hermes with this model (falls back to the direct providers if Hermes is unreachable). */
+  route?: AIRoute;
 }
 
 export interface AIGenerateResult {
@@ -16,6 +28,8 @@ export interface AIGenerateResult {
   rawText: string;
   tokensUsed?: number;
   costUsd?: number;
+  /** Human-readable "which model answered", e.g. "Hermes · nous · anthropic/claude-opus-5.5". */
+  label?: string;
 }
 
 /**

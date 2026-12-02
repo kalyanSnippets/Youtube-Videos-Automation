@@ -2,16 +2,19 @@ export * from "./types";
 export * from "./mock-provider";
 export * from "./openai-provider";
 export * from "./anthropic-provider";
+export * from "./hermes-provider";
 
-import type { AIProvider, AIProviderId } from "./types";
+import type { AIGenerateRequest, AIGenerateResult, AIProvider, AIProviderId } from "./types";
 import { MockAIProvider } from "./mock-provider";
 import { OpenAIProvider } from "./openai-provider";
 import { AnthropicProvider } from "./anthropic-provider";
+import { HermesProvider } from "./hermes-provider";
 
 const providers: Record<AIProviderId, AIProvider> = {
   MOCK: new MockAIProvider(),
   OPENAI: new OpenAIProvider(),
   ANTHROPIC: new AnthropicProvider(),
+  HERMES: new HermesProvider(),
 };
 
 /**
@@ -26,6 +29,7 @@ export function resolveAIProvider(preferred?: AIProviderId): AIProvider {
   if (preferred && providers[preferred].isAvailable()) {
     return providers[preferred];
   }
+  // Direct API providers only: Hermes needs a route per task and is used through generateRouted().
   const fallbackOrder: AIProviderId[] = ["ANTHROPIC", "OPENAI"];
   const firstAvailable = fallbackOrder.find((id) => providers[id].isAvailable());
   return firstAvailable ? providers[firstAvailable] : providers.MOCK;
@@ -33,4 +37,25 @@ export function resolveAIProvider(preferred?: AIProviderId): AIProvider {
 
 export function getAllProviders(): AIProvider[] {
   return Object.values(providers);
+}
+
+/**
+ * The main entry point for routed AI work: send it to Hermes with the task's model when Hermes is
+ * set up; if Hermes is unreachable or errors, fall back to the direct providers (Anthropic, then
+ * OpenAI, else MOCK) so the portal never stops. The result's label says which one answered.
+ */
+export async function generateRouted(request: AIGenerateRequest, preferred?: AIProviderId): Promise<AIGenerateResult> {
+  const hermes = providers.HERMES;
+  if (request.route && hermes.isAvailable()) {
+    try {
+      return await hermes.generate(request);
+    } catch (error) {
+      const fallback = resolveAIProvider(preferred);
+      const result = await fallback.generate(request);
+      return { ...result, label: `${fallback.label} (Hermes failed: ${(error as Error).message.slice(0, 120)})` };
+    }
+  }
+  const direct = resolveAIProvider(preferred);
+  const result = await direct.generate(request);
+  return { ...result, label: result.label ?? direct.label };
 }

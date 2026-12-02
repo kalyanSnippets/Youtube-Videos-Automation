@@ -10,3 +10,4 @@ export * from "./runners/production";
 export * from "./runners/assets";
 export * from "./runners/methodology";
 export * from "./steps";
+export * from "./routes";
