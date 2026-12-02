@@ -6,6 +6,16 @@ set -euo pipefail
 [ "$(id -u)" -eq 0 ] || exec sudo bash "$0" "$@"
 BRANCH="${BRANCH:-claude/sleepy-allen-1gvwaq}"
 cd /srv/kalyan-os
+
+# Tell Mission Control how the update went (best effort; the site may be mid-restart).
+report() {
+  local secret
+  secret=$(grep '^APP_SECRET=' /srv/kalyan-os/.env | cut -d= -f2-)
+  curl -fsS -m 10 -X POST -H "Authorization: Bearer ${secret}" -H "content-type: application/json" \
+    -d "{\"source\":\"deploy\",\"ok\":$1,\"summary\":$(printf '%s' "$2" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')}" \
+    http://127.0.0.1:3000/api/events -o /dev/null 2>/dev/null || true
+}
+trap 'report false "Site update failed during: ${BASH_COMMAND:0:120}. The previous version is still running."' ERR
 sudo -u web git fetch origin "$BRANCH"
 sudo -u web git checkout -q "$BRANCH"
 sudo -u web git reset -q --hard "origin/$BRANCH"
@@ -21,6 +31,9 @@ systemctl restart kalyan-os
 sleep 4
 if curl -fsS -o /dev/null http://127.0.0.1:3000/privacy; then
   echo "✓ Deployed $(sudo -u web git log -1 --format='%h %s')"
+  trap - ERR
+  sleep 2
+  report true "Site updated: $(sudo -u web git log -1 --format='%s' | cut -c1-120)"
 else
   echo "✗ The site didn't come back. See: journalctl -u kalyan-os -n 50" >&2
   exit 1

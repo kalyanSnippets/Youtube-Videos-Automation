@@ -10,6 +10,7 @@ import {
 import { slugify } from "@/lib/site";
 import { syncYouTubeAnalytics, type AnalyticsResult } from "@/lib/youtube-analytics";
 import { applyPlannedPosts } from "@/lib/upload-packages";
+import { heartbeat, pruneEvents, recordEvent } from "@/lib/events";
 
 /**
  * Pulls every video from the connected YouTube channel and Instagram account into the `videos`
@@ -395,5 +396,12 @@ export async function runVideoSync(options: { forceAnalytics?: boolean } = {}): 
   report.stats = await syncStats(yt, ig);
   // After the video list is fresh, so per-video numbers land on rows that exist.
   report.analytics = await syncYouTubeAnalytics({ force: options.forceAnalytics });
+  // Mission Control: status light, feed entries for problems and new matches, and log upkeep.
+  const errors = [report.youtube, report.instagram].map((r) => (r as { error?: string } | undefined)?.error).filter(Boolean) as string[];
+  const created = [report.youtube, report.instagram].reduce((n, r) => n + ((r as { created?: number } | undefined)?.created ?? 0), 0);
+  await heartbeat("video-sync", errors.length === 0, errors[0] ?? (created ? `Found ${created} new video${created === 1 ? "" : "s"}` : "Checked, no new videos"));
+  for (const e of errors) await recordEvent("video-sync", `Video check problem: ${e}`, { level: "error" });
+  for (const line of report.packages ?? []) await recordEvent("packages", line);
+  await pruneEvents();
   return report;
 }

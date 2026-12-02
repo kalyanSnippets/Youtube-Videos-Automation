@@ -17,6 +17,7 @@ const PUBLIC_PREFIXES = [
   "/api/thumb/", // video thumbnails (public images)
   "/api/logo", // site logo / browser tab icon
   "/api/app-icon/", // phone app icons
+  "/api/events", // the VPS update script (checks APP_SECRET bearer)
   "/api/mcp", // Hermes / MCP clients (checks its own HERMES_MCP_TOKEN bearer key)
   "/_next/",
 ];

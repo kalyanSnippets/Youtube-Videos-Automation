@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { kindLabel, type VideoRowData } from "./types";
 import { BotSwitch } from "./bot-switch";
 import { VideoEditor } from "./video-editor";
@@ -40,6 +40,15 @@ export function VideoList({ videos }: { videos: VideoRowData[] }) {
   const [open, setOpen] = useState<string | null>(null);
   // Videos you opened stay in view until you change the filter, even if saving moves them to another filter.
   const [pinned, setPinned] = useState<Set<string>>(new Set());
+  // Links like /videos#v-<id> (from Mission Control) open that video's editor straight away.
+  useEffect(() => {
+    const id = window.location.hash.match(/^#v-([0-9a-f-]{36})$/)?.[1];
+    if (!id || !videos.some((v) => v.id === id)) return;
+    setFilter("all");
+    setPinned(new Set([id]));
+    setOpen(id);
+    setTimeout(() => document.getElementById(`v-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+  }, [videos]);
   const shown = useMemo(() => {
     const test = FILTERS.find((f) => f.id === filter)!.test;
     const term = q.trim().toLowerCase();
@@ -74,7 +83,7 @@ export function VideoList({ videos }: { videos: VideoRowData[] }) {
 
       <div className="panel divide-y divide-border-subtle overflow-hidden">
         {shown.map((v) => (
-          <div key={v.id}>
+          <div key={v.id} id={`v-${v.id}`} className="scroll-mt-20">
             <div className="flex items-center gap-3 p-3 sm:p-4">
               <div className={`relative shrink-0 overflow-hidden rounded-md bg-bg-raised ${v.format === "SHORT" || v.format === "REEL" ? "h-16 w-9" : "h-12 w-20"}`}>
                 <Image src={v.thumb} alt="" fill sizes="80px" className="object-cover" unoptimized />

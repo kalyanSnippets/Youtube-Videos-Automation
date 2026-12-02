@@ -1056,6 +1056,27 @@ ALTER TABLE "video_attachments" ADD COLUMN IF NOT EXISTS "html" text;--> stateme
 ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "content_kind" varchar(20);
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('4ec800fa75073f36af6829d50000d8177e86aa3df0017cde5e6ff2dc2255437b', 1795830460478);
 
+-- 0015_mission_control
+CREATE TABLE IF NOT EXISTS "activity_log" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"source" varchar(40) NOT NULL,
+	"level" varchar(10) DEFAULT 'info' NOT NULL,
+	"summary" text NOT NULL,
+	"meta" jsonb
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "system_heartbeats" (
+	"name" varchar(40) PRIMARY KEY NOT NULL,
+	"last_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"ok" boolean DEFAULT true NOT NULL,
+	"note" text,
+	"meta" jsonb
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "activity_log_at_idx" ON "activity_log" USING btree ("at");
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('e1adb5f33fc974bd202f8ea1bc2f499e9353e4a96c2cc79da40a0194292225a1', 1796182470633);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

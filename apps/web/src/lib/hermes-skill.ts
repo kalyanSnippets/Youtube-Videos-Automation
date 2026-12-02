@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.0.0
+version: 1.1.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -20,7 +20,9 @@ get by commenting a keyword. His app, AI with Kalyan OS (aiwithkalyan.com), is c
 server \`kalyan\`; its tools appear as \`mcp_kalyan_<tool>\`.
 
 ## Ground rules
-- Call \`overview\` first whenever you need the current state. Never guess numbers.
+- Call \`overview\` first whenever you need the current state. Never guess numbers. Its
+  \`needs_you\` list is exactly what the Mission Control page (aiwithkalyan.com/mission) shows:
+  red = urgent, amber = soon. Lead with it, offer to fix each item, and link to /mission.
 - READ tools (overview, list_*, get_*, analytics) are always fine.
 - WRITE tools change his site or post publicly. Before any WRITE, tell Kalyan in one or two lines
   exactly what will change and wait for "yes". Exception: a scheduled job Kalyan set up that
@@ -69,7 +71,8 @@ server \`kalyan\`; its tools appear as \`mcp_kalyan_<tool>\`.
    to add them with \`update_brand_notes\` (append) so the comment bot can answer them.
 
 ## Daily and weekly jobs Kalyan may ask you to schedule
-- Morning brief: \`overview\` → what needs attention, yesterday's numbers, comments to answer.
+- Morning brief: \`overview\` → the needs_you list (or "all clear"), automation lights that aren't
+  green, today's numbers, comments to answer, and a link to aiwithkalyan.com/mission.
 - After-publish check: new videos missing a prompt/resource or with the bot off.
 - Weekly report (Monday): \`analytics\` → best/weakest video, subscriber trend, 3 ideas for next week
   based on what worked.

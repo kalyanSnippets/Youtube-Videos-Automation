@@ -3,20 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Film, Mail, Menu, MessagesSquare, X } from "lucide-react";
+import { Film, Menu, MessagesSquare, Radar, X } from "lucide-react";
+import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "./nav-sidebar";
 import { SiteLogo } from "@/components/site-logo";
 
 const TABS = [
+  { href: "/mission", label: "Mission", icon: Radar },
   { href: "/videos", label: "Videos", icon: Film },
   { href: "/comment-bot", label: "Comments", icon: MessagesSquare },
-  { href: "/subscribers", label: "Subscribers", icon: Mail },
 ];
 
 /** Phones only: a slim top bar, a bottom tab bar for everyday tools, and a full menu in a drawer. */
 export function MobileNav() {
   const pathname = usePathname();
+  const needs = useNeedsCount();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -30,7 +32,7 @@ export function MobileNav() {
   return (
     <>
       <header className="md:hidden sticky top-0 z-30 h-14 flex items-center justify-between gap-3 border-b border-border bg-bg-panel/95 backdrop-blur px-4">
-        <Link href="/videos" className="flex items-center gap-2">
+        <Link href="/mission" className="flex items-center gap-2">
           <SiteLogo size={28} />
           <span className="font-semibold text-sm">AI with Kalyan OS</span>
         </Link>
@@ -47,9 +49,10 @@ export function MobileNav() {
             <Link
               key={t.href}
               href={t.href}
-              className={cn("flex flex-col items-center justify-center gap-1 py-2.5 text-[11px]", isActive(t.href) ? "text-accent-cyan" : "text-text-dim")}
+              className={cn("relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px]", isActive(t.href) ? "text-accent-cyan" : "text-text-dim")}
             >
               <Icon size={20} />
+              {t.href === "/mission" && <NeedsBadge {...needs} className="absolute top-1 left-1/2 ml-1.5" />}
               {t.label}
             </Link>
           );

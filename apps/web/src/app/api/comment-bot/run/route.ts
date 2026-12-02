@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { failStaleProcessing, refreshInstagramTokenIfNeeded, retryInstagramFailures, runYouTubePoll } from "@yaos/comment-bot";
 import { isAuthorised, notAuthorised } from "@/lib/comment-bot";
 import { COMMENT_RUN } from "@/lib/hosting";
+import { heartbeat, recordEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,11 @@ async function run(request: Request) {
   const instagramToken = await settle(() => refreshInstagramTokenIfNeeded());
   const result = { at: new Date().toISOString(), stale, youtube, instagramRetries, instagramToken };
   console.log("[comment-bot] run", JSON.stringify(result));
+  const errors = [youtube, instagramRetries, instagramToken].map((r) => (r as { error?: string }).error).filter(Boolean) as string[];
+  const processed = (youtube as { processed?: Record<string, number> }).processed ?? {};
+  const replied = processed.REPLIED ?? 0;
+  await heartbeat("comment-bot", errors.length === 0, errors[0] ?? (replied ? `Replied to ${replied} comment${replied === 1 ? "" : "s"}` : "Checked, nothing new"), result);
+  if (errors.length) await recordEvent("comment-bot", `Comment bot problem: ${errors[0]}`, { level: "error" });
   return NextResponse.json(result);
 }
 

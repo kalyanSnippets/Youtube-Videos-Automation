@@ -10,7 +10,7 @@ export function GET() {
     name: "AI with Kalyan OS",
     short_name: "Kalyan OS",
     description: "Your videos, prompts, comment bot and analytics.",
-    start_url: "/videos?source=app",
+    start_url: "/mission?source=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -22,6 +22,7 @@ export function GET() {
       { src: "/api/app-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
+      { name: "Videos & resources", url: "/videos", icons: [{ src: "/api/app-icon/192", sizes: "192x192" }] },
       { name: "Comment Bot", url: "/comment-bot", icons: [{ src: "/api/app-icon/192", sizes: "192x192" }] },
       { name: "Analytics", url: "/analytics", icons: [{ src: "/api/app-icon/192", sizes: "192x192" }] },
       { name: "Import upload package", url: "/videos/packages", icons: [{ src: "/api/app-icon/192", sizes: "192x192" }] },

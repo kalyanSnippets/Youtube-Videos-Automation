@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban, Lightbulb, Bot, Clapperboard, MessagesSquare, Settings, Mail, Film, BarChart3 } from "lucide-react";
+import { LayoutDashboard, FolderKanban, Lightbulb, Bot, Clapperboard, MessagesSquare, Settings, Mail, Film, BarChart3, Radar } from "lucide-react";
+import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
 import { SiteLogo } from "@/components/site-logo";
 
 /** Grouped so the everyday creator tools are on top and the video-production studio is separate. */
 export const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: typeof Film }[] }[] = [
+  { title: "", items: [{ href: "/mission", label: "Mission Control", icon: Radar }] },
   {
     title: "Channel",
     items: [
@@ -32,6 +34,7 @@ export const NAV_GROUPS: { title: string; items: { href: string; label: string; 
 
 export function NavSidebar() {
   const pathname = usePathname();
+  const needs = useNeedsCount();
   return (
     <aside className="hidden md:flex w-60 shrink-0 border-r border-border bg-bg-panel flex-col">
       <div className="h-16 flex items-center gap-2 px-5 border-b border-border">
@@ -55,7 +58,8 @@ export function NavSidebar() {
                   )}
                 >
                   <Icon size={16} />
-                  {item.label}
+                  <span className="flex-1">{item.label}</span>
+                  {item.href === "/mission" && <NeedsBadge {...needs} />}
                 </Link>
               );
             })}

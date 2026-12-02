@@ -73,6 +73,23 @@ END $$`,
   // 0014: prompt vs resource wording, formatted Word documents
   `ALTER TABLE "video_attachments" ADD COLUMN IF NOT EXISTS "html" text`,
   `ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "content_kind" varchar(20)`,
+  // 0015: Mission Control activity log and automation heartbeats
+  `CREATE TABLE IF NOT EXISTS "activity_log" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"source" varchar(40) NOT NULL,
+	"level" varchar(10) DEFAULT 'info' NOT NULL,
+	"summary" text NOT NULL,
+	"meta" jsonb
+)`,
+  `CREATE TABLE IF NOT EXISTS "system_heartbeats" (
+	"name" varchar(40) PRIMARY KEY NOT NULL,
+	"last_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"ok" boolean DEFAULT true NOT NULL,
+	"note" text,
+	"meta" jsonb
+)`,
+  `CREATE INDEX IF NOT EXISTS "activity_log_at_idx" ON "activity_log" USING btree ("at")`,
   // Tables added by these patches after the first setup: keep them closed to Supabase's Data API
   // like the rest (the app connects as the table owner, which RLS doesn't restrict).
   `DO $$ DECLARE t record; BEGIN
@@ -84,6 +101,7 @@ END $$`,
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "e1adb5f33fc974bd202f8ea1bc2f499e9353e4a96c2cc79da40a0194292225a1", createdAt: 1796182470633 },
   { hash: "4ec800fa75073f36af6829d50000d8177e86aa3df0017cde5e6ff2dc2255437b", createdAt: 1795830460478 },
   { hash: "6de8ac25eb3910549521420f33f81d7421d557db16c07d643306d8117054bbdf", createdAt: 1795667530871 },
   { hash: "f9b08cd7a8044a022e8ca1546d79bdfc67c06a63477206c46b351e7ff57b1a82", createdAt: 1795287698555 },

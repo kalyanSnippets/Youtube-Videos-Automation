@@ -21,6 +21,7 @@ import { refreshPublicSite } from "@/lib/public-data";
 import { readAttachment, readUpload } from "@/lib/prompt-import";
 import { setAttachment } from "@/lib/video-files";
 import { runVideoSync } from "@/lib/video-sync";
+import { getMissionData } from "@/lib/mission";
 
 /**
  * The tools Hermes (or any MCP client holding the key) can use in AI with Kalyan OS. Reads are
@@ -185,7 +186,7 @@ export const TOOLS: Tool[] = [
     name: "overview",
     write: false,
     description:
-      "START HERE. What needs Kalyan's attention right now in AI with Kalyan OS: comments the bot failed on, new videos with no prompt/resource, upload-package videos still waiting, Studio projects in progress, plus subscriber/follower numbers and bot reply counts for the last 24 hours.",
+      "START HERE. What needs Kalyan's attention right now (needs_you: the same red/amber list as the Mission Control page), each automation's status, today's numbers, plus details: comments the bot failed on, new videos with no prompt/resource, upload-package videos still waiting, Studio projects in progress, plus subscriber/follower numbers and bot reply counts for the last 24 hours.",
     inputSchema: { type: "object", properties: {} },
     async run() {
       await ensureSchemaPatches();
@@ -198,9 +199,19 @@ export const TOOLS: Tool[] = [
         db.select().from(schema.projects).orderBy(desc(schema.projects.updatedAt)).limit(5),
       ]);
       const vmap = await videosForComments(comments);
+      const mission = await getMissionData();
       const failed = comments.filter((c) => c.status === "FAILED" || (c.status === "PROCESSING" && Date.now() - c.updatedAt.getTime() > 60_000));
       const botOff = comments.filter((c) => c.status === "SKIPPED" && /Bot is off/.test(c.skipReason ?? "")).slice(0, 10);
       return {
+        // Same list as the Mission Control page: red = urgent, amber = should do soon. Empty = all clear.
+        needs_you: mission.needs.map((n) => ({
+          level: n.level,
+          title: n.title,
+          detail: n.detail,
+          link: n.action?.kind === "link" ? `${site()}${n.action.href}` : `${site()}/mission`,
+        })),
+        automations: mission.automations.map((a) => ({ name: a.name, light: a.light, status: a.status, detail: a.detail })),
+        today: mission.glance,
         youtube: stats.youtube,
         instagram: stats.instagram,
         bot_last_24h: counts,

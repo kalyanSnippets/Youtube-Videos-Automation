@@ -1,4 +1,5 @@
 import { TOOLS, TOOL_MAP } from "./tools";
+import { heartbeat, recordEvent } from "@/lib/events";
 
 /**
  * A small Model Context Protocol server (Streamable HTTP, stateless, JSON responses) so an agent
@@ -18,6 +19,48 @@ const INSTRUCTIONS =
   "Tools for AI with Kalyan OS: Kalyan's YouTube + Instagram videos, the prompts/resources viewers get, the comment bot, analytics, upload packages and the Studio pre-production pipeline. " +
   "Call `overview` first to see what needs attention. Tools whose description starts with WRITE change things; tell Kalyan exactly what you will change and get a yes before calling them, " +
   "and for anything PUBLIC (replies) show the exact text first.";
+
+/** One readable line for the activity feed, e.g. "Hermes set keyword IMMICH on 'latest short'". */
+function describeWrite(name: string, a: Record<string, unknown>): string {
+  const v = typeof a.video === "string" ? ` on “${a.video.slice(0, 60)}”` : "";
+  const parts: string[] = [];
+  if (typeof a.keyword === "string") parts.push(`keyword ${a.keyword || "(removed)"}`);
+  if (typeof a.bot_enabled === "boolean") parts.push(`bot ${a.bot_enabled ? "on" : "off"}`);
+  if (typeof a.content_text === "string") parts.push("prompt/resource text");
+  if (typeof a.name === "string") parts.push(`name “${a.name.slice(0, 40)}”`);
+  if (typeof a.hidden === "boolean") parts.push(a.hidden ? "hidden" : "shown");
+  switch (name) {
+    case "update_video":
+      return `Hermes changed ${parts.join(", ") || "a video"}${v}`;
+    case "attach_file_from_url":
+    case "attach_file":
+      return `Hermes attached a file${v}`;
+    case "remove_file":
+      return `Hermes removed the file${v}`;
+    case "import_upload_package":
+      return "Hermes imported an upload package";
+    case "link_package_to_video":
+      return `Hermes linked a package item${v}`;
+    case "reply_to_comment":
+      return `Hermes replied to a comment: “${String(a.text ?? "").slice(0, 80)}”`;
+    case "retry_comment":
+      return "Hermes retried a comment";
+    case "sync_videos_now":
+      return "Hermes checked for new videos";
+    case "start_new_video":
+      return `Hermes started a new video: “${String(a.idea ?? "").slice(0, 60)}”`;
+    case "select_idea":
+      return "Hermes picked an idea for a Studio project";
+    case "run_studio_step":
+      return `Hermes ran the ${String(a.step ?? "")} step`;
+    case "approve_script":
+      return "Hermes approved a script";
+    case "update_brand_notes":
+      return "Hermes updated the brand notes";
+    default:
+      return `Hermes used ${name}`;
+  }
+}
 
 function ok(id: RpcRequest["id"], result: unknown) {
   return { jsonrpc: "2.0", id: id ?? null, result };
@@ -59,9 +102,13 @@ async function handle(msg: RpcRequest): Promise<object | null> {
       try {
         const result = await tool.run(args);
         console.log(`[mcp] ${name} ok in ${Date.now() - started}ms${tool.write ? " (write)" : ""}`);
+        await heartbeat("hermes", true, `Used ${name}`);
+        if (tool.write) await recordEvent("hermes", describeWrite(name, args), { meta: { tool: name } });
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(result, null, 1) }] });
       } catch (error) {
         console.error(`[mcp] ${name} failed:`, (error as Error).message);
+        await heartbeat("hermes", true, `Tried ${name}`);
+        if (tool.write) await recordEvent("hermes", `${describeWrite(name, args)}: failed (${(error as Error).message.slice(0, 150)})`, { level: "warn", meta: { tool: name } });
         // Tool errors go back to the model as a result it can read and act on, not a protocol error.
         return ok(msg.id, { content: [{ type: "text", text: `Error: ${(error as Error).message}` }], isError: true });
       }
