@@ -44,3 +44,9 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | mx25575 https://mixkit.co/free-stock-video/young-very-frustrated-woman-in-front-of-her-computer-25575/ | Mixkit Stock Video Free License | Not required | USE |
 | ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_detective.mp4, ai_rocket.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 19 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
+
+## Reel 20 (Kimi Agent Swarm)
+| kimi_page.mp4 | https://www.kimi.com/en/help/agent/agent-swarm (screen recording, editorial, checked 2 Dec 2026) | Moonshot AI | editorial reference | Not required | USE |
+| mx43832 https://mixkit.co/free-stock-video/face-of-a-very-surprised-young-woman-43832/ | Mixkit Stock Video Free License | Not required | USE |
+| ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
+| ai_conductor.mp4, ai_check.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 20 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
