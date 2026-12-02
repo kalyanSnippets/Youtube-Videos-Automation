@@ -60,6 +60,7 @@ export type IntegrationService = (typeof INTEGRATION_SERVICES)[number];
 export const AGENT_NAMES = [
   "ORCHESTRATOR",
   "IDEA_RESEARCH",
+  "VIEWER_VALUE",
   "COMPETITOR_ANALYST",
   "TRUST_CLAIMS_RESEARCHER",
   "COMMUNITY_CONSENSUS",

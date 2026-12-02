@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { getLatestAgentRun } from "@/lib/agent-status";
 import { runPublishingAction, selectTitleAction } from "@/lib/actions/publish";
+import { approvePackageAction } from "@/lib/actions/gates";
 import { AgentPendingPanel } from "@/components/agent-pending-panel";
 import { CopyButton } from "@/components/public/copy-button";
 import { Checklist, ResourceEditor } from "./client";
@@ -60,7 +61,12 @@ export default async function ReadyToPostPage({ params }: { params: Promise<{ id
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">Ready to post</h2>
-          <p className="text-sm text-text-dim">Titles, thumbnail, description, hashtags, pinned comment, Instagram caption and what viewers get by commenting.</p>
+          <p className="text-sm text-text-dim">
+            Titles, thumbnail, description, hashtags, pinned comment, Instagram caption and what viewers get by commenting.{" "}
+            <Link href="/settings/rules?step=publish#publish" className="text-accent-cyan hover:underline">
+              Rules for this step
+            </Link>
+          </p>
           {run?.providerUsed && <p className="mt-1 text-xs text-text-faint">Last run: {run.providerUsed}</p>}
         </div>
         {script ? (
@@ -80,6 +86,21 @@ export default async function ReadyToPostPage({ params }: { params: Promise<{ id
 
       {pkg && (
         <>
+          {/* The last gate */}
+          <div className="panel p-4 flex flex-wrap items-center gap-3">
+            {pkg.approvedAt ? (
+              <p className="text-sm text-status-success">✓ Package approved {pkg.approvedAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Post it with the chosen title.</p>
+            ) : (
+              <>
+                <p className="text-sm flex-1">Check the titles, the keyword and what viewers get, then approve. Nothing is posted for you.</p>
+                <form action={approvePackageAction}>
+                  <input type="hidden" name="projectId" value={id} />
+                  <button className="rounded-lg bg-accent-cyan text-bg font-medium text-sm px-4 py-2">Approve package</button>
+                </form>
+              </>
+            )}
+          </div>
+
           {/* Comment bot hand-off */}
           <div className={`panel p-4 text-sm border-l-4 ${live.length ? "border-l-status-success" : "border-l-accent-cyan"}`}>
             {live.length ? (

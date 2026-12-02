@@ -43,6 +43,8 @@ export const siteSettings = pgTable("site_settings", {
   botTemplates: jsonb("bot_templates").$type<Record<string, unknown>>(),
   /** Settings → AI models: which provider/model each kind of task uses (research, writing, coding, quick). */
   aiRoutes: jsonb("ai_routes"),
+  /** Settings → Step rules: channel rules, per-step rules and the autopilot switch (0019). */
+  stepRules: jsonb("step_rules"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

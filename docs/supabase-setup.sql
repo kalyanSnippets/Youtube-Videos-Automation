@@ -1105,6 +1105,14 @@ ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "checklist" jsonb DEFAUL
 ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "planned_post_id" uuid;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('0be817f6a8163f327ee8f06f541919f74f577431bad9e71d9beccddbe1fc2d3d', 1796190316735);
 
+-- 0019_step_rules_autopilot
+ALTER TYPE "public"."agent_name" ADD VALUE IF NOT EXISTS 'VIEWER_VALUE' BEFORE 'COMPETITOR_ANALYST';--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "idea_report" jsonb;--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "value_gate" jsonb;--> statement-breakpoint
+ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "approved_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "step_rules" jsonb;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('995cfc64ac4bdcc671ba81f588925c556e1cbb90698e41cc0eddadd708c8a701', 1796191811157);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

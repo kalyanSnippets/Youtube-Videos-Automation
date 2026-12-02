@@ -25,6 +25,7 @@ export const DEFAULT_ROUTES: Record<TaskKind, AIRoute> = {
 /** The task kind each Studio agent belongs to. */
 export const AGENT_TASK: Record<string, TaskKind> = {
   IDEA_RESEARCH: "research",
+  VIEWER_VALUE: "writing",
   COMPETITOR_ANALYST: "research",
   TRUST_CLAIMS_RESEARCHER: "research",
   EXPERIMENT_DESIGNER: "writing",

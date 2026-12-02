@@ -111,6 +111,12 @@ END $$`,
   `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "shorts_ideas" jsonb DEFAULT '[]'::jsonb`,
   `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "checklist" jsonb DEFAULT '[]'::jsonb`,
   `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "planned_post_id" uuid`,
+  // 0019: step rules, Idea Lab report, Viewer Value Gate, package approval
+  `ALTER TYPE "public"."agent_name" ADD VALUE IF NOT EXISTS 'VIEWER_VALUE' BEFORE 'COMPETITOR_ANALYST'`,
+  `ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "idea_report" jsonb`,
+  `ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "value_gate" jsonb`,
+  `ALTER TABLE "publish_packages" ADD COLUMN IF NOT EXISTS "approved_at" timestamp with time zone`,
+  `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "step_rules" jsonb`,
   // Tables added by these patches after the first setup: keep them closed to Supabase's Data API
   // like the rest (the app connects as the table owner, which RLS doesn't restrict).
   `DO $$ DECLARE t record; BEGIN
@@ -122,6 +128,7 @@ END $$`,
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "995cfc64ac4bdcc671ba81f588925c556e1cbb90698e41cc0eddadd708c8a701", createdAt: 1796191811157 },
   { hash: "0be817f6a8163f327ee8f06f541919f74f577431bad9e71d9beccddbe1fc2d3d", createdAt: 1796190316735 },
   { hash: "c85060873c24e2aa49fbca50201798c12c3a31e193128febd92cd9ef48682e27", createdAt: 1796188843949 },
   { hash: "5632fe88121c9cad64b1b118e7707d51890e11175add19c02ab54bc8a469054f", createdAt: 1796187120719 },

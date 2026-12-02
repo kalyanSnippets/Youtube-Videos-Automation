@@ -3,6 +3,7 @@ import { db as defaultDb, schema } from "@yaos/database";
 import type { Database } from "@yaos/database";
 import { generateRouted, resolveAIProvider } from "@yaos/ai-providers";
 import { routeForAgent } from "./routes";
+import { rulesPromptFor } from "./step-rules";
 import type { AIProviderId } from "@yaos/ai-providers";
 import { getPromptForAgent } from "@yaos/prompts";
 import type { AgentName } from "@yaos/shared";
@@ -46,7 +47,10 @@ export interface AgentRunOutcome<T> {
 export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutcome<T>> {
   const db = ctx.db ?? defaultDb;
   const provider = resolveAIProvider(ctx.preferredProvider);
-  const prompt = getPromptForAgent(ctx.agentName);
+  const basePrompt = getPromptForAgent(ctx.agentName);
+  // Settings → Step rules: Kalyan's channel rules and this step's rules ride along every time.
+  const rules = await rulesPromptFor(db, ctx.agentName).catch(() => "");
+  const prompt = { ...basePrompt, systemPrompt: basePrompt.systemPrompt + rules };
   // Settings → AI models decides which model does this task (through Hermes when it's set up).
   const route = await routeForAgent(db, ctx.agentName).catch(() => undefined);
   const usesHermes = Boolean(route && process.env.HERMES_API_KEY);

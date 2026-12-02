@@ -33,6 +33,71 @@ export const IdeaResearchOutputSchema = z.object({
 });
 export type IdeaResearchOutput = z.infer<typeof IdeaResearchOutputSchema>;
 
+/** Idea Lab (v3): a verdict, the competitor watch, 10 ranked ideas and the recommendation for the best one. */
+export const IdeaLabReportSchema = z.object({
+  verdict: z.object({
+    originalIdea: z.string(),
+    autoSelected: z.boolean().default(false),
+    decision: z.enum(["MAKE_NOW", "CHANGE_ANGLE", "WAIT", "SKIP"]),
+    reasoning: z.string(),
+  }),
+  happeningNow: z.array(z.object({ update: z.string(), source: z.string().optional() })).default([]),
+  competitorWatch: z
+    .object({
+      picks: z.array(z.object({ creator: z.string(), title: z.string(), url: z.string().optional(), numbers: z.string().optional(), whyItWorks: z.string(), gapForKalyan: z.string() })).max(3).default([]),
+      chosen: z.string().optional(),
+      ownAngle: z.string().optional(),
+    })
+    .default({ picks: [] }),
+  marketGap: z.string(),
+  best: z.object({
+    ideaRank: z.number().int().min(1).max(12),
+    format: z.enum(["LONG", "SHORT", "BOTH"]),
+    contentType: z.enum(["UPDATE", "EXPLANATION", "TUTORIAL", "EXPLANATION_DEMO", "COMPARISON", "EXPERIMENT"]),
+    durationMinutes: z.number().min(0.25).max(30),
+    angle: z.string(),
+    promise: z.string(),
+    hookDirections: z.array(z.string()).min(2).max(3),
+    demoRequirements: z.array(z.string()).default([]),
+    testBeforeVideo: z.boolean().default(false),
+    followUps: z.array(z.string()).max(3).default([]),
+  }),
+});
+export type IdeaLabReport = z.infer<typeof IdeaLabReportSchema>;
+
+export const IdeaLabOutputSchema = IdeaLabReportSchema.extend({
+  ideas: z.array(IdeaCandidateSchema).min(8).max(12),
+});
+export type IdeaLabOutput = z.infer<typeof IdeaLabOutputSchema>;
+
+/** Viewer Value Gate: is this idea worth a viewer's time, and can Kalyan honestly deliver it? */
+export const ViewerValueSchema = z.object({
+  viewer: z.string(),
+  problem: z.string(),
+  alreadyKnows: z.string().default(""),
+  promise: z.string(),
+  proof: z.string(),
+  takeaway: z.string(),
+  angle: z.string(),
+  returnReason: z.string(),
+  risks: z.string().default(""),
+  resourcePlan: z.string(),
+  mainCta: z.string(),
+  scores: z.object({
+    problemClarity: z.number().min(0).max(100),
+    practicalOutcome: z.number().min(0).max(100),
+    proofStrength: z.number().min(0).max(100),
+    takeaway: z.number().min(0).max(100),
+    differentiation: z.number().min(0).max(100),
+    trust: z.number().min(0).max(100),
+  }),
+  score: z.number().min(0).max(100),
+  blockers: z.array(z.string()).default([]),
+  decision: z.enum(["APPROVE", "IMPROVE", "DECLINE"]),
+  topFixes: z.array(z.string()).max(3).default([]),
+});
+export type ViewerValue = z.infer<typeof ViewerValueSchema>;
+
 export const ReferenceAnalysisSchema = z.object({
   url: z.string(),
   title: z.string(),

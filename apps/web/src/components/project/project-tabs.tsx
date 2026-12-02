@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "ideas", label: "Ideas" },
+  { key: "value", label: "Value Gate" },
   { key: "references", label: "References" },
   { key: "claims", label: "Claims & Evidence" },
   { key: "methodology", label: "Methodology" },

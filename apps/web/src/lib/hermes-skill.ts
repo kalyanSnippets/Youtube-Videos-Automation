@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.2.0
+version: 1.3.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -39,20 +39,26 @@ server \`kalyan\`; its tools appear as \`mcp_kalyan_<tool>\`.
 - **Keyword**: the word viewers comment to get the prompt/resource (case doesn't matter).
 
 ## Workflow: before the video (pre-production)
-1. **Idea.** When Kalyan gives a topic (or the morning idea job runs): \`start_new_video\` with the
-   idea. About 2 minutes later \`get_project\`; send him the top 3 ideas (title, hook, score) and ask
-   which one. Then \`select_idea\`.
-2. **Research.** \`run_studio_step\` in order: \`references\` → \`claims\` → \`script\`
-   (add \`methodology\` before \`script\` for experiment videos). Each takes 1-5 minutes; check with
-   \`get_project\` and report briefly after each. Flag unverified claims.
-3. **Script.** Send a short summary of the script (hook, sections, length) and the project link.
-   On his "approve": \`approve_script\`, then \`run_studio_step\` \`production\`, \`assets\` and \`publish\`.
-   **Ready to post.** After \`publish\` finishes, \`get_project\` → \`ready_to_post\`. Send him the 3 titles
-   (chosen one first), the comment keyword, the pinned comment and the link to the Ready to post page.
-   The comment bot is already set up: when the video goes live with that title it gets the keyword and
-   resource and its bot turns on. Don't call \`import_upload_package\` for these.
-   Each Studio step runs on the model chosen in Settings → AI models (through Hermes); the model used is in
-   \`recent_ai_steps[].model\`.
+Kalyan's rules for every step live in Settings → Step rules (aiwithkalyan.com/settings/rules); every
+AI step follows them. With **Autopilot** on (the default) steps run by themselves and stop only at
+3 gates: picking the idea, approving the script, approving the package. The Viewer Value Gate also
+stops when it doesn't say APPROVE. At each gate, tell Kalyan briefly and give the link.
+1. **Idea Lab.** When Kalyan gives a topic (or the morning idea job runs): \`start_new_video\` with
+   the idea. A few minutes later \`get_project\`: send the verdict (make now / change angle / wait /
+   skip), the competitor-watch pick, and the top 3 of the 10 ranked ideas (title, hook, score). On his
+   choice: \`select_idea\`.
+2. **Viewer Value Gate.** Runs by itself after the pick. If it says APPROVE, research continues by
+   itself. If IMPROVE or DECLINE, send the score and the top 3 fixes and ask: fix and re-run
+   (\`run_studio_step\` \`value\`), pick another idea, or go ahead anyway (\`approve_value_gate\`).
+3. **Research and script** (automatic): references → claims → methodology (tests/comparisons only) →
+   script. When the script is ready, send a short summary (hook, sections, length), flag unverified
+   claims, and the link. On his "approve": \`approve_script\`.
+   **Ready to post** (automatic after approval): production plan → shot list → package. Then
+   \`get_project\` → \`ready_to_post\`: send the 3 titles (chosen one first), the comment keyword, the
+   pinned comment and the link. On his "approve": \`approve_package\`. The comment bot is already set
+   up for when the video goes live with that title; don't call \`import_upload_package\` for it.
+   Each step runs on the model in Settings → AI models (through you, Hermes); it's in
+   \`recent_ai_steps[].model\`. If Autopilot is off, run the steps yourself with \`run_studio_step\`.
 4. **Upload package.** When Kalyan pastes or forwards Claude's upload package, call
    \`import_upload_package\` with the full Markdown. Report which keywords were set up now and which
    videos are waiting to go live, and list anything "not used by the bot".

@@ -8,14 +8,17 @@ import { runStoryWriter } from "./runners/story";
 import { runProductionDirector } from "./runners/production";
 import { runAssetPlanner } from "./runners/assets";
 import { runPublishingStrategist } from "./runners/publish";
+import { runViewerValueGate } from "./runners/viewer-value";
 import { transitionStage } from "./domain";
+import { getNextStage } from "@yaos/shared";
+import { announceGate, nextAfter } from "./autopilot";
 
 /**
  * One background step of the Start New Video pipeline. The web app hands these to a Netlify
  * background function (15 minute limit) because a real model call takes far longer than a
  * normal request is allowed to run.
  */
-export const AGENT_STEPS = ["ideas", "references", "claims", "methodology", "script", "production", "assets", "publish"] as const;
+export const AGENT_STEPS = ["ideas", "value", "references", "claims", "methodology", "script", "production", "assets", "publish"] as const;
 export type AgentStep = (typeof AGENT_STEPS)[number];
 
 export function isAgentStep(value: unknown): value is AgentStep {
@@ -25,6 +28,7 @@ export function isAgentStep(value: unknown): value is AgentStep {
 /** Pages that show this step's results, for revalidation after a local run. */
 export const STEP_PATHS: Record<AgentStep, string[]> = {
   ideas: ["ideas"],
+  value: ["value"],
   references: ["references"],
   claims: ["claims"],
   methodology: ["methodology"],
@@ -37,6 +41,7 @@ export const STEP_PATHS: Record<AgentStep, string[]> = {
 /** The agent_runs.agent_name each step writes. */
 export const STEP_AGENT = {
   ideas: "IDEA_RESEARCH",
+  value: "VIEWER_VALUE",
   references: "COMPETITOR_ANALYST",
   claims: "TRUST_CLAIMS_RESEARCHER",
   methodology: "EXPERIMENT_DESIGNER",
@@ -58,12 +63,23 @@ export async function runAgentStep(db: Database, projectId: string, step: AgentS
   try {
     await runStep(db, projectId, step);
   } finally {
-    // The real run row has taken over (or the step failed before creating one): drop the placeholder.
-    await db
-      .delete(schema.agentRuns)
-      .where(and(eq(schema.agentRuns.projectId, projectId), eq(schema.agentRuns.agentName, STEP_AGENT[step]), eq(schema.agentRuns.status, "QUEUED")))
-      .catch(() => undefined);
+    await dropPlaceholder(db, projectId, step);
   }
+  // Autopilot: carry on to the next step, or tell Kalyan a gate is waiting.
+  const { next, gate } = await nextAfter(db, projectId, step).catch(() => ({}) as { next?: AgentStep; gate?: undefined });
+  if (gate) await announceGate(db, gate);
+  if (next) {
+    await markAgentStepQueued(db, projectId, next);
+    await runAgentStep(db, projectId, next);
+  }
+}
+
+async function dropPlaceholder(db: Database, projectId: string, step: AgentStep): Promise<void> {
+  // The real run row has taken over (or the step failed before creating one): drop the placeholder.
+  await db
+    .delete(schema.agentRuns)
+    .where(and(eq(schema.agentRuns.projectId, projectId), eq(schema.agentRuns.agentName, STEP_AGENT[step]), eq(schema.agentRuns.status, "QUEUED")))
+    .catch(() => undefined);
 }
 
 async function runStep(db: Database, projectId: string, step: AgentStep): Promise<void> {
@@ -75,15 +91,25 @@ async function runStep(db: Database, projectId: string, step: AgentStep): Promis
     case "ideas":
       await runIdeaResearch({ db, projectId, topic });
       return;
+    case "value":
+      await runViewerValueGate({ db, projectId });
+      return;
     case "references":
       await runCompetitorAnalysis({ db, projectId, topic });
       if (project.currentStage === "IDEA_SELECTED") {
         await transitionStage(db, projectId, "REFERENCES_ANALYSED", "AGENT", "Competitor Analyst");
       }
       return;
-    case "claims":
+    case "claims": {
       await runClaimsResearch({ db, projectId, topic });
+      // The fact check is done: move on so the script can be written. Unverified claims are kept out
+      // of the script, and approving the script still asks about them.
+      const [after] = await db.select().from(schema.projects).where(eq(schema.projects.id, projectId));
+      if (after && getNextStage(after.currentStage, after.contentType) === "CLAIMS_VERIFIED") {
+        await transitionStage(db, projectId, "CLAIMS_VERIFIED", "AGENT", "Claims Researcher", "Fact check finished.");
+      }
       return;
+    }
     case "methodology":
       await runExperimentDesigner({ db, projectId, topic });
       return;

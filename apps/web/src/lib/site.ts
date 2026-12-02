@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   botTemplates: null,
   logoData: null,
   aiRoutes: null,
+  stepRules: null,
   updatedAt: new Date(0),
 };
 

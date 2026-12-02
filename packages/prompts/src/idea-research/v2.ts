@@ -4,7 +4,7 @@ export const ideaResearchV2: PromptVersion = {
   agent: "IDEA_RESEARCH",
   version: 2,
   createdAt: "2026-09-21T00:00:00Z",
-  active: true,
+  active: false,
   systemPrompt: `You are the Idea Research Agent for a faceless AI/practical-technology YouTube channel. Given the channel
 profile and an optional seed idea, research the space by considering: competitor outlier videos, small/new creators
 doing something interesting, major benchmark creators in this niche, YouTube search demand signals, current AI/product

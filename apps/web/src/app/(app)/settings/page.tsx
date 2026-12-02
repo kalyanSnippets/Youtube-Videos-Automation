@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { InstallApp } from "@/components/install-app";
 import { AiRoutesForm } from "@/components/admin/ai-routes-form";
 import { loadRoutes, TASK_KINDS } from "@yaos/agents";
@@ -61,6 +62,14 @@ export default async function SettingsPage() {
         <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">Phone app</h2>
         <p className="text-sm text-text-dim">Put AI with Kalyan OS on your home screen. It opens full screen with your logo, and stays signed in.</p>
         <InstallApp inline />
+      </section>
+
+      <section id="step-rules" className="panel p-6 space-y-2">
+        <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">Step rules</h2>
+        <p className="text-sm text-text-dim">Your rules for every Start New Video step (Idea Lab, Viewer Value Gate, script, package…), the competitor watch list and Autopilot.</p>
+        <Link href="/settings/rules" className="inline-block rounded-lg bg-accent-cyan text-bg font-medium text-sm px-4 py-2">
+          Edit step rules
+        </Link>
       </section>
 
       <section id="ai-models" className="panel p-6 space-y-3">

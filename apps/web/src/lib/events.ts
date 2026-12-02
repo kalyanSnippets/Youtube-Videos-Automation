@@ -5,7 +5,7 @@ import { db, ensureSchemaPatches, schema } from "@yaos/database";
  * Mission Control's memory of what the automations did. Never throws: logging must not break the
  * job that's being logged.
  */
-export type EventSource = "hermes" | "deploy" | "video-sync" | "comment-bot" | "packages" | "admin";
+export type EventSource = "hermes" | "deploy" | "video-sync" | "comment-bot" | "packages" | "admin" | "studio";
 
 export async function recordEvent(source: EventSource, summary: string, opts: { level?: "info" | "warn" | "error"; meta?: unknown } = {}): Promise<void> {
   try {

@@ -28,6 +28,7 @@ export const publishPackages = pgTable("publish_packages", {
   shortsIdeas: jsonb("shorts_ideas").$type<{ title: string; hook: string; script: string }[]>().default([]),
   checklist: jsonb("checklist").$type<string[]>().default([]),
   plannedPostId: uuid("planned_post_id"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

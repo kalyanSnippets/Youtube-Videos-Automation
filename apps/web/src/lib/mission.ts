@@ -84,6 +84,8 @@ const DAY = 24 * HOUR;
 
 const AGENT_LABEL: Record<string, string> = {
   IDEA_RESEARCH: "Idea research",
+  VIEWER_VALUE: "Viewer Value Gate",
+  PUBLISHING_STRATEGIST: "Ready-to-post package",
   COMPETITOR_ANALYST: "Reference research",
   TRUST_CLAIMS_RESEARCHER: "Fact check",
   EXPERIMENT_DESIGNER: "Experiment design",
@@ -220,9 +222,16 @@ export async function getMissionData(): Promise<MissionData> {
   for (const r of runs) runsByProject.set(r.projectId, [...(runsByProject.get(r.projectId) ?? []), r]);
   const ideaProjects = projects.filter((p) => p.currentStage === "IDEA_RESEARCH").map((p) => p.id);
   const scriptProjects = projects.filter((p) => p.currentStage === "SCRIPT_DRAFTED").map((p) => p.id);
-  const [ideas, scripts] = await Promise.all([
+  const [ideas, scripts, readyPackages] = await Promise.all([
     ideaProjects.length ? db.select({ projectId: schema.videoIdeas.projectId, selected: schema.videoIdeas.isSelected }).from(schema.videoIdeas).where(inArray(schema.videoIdeas.projectId, ideaProjects)) : [],
     scriptProjects.length ? db.select({ projectId: schema.scripts.projectId, status: schema.scripts.status }).from(schema.scripts).where(and(inArray(schema.scripts.projectId, scriptProjects), eq(schema.scripts.status, "DRAFT"))) : [],
+    projects.length
+      ? db
+          .select({ projectId: schema.publishPackages.projectId, approvedAt: schema.publishPackages.approvedAt })
+          .from(schema.publishPackages)
+          .where(inArray(schema.publishPackages.projectId, projects.map((p) => p.id)))
+          .catch(() => [])
+      : [],
   ]);
   for (const p of projects) {
     const latest = runsByProject.get(p.id)?.[0];
@@ -235,8 +244,20 @@ export async function getMissionData(): Promise<MissionData> {
     const projectIdeas = ideas.filter((i) => i.projectId === p.id);
     if (projectIdeas.length && !projectIdeas.some((i) => i.selected))
       needs.push({ id: `pick-${p.id}`, sig: String(projectIdeas.length), level: "amber", title: `Pick an idea for “${short(p.title)}”`, detail: `${projectIdeas.length} researched idea${projectIdeas.length === 1 ? "" : "s"} waiting.`, action: { kind: "link", label: "Pick", href: `/projects/${p.id}/ideas` } });
+    const gate = p.valueGate as { ideaId?: string; decision?: string; score?: number; approvedAt?: string } | null;
+    if (gate && gate.ideaId === p.selectedIdeaId && !gate.approvedAt)
+      needs.push({
+        id: `value-${p.id}`,
+        sig: `${gate.ideaId}-${gate.decision}-${gate.score}`,
+        level: "amber",
+        title: `Viewer Value Gate says ${(gate.decision ?? "").toLowerCase()} for “${short(p.title)}”`,
+        detail: `${Math.round(gate.score ?? 0)}/100. Apply the fixes, pick another idea, or go ahead anyway.`,
+        action: { kind: "link", label: "Check", href: `/projects/${p.id}/value` },
+      });
     if (scripts.some((s) => s.projectId === p.id))
       needs.push({ id: `script-${p.id}`, level: "amber", title: `Approve the script for “${short(p.title)}”`, action: { kind: "link", label: "Review", href: `/projects/${p.id}/script` } });
+    if (readyPackages.some((r) => r.projectId === p.id && !r.approvedAt))
+      needs.push({ id: `package-${p.id}`, level: "amber", title: `Approve the ready-to-post package for “${short(p.title)}”`, action: { kind: "link", label: "Review", href: `/projects/${p.id}/publish` } });
   }
 
   needs.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
@@ -332,8 +353,11 @@ export async function getMissionData(): Promise<MissionData> {
       text: `${AGENT_LABEL[r.agentName] ?? r.agentName} ${r.status === "FAILED" ? "failed" : "finished"} for “${short(projectTitle.get(r.projectId) ?? "a project", 40)}”`,
       href: `/projects/${r.projectId}`,
     });
-  const ICON: Record<string, string> = { hermes: "🧠", deploy: "🚀", "video-sync": "🎬", "comment-bot": "💬", packages: "📦", admin: "⚙️" };
-  for (const e of events) feed.push({ at: e.at.toISOString(), icon: e.level === "error" ? "⚠️" : ICON[e.source] ?? "•", level: e.level as FeedItem["level"], text: e.summary });
+  const ICON: Record<string, string> = { hermes: "🧠", deploy: "🚀", "video-sync": "🎬", "comment-bot": "💬", packages: "📦", admin: "⚙️", studio: "🎯" };
+  for (const e of events) {
+    const href = (e.meta as { href?: string } | null)?.href?.replace(/^https?:\/\/[^/]+/, "");
+    feed.push({ at: e.at.toISOString(), icon: e.level === "error" ? "⚠️" : ICON[e.source] ?? "•", level: e.level as FeedItem["level"], text: e.summary, ...(href ? { href } : {}) });
+  }
   feed.sort((a, b) => b.at.localeCompare(a.at));
 
   return {

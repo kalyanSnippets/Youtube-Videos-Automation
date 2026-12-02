@@ -2,6 +2,7 @@ export * from "./types";
 import { orchestratorV1 } from "./orchestrator/v1";
 import { ideaResearchV1 } from "./idea-research/v1";
 import { ideaResearchV2 } from "./idea-research/v2";
+import { ideaResearchV3 } from "./idea-research/v3";
 import { competitorAnalysisV1 } from "./competitor-analysis/v1";
 import { claimsV1 } from "./claims/v1";
 import { experimentDesignerV1 } from "./experiment-designer/v1";
@@ -13,12 +14,14 @@ import { videoCriticV1 } from "./video-critic/v1";
 import { publishV1 } from "./publish/v1";
 import { publishV2 } from "./publish/v2";
 import { analyticsV1 } from "./analytics/v1";
+import { viewerValueV1 } from "./viewer-value/v1";
 import type { PromptVersion } from "./types";
 import { getActivePrompt } from "./types";
 
 export const PROMPT_REGISTRY: Record<string, PromptVersion[]> = {
   ORCHESTRATOR: [orchestratorV1],
-  IDEA_RESEARCH: [ideaResearchV1, ideaResearchV2],
+  IDEA_RESEARCH: [ideaResearchV1, ideaResearchV2, ideaResearchV3],
+  VIEWER_VALUE: [viewerValueV1],
   COMPETITOR_ANALYST: [competitorAnalysisV1],
   TRUST_CLAIMS_RESEARCHER: [claimsV1],
   EXPERIMENT_DESIGNER: [experimentDesignerV1],

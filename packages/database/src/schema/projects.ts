@@ -21,6 +21,10 @@ export const projects = pgTable("projects", {
   researchDepth: varchar("research_depth", { length: 20 }).notNull().default("standard"),
   currentStage: stageEnum("current_stage").notNull().default("IDEA_RESEARCH"),
   selectedIdeaId: uuid("selected_idea_id"),
+  /** Idea Lab report: verdict, competitor watch, best format/angle (0019). */
+  ideaReport: jsonb("idea_report"),
+  /** Viewer Value Gate result: brief, score, decision, fixes, and when Kalyan approved it (0019). */
+  valueGate: jsonb("value_gate"),
   claimOverrideAt: timestamp("claim_override_at", { withTimezone: true }),
   claimOverrideReason: text("claim_override_reason"),
   finalRenderApprovedAt: timestamp("final_render_approved_at", { withTimezone: true }),

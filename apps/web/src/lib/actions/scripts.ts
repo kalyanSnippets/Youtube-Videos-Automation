@@ -1,5 +1,6 @@
 "use server";
 
+import { afterGate } from "@/lib/autopilot";
 import { startAgentStep } from "@/lib/agent-jobs";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
@@ -19,6 +20,7 @@ export async function approveScriptAction(formData: FormData) {
   const overrideReason = String(formData.get("overrideReason") ?? "");
 
   await approveScript(db, projectId, scriptId, "User", override, override ? overrideReason : undefined);
+  await afterGate(projectId, "script");
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath(`/projects/${projectId}/script`);

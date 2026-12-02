@@ -1,3 +1,6 @@
+import { afterGate } from "@/lib/autopilot";
+import { approvePackageCore, approveValueGateCore } from "@/lib/gates";
+import type { StoredIdeaReport, StoredValueGate } from "@yaos/agents";
 import { desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import {
@@ -378,7 +381,15 @@ export const TOOLS: Tool[] = [
         title: p.title,
         stage: p.currentStage,
         link: `${site()}/projects/${p.id}`,
-        ideas: ideas.slice(0, 6).map((i) => ({ id: i.id, title: i.workingTitle, hook: i.hook, score: i.overallScore, selected: i.isSelected, why_now: i.whyNow })),
+        ideas: [...ideas].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99)).slice(0, 10).map((i) => ({ id: i.id, rank: i.rank, title: i.workingTitle, hook: i.hook, score: i.overallScore, selected: i.isSelected, why_now: i.whyNow })),
+        idea_lab: (() => {
+          const r = p.ideaReport as StoredIdeaReport | null;
+          return r ? { verdict: r.verdict, best: r.best, competitor_watch: r.competitorWatch, market_gap: r.marketGap } : null;
+        })(),
+        value_gate: (() => {
+          const g = p.valueGate as StoredValueGate | null;
+          return g && g.ideaId === p.selectedIdeaId ? { decision: g.decision, score: g.score, approved: Boolean(g.approvedAt), top_fixes: g.topFixes, blockers: g.blockers, promise: g.promise } : null;
+        })(),
         latest_script: script ? { id: script.id, version: script.version, status: script.status, words: script.estimatedWordCount, text: script.narrationMarkdown.slice(0, 6000) } : null,
         recent_ai_steps: runs.map((r) => ({ agent: r.agentName, status: r.status, model: r.providerUsed, error: r.errorDetails, at: r.createdAt.toISOString() })),
         ready_to_post: pkg
@@ -394,6 +405,7 @@ export const TOOLS: Tool[] = [
               resource: { name: pkg.resourceName, kind: pkg.resourceKind, text: pkg.resourceText?.slice(0, 4000) },
               checklist: pkg.checklist,
               shorts: pkg.shortsIdeas,
+              approved: Boolean(pkg.approvedAt),
             }
           : null,
         steps_available: AGENT_STEPS,
@@ -576,14 +588,20 @@ export const TOOLS: Tool[] = [
     async run(a) {
       const p = await findProject(a.project);
       await selectIdea(db, p.id, str(a.idea_id), "Hermes");
-      return { ok: true, next: "Run the 'references' step, then 'claims', then 'script' (run_studio_step)." };
+      const auto = await afterGate(p.id, "idea");
+      return {
+        ok: true,
+        next: auto
+          ? "Autopilot is on: the Viewer Value Gate runs now; if it says APPROVE, references, claims and the script follow by themselves. Check get_project in a few minutes."
+          : "Run the 'value' step (Viewer Value Gate), then 'references', 'claims' and 'script' (run_studio_step).",
+      };
     },
   },
   {
     name: "run_studio_step",
     write: true,
     description:
-      "WRITE: run one AI step of a Studio project in the background: ideas (re-research), references (competitor videos), claims (fact check), methodology (experiment design), script (write the script), production (production plan; needs an approved script), assets (shot list), publish (the ready-to-post package: titles, thumbnail ideas, description, hashtags, pinned comment, Instagram caption, comment keyword + what viewers get, checklist; it also sets up the comment bot for when the video goes live). Takes 1-5 minutes; check with get_project.",
+      "WRITE: run one AI step of a Studio project in the background: ideas (Idea Lab: verdict, competitor watch, 10 ranked ideas), value (Viewer Value Gate for the chosen idea), references (competitor videos), claims (fact check), methodology (experiment design), script (write the script), production (production plan; needs an approved script), assets (shot list), publish (the ready-to-post package: titles, thumbnail ideas, description, hashtags, pinned comment, Instagram caption, comment keyword + what viewers get, checklist; it also sets up the comment bot for when the video goes live). Takes 1-5 minutes; check with get_project.",
     inputSchema: {
       type: "object",
       properties: { project: { type: "string" }, step: { type: "string", enum: [...AGENT_STEPS] } },
@@ -608,7 +626,30 @@ export const TOOLS: Tool[] = [
       if (!script) throw new Error("This project has no script yet. Run the 'script' step first.");
       const reason = str(a.override_reason);
       await approveScript(db, p.id, script.id, "Kalyan (via Hermes)", Boolean(reason), reason || undefined);
-      return { ok: true, next: "Run the 'production' step, then 'assets'." };
+      const auto = await afterGate(p.id, "script");
+      return { ok: true, next: auto ? "Autopilot is on: production plan, shot list and the ready-to-post package run by themselves now." : "Run the 'production' step, then 'assets' and 'publish'." };
+    },
+  },
+  {
+    name: "approve_value_gate",
+    write: true,
+    description: "WRITE: approve the Viewer Value Gate for a Studio project (needed when it said IMPROVE or DECLINE and Kalyan wants to go ahead anyway, or when Autopilot is off). With Autopilot on, research and the script then run by themselves.",
+    inputSchema: { type: "object", properties: { project: { type: "string" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      const r = await approveValueGateCore(p.id, "Kalyan (via Hermes)");
+      return { ok: true, ...r };
+    },
+  },
+  {
+    name: "approve_package",
+    write: true,
+    description: "WRITE: mark a Studio project's ready-to-post package as approved (the last gate). The comment bot is already set up for when the video goes live.",
+    inputSchema: { type: "object", properties: { project: { type: "string" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      await approvePackageCore(p.id);
+      return { ok: true, link: `${site()}/projects/${p.id}/publish`, next: "Post the video with the chosen title; the bot switches on when it goes live." };
     },
   },
   {
