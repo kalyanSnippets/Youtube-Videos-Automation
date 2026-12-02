@@ -38,3 +38,9 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | ai_wallet.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_coins.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026; Reel 18 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
 | ai_umbrella.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits), 30 Nov 2026; Reel 18 total now 58 credits | Higgsfield | user-owned generation | Not required | USE |
+
+## Reel 19 (Cloudflare security-audit skill)
+| gh_top.mp4 | https://github.com/cloudflare/security-audit-skill (screen recording, 2 Dec 2026) | Cloudflare | MIT repo, editorial | Not required | USE |
+| mx25575 https://mixkit.co/free-stock-video/young-very-frustrated-woman-in-front-of-her-computer-25575/ | Mixkit Stock Video Free License | Not required | USE |
+| ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
+| ai_detective.mp4, ai_rocket.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 19 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
