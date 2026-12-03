@@ -45,6 +45,12 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | ai_hero.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 2 Dec 2026 | Higgsfield | user-owned generation | Not required | USE |
 | ai_detective.mp4, ai_rocket.mp4 | Higgsfield MAGI-2 1080p 4 s (10 credits each), 2 Dec 2026; Reel 19 total 48 credits | Higgsfield | user-owned generation | Not required | USE |
 
+| v2 ai_hero2.mp4 | Higgsfield Seedance 2.5 720p 4 s (28 credits), 3 Dec 2026, photoreal | Higgsfield | user-owned generation | Not required | USE |
+| v2 ai_lens2.mp4, ai_publish2.mp4 | Higgsfield Seedance 2.5 480p 4 s (12 credits each), 3 Dec 2026, photoreal | Higgsfield | user-owned generation | Not required | USE |
+| v2 shoe.png (in shop1-3.png) | Higgsfield Nano Banana image (1.5 credits), 3 Dec 2026; unbranded; Reel 19 v2 total 53.5 credits | Higgsfield | user-owned generation | Not required | USE |
+| v2 shop1-3.png, order1-2.png, p_shop.webm | Own HTML mock-ups (fictional shop, customer data fictional and blurred) + own 3D phone render | AI with Kalyan | own work | Not required | USE |
+| v2 facts | 81.7k stars re-checked live 3 Dec 2026; six phases, install command and "security audit this codebase" prompt from the repo README | Cloudflare | editorial | Not required | USE |
+
 ## Reel 20 (Kimi Agent Swarm)
 | kimi_page.mp4 | https://www.kimi.com/en/help/agent/agent-swarm (screen recording, editorial, checked 2 Dec 2026) | Moonshot AI | editorial reference | Not required | USE |
 | mx43832 https://mixkit.co/free-stock-video/face-of-a-very-surprised-young-woman-43832/ | Mixkit Stock Video Free License | Not required | USE |

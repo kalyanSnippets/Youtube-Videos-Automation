@@ -1,13 +1,13 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import data from "../public/r/r19_words.json";
 import face from "../public/r/r19_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk, Typewriter } from "./lib";
 import { clamp } from "./split";
 
 /* Reel 19: Cloudflare security-audit skill (AI with Kalyan, GitHub Goldmine). Style: dark security HUD -- near-black stage with a green
-   grid and scanlines, neon-green terminal text, red only for danger, HUD corner brackets, glitch titles; speaker in a "camera feed" card
-   with a REC dot and the head popping out. Facts checked 2 Dec 2026 on github.com/cloudflare/security-audit-skill: 81.4k stars, MIT,
+   grid and scanlines, neon-green terminal text, red only for danger, HUD corner brackets, glitch titles; v2: every screen is a real-looking app (Chrome, VS Code, Windows Terminal + Claude Code, a 3D Android phone), photoreal AI clips; speaker in a "camera feed" card
+   with a REC dot and the head popping out. Facts checked 2 Dec 2026 on github.com/cloudflare/security-audit-skill: 81.7k stars (re-checked 3 Dec 2026), MIT,
    six-phase audit (recon, hunting, validation, structured output, independent verification, reporting -> REPORT.md).
    Install: npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit. Times = seconds on the 47.56 s cut. */
 const D = data as unknown as ReelData;
@@ -110,7 +110,7 @@ const Burst: React.FC<{ x: number; y: number; at: number; items?: string[]; n?: 
   return <>{Array.from({ length: n }, (_, i) => { const ang = (i / n) * Math.PI * 2 + 0.3; return <div key={i} style={{ position: "absolute", left: x + Math.cos(ang) * dist * e - 20, top: y + Math.sin(ang) * dist * e - 20, fontSize: 40, opacity: 1 - u * u, transform: `scale(${1.2 - 0.6 * u}) rotate(${i * 30 + u * 120}deg)` }}>{items[i % items.length]}</div>; })}</>;
 };
 
-/* ---------- beats: dark security HUD (top area is 0..~990 in split shots) ---------- */
+/* ---------- beats: dark security HUD, but every screen is a real-looking app (top area is 0..~780 in split shots) ---------- */
 const useAbs = (a: number) => useCurrentFrame() / FPS + a;
 const HudBox: React.FC<{ x: number; y: number; w: number; h: number; color?: string; at?: number; children?: React.ReactNode }> = ({ x, y, w, h, color = GREEN, at = 0, children }) => {
   const frame = useCurrentFrame(); const k = pop(frame, at, 8); if (frame < at) return null;
@@ -130,167 +130,283 @@ const Glitch: React.FC<{ at: number; children: React.ReactNode; y: number; size?
     <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", fontFamily: MONO, fontWeight: 800, fontSize: size, color, letterSpacing: -1, textShadow: `${j}px 0 0 #00E5FF, ${-j}px 0 0 #FF2D55, 0 0 30px ${color}88`, opacity: pop(frame, at, 4) }}>{children}</div>
   );
 };
-const Open: React.FC = () => ( // full face opening with HUD brackets
+const SEGOE = "'Segoe UI', Inter, sans-serif";
+const enter = (frame: number, at: number) => { const k = pop(frame, at, 9); return { opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - Math.min(1, k)) * 30}px) scale(${0.96 + 0.04 * k})` }; };
+/* VS Code (Dark Modern) */
+const SX = { kw: "#569CD6", ctl: "#C586C0", fn: "#DCDCAA", str: "#CE9178", v: "#9CDCFE", cm: "#6A9955", ty: "#4EC9B0", p: "#D4D4D4" };
+const k_ = (c: keyof typeof SX, s: string) => <span style={{ color: SX[c] }}>{s}</span>;
+const Ln: React.FC<{ n: number; bar?: string; bg?: string; children?: React.ReactNode; op?: number }> = ({ n, bar, bg, children, op = 1 }) => (
+  <div style={{ display: "flex", height: 38, alignItems: "center", background: bg, opacity: op }}>
+    <div style={{ width: 6, alignSelf: "stretch", background: bar ?? "transparent" }} />
+    <div style={{ width: 52, textAlign: "right", paddingRight: 18, color: "#6E7681" }}>{n}</div>
+    <div style={{ whiteSpace: "pre", color: SX.p }}>{children}</div>
+  </div>
+);
+const VSCode: React.FC<{ x: number; y: number; w: number; h: number; file: string; at?: number; children?: React.ReactNode; panel?: React.ReactNode; panelH?: number; tabs?: string[] }> = ({ x, y, w, h, file, at = 0, children, panel, panelH = 0, tabs }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  const icon = (d: React.ReactNode, on = false) => <svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke={on ? "#E6E6E6" : "#7D7D7D"} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 12, overflow: "hidden", background: "#1F1F1F", border: "1px solid #3C3C3C", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", fontFamily: MONO, fontSize: 19, fontVariantLigatures: "none", ...enter(frame, at) }}>
+      <div style={{ height: 40, background: "#181818", borderBottom: "1px solid #2B2B2B", display: "flex", alignItems: "center", padding: "0 14px", fontFamily: SEGOE, fontSize: 17, color: "#CCCCCC" }}>
+        <span style={{ color: "#3794FF", fontWeight: 900, marginRight: 16 }}>⟨⟩</span><span style={{ color: "#9D9D9D" }}>File&nbsp;&nbsp;Edit&nbsp;&nbsp;Selection&nbsp;&nbsp;View</span>
+        <div style={{ margin: "0 auto", padding: "4px 60px", background: "#2A2A2A", border: "1px solid #3C3C3C", borderRadius: 6, color: "#A0A0A0" }}>🔍 myshop</div>
+        <span style={{ color: "#9D9D9D", letterSpacing: 18 }}>—☐✕</span>
+      </div>
+      <div style={{ display: "flex", height: h - 40 - 30 }}>
+        <div style={{ width: 58, background: "#181818", borderRight: "1px solid #2B2B2B", display: "flex", flexDirection: "column", alignItems: "center", gap: 22, paddingTop: 14 }}>
+          <div style={{ borderLeft: "3px solid #0078D4", paddingLeft: 9, marginLeft: -12 }}>{icon(<><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /></>, true)}</div>
+          {icon(<><circle cx={11} cy={11} r={7} /><path d="m21 21-4.3-4.3" /></>)}
+          {icon(<><circle cx={6} cy={6} r={2.5} /><circle cx={6} cy={18} r={2.5} /><circle cx={18} cy={8} r={2.5} /><path d="M6 8.5v7M18 10.5c0 4-6 3-10 6" /></>)}
+          {icon(<><rect x={3} y={3} width={7} height={7} /><rect x={14} y={3} width={7} height={7} /><rect x={3} y={14} width={7} height={7} /><rect x={14} y={14} width={7} height={7} /></>)}
+        </div>
+        <div style={{ width: 160, background: "#181818", borderRight: "1px solid #2B2B2B", fontFamily: SEGOE, fontSize: 17, color: "#CCCCCC", padding: "10px 0" }}>
+          <div style={{ padding: "0 14px 8px", fontSize: 14, color: "#9D9D9D", letterSpacing: 1 }}>EXPLORER</div>
+          {["⌄ myshop", "  ⌄ api", "     orders.ts", "     auth.ts", "  › lib", "  › pages", "   REPORT.md", "   package.json"].map((r, i) => (
+            <div key={i} style={{ whiteSpace: "pre", padding: "3px 14px", background: r.trim() === file ? "#37373D" : undefined, color: r.trim() === file ? "#fff" : undefined }}>{r}</div>
+          ))}
+        </div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <div style={{ height: 40, display: "flex", background: "#181818", fontFamily: SEGOE, fontSize: 17 }}>
+            {(tabs ?? [file]).map((t, i) => <div key={t} style={{ padding: "0 18px", display: "flex", alignItems: "center", gap: 8, color: i === 0 ? "#fff" : "#9D9D9D", background: i === 0 ? "#1F1F1F" : "#181818", borderTop: i === 0 ? "2px solid #0078D4" : "2px solid transparent", borderRight: "1px solid #2B2B2B" }}><span style={{ color: t.endsWith(".md") ? "#519ABA" : "#3178C6", fontWeight: 900, fontSize: 13 }}>{t.endsWith(".md") ? "M↓" : "TS"}</span>{t}<span style={{ color: "#9D9D9D", marginLeft: 6 }}>✕</span></div>)}
+          </div>
+          <div style={{ position: "relative", flex: 1, paddingTop: 8, overflow: "hidden" }}>{children}</div>
+          {panel && <div style={{ height: panelH, borderTop: "1px solid #2B2B2B", background: "#181818", fontFamily: SEGOE, fontSize: 18, color: "#CCCCCC" }}>{panel}</div>}
+        </div>
+      </div>
+      <div style={{ height: 30, background: "#181818", borderTop: "1px solid #2B2B2B", display: "flex", alignItems: "center", fontFamily: SEGOE, fontSize: 16, color: "#9D9D9D" }}>
+        <div style={{ background: "#0078D4", color: "#fff", height: "100%", display: "flex", alignItems: "center", padding: "0 12px" }}>⟩⟨</div>
+        <span style={{ marginLeft: 12 }}>⑂ main</span><span style={{ marginLeft: 16 }}>⊗ 0 ⚠ 1</span><span style={{ marginLeft: "auto", marginRight: 14 }}>TypeScript&nbsp;&nbsp;UTF-8</span>
+      </div>
+    </div>
+  );
+};
+/* the route as written by the AI (no ownership check) */
+const routeHead = [
+  <>{k_("ctl", "import")} {"{ "}{k_("v", "Router")}{" }"} {k_("ctl", "from")} {k_("str", '"express"')};</>,
+  <>{k_("ctl", "import")} {"{ "}{k_("v", "db")}{" }"} {k_("ctl", "from")} {k_("str", '"../lib/db"')};</>,
+  <> </>,
+  <>{k_("v", "router")}.{k_("fn", "get")}({k_("str", '"/orders/:id"')}, {k_("v", "requireLogin")}, {k_("kw", "async")} ({k_("v", "req")}, {k_("v", "res")}) {k_("kw", "=>")} {"{"}</>,
+  <>{"  "}{k_("kw", "const")} {k_("v", "order")} = {k_("ctl", "await")} {k_("v", "db")}.{k_("v", "orders")}.{k_("fn", "find")}({k_("v", "req")}.{k_("v", "params")}.{k_("v", "id")});</>,
+];
+const routeTail = [<>{"  "}{k_("v", "res")}.{k_("fn", "json")}({k_("v", "order")});</>, <>{"});"}</>];
+/* Chrome (light) */
+const Chrome: React.FC<{ x: number; y: number; w: number; url: React.ReactNode; at?: number; children?: React.ReactNode; h: number; glow?: string }> = ({ x, y, w, url, at = 0, children, h, glow }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 12, overflow: "hidden", background: "#fff", boxShadow: glow ? `0 0 0 4px ${glow}, 0 0 70px ${glow}88` : "0 30px 70px rgba(0,0,0,0.6)", ...enter(frame, at) }}>
+      <div style={{ height: 44, background: "#DEE1E6", display: "flex", alignItems: "flex-end", padding: "0 10px", fontFamily: SEGOE, fontSize: 17 }}>
+        <div style={{ width: 250, height: 36, background: "#fff", borderRadius: "10px 10px 0 0", display: "flex", alignItems: "center", padding: "0 14px", gap: 8, color: "#202124" }}><span style={{ width: 16, height: 16, borderRadius: 4, background: "#111" }} />myshop · Order<span style={{ marginLeft: "auto", color: "#5F6368" }}>✕</span></div>
+        <div style={{ padding: "0 14px 8px", color: "#5F6368", fontSize: 22 }}>+</div>
+        <div style={{ marginLeft: "auto", paddingBottom: 8, color: "#5F6368", letterSpacing: 18 }}>—☐✕</div>
+      </div>
+      <div style={{ height: 52, display: "flex", alignItems: "center", gap: 16, padding: "0 16px", borderBottom: "1px solid #E0E0E0", fontFamily: SEGOE, color: "#5F6368", fontSize: 22 }}>
+        <span>←</span><span>→</span><span>↻</span>
+        <div style={{ flex: 1, height: 36, borderRadius: 18, background: "#F1F3F4", display: "flex", alignItems: "center", padding: "0 16px", gap: 10, fontSize: 20, color: "#202124" }}><span style={{ fontSize: 16 }}>🔒</span>{url}</div>
+        <span>⋮</span>
+      </div>
+      <div style={{ position: "relative", height: h - 96, overflow: "hidden" }}>{children}</div>
+    </div>
+  );
+};
+/* Windows Terminal running Claude Code */
+const Term: React.FC<{ x: number; y: number; w: number; h: number; at?: number; title?: string; children?: React.ReactNode }> = ({ x, y, w, h, at = 0, title = "Windows PowerShell", children }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 12, overflow: "hidden", background: "#0C0C0C", border: "1px solid #3A3A3A", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", ...enter(frame, at) }}>
+      <div style={{ height: 44, background: "#1F1F1F", display: "flex", alignItems: "flex-end", padding: "0 8px", fontFamily: SEGOE, fontSize: 17, color: "#E6E6E6" }}>
+        <div style={{ height: 36, padding: "0 14px", background: "#0C0C0C", borderRadius: "8px 8px 0 0", display: "flex", alignItems: "center", gap: 10 }}><span style={{ color: "#3A96DD", fontWeight: 900 }}>❯_</span>{title}<span style={{ color: "#8A8A8A", marginLeft: 10 }}>✕</span></div>
+        <div style={{ padding: "0 14px 8px", color: "#8A8A8A" }}>+ ⌄</div>
+        <div style={{ marginLeft: "auto", paddingBottom: 8, color: "#BDBDBD", letterSpacing: 18 }}>—☐✕</div>
+      </div>
+      <div style={{ padding: "16px 22px", fontFamily: MONO, fontSize: 22, lineHeight: 1.55, color: "#CCCCCC" }}>{children}</div>
+    </div>
+  );
+};
+const ORANGE = "#D97757";
+const PS = () => <span style={{ color: "#CCCCCC" }}>PS C:\dev\myshop&gt; </span>;
+const Show: React.FC<{ at: number; children: React.ReactNode }> = ({ at, children }) => { const frame = useCurrentFrame(); return frame >= at ? <div style={{ opacity: fadeIn(frame, at, 4) }}>{children}</div> : null; };
+const CCWelcome: React.FC<{ at: number }> = ({ at }) => (
+  <Show at={at}>
+    <div style={{ margin: "8px 0", border: `2px solid ${ORANGE}`, borderRadius: 10, padding: "8px 16px", width: 640 }}>
+      <div><span style={{ color: ORANGE }}>✻</span> Welcome to <b style={{ color: "#fff" }}>Claude Code</b>!</div>
+      <div style={{ color: "#8A8A8A", marginTop: 4 }}>  /help for help, /status for your current setup</div>
+      <div style={{ color: "#8A8A8A" }}>  cwd: C:\dev\myshop</div>
+    </div>
+  </Show>
+);
+const CCInput: React.FC<{ text: string; at: number; cps?: number; sent?: number }> = ({ text, at, cps = 26, sent }) => {
+  const frame = useCurrentFrame();
+  return (
+    <div style={{ margin: "8px 0", border: "2px solid #5A5A5A", borderRadius: 10, padding: "6px 16px", color: "#fff" }}>
+      &gt; {frame >= at && (sent && frame >= sent ? "" : <Typewriter text={text} delay={at} cps={cps} caret caretColor="#fff" />)}
+    </div>
+  );
+};
+
+const Open: React.FC = () => ( // full face opening
   <>
     <Row y={150}><Pill at={2} bg="rgba(8,18,13,0.85)" color={GREEN}>▶ app_status: LIVE</Pill></Row>
     <Serif at={L(0.3, 0)} y={250} size={92} color="#fff">your AI-built app</Serif>
     <Serif at={L(1.5, 0)} y={360} size={84} color={GREEN}>looks perfect ✓</Serif>
   </>
 );
-const ShopApp: React.FC = () => { // "the buttons work, the checkout works, brilliant"
-  const a = 2.2; const frame = useCurrentFrame();
-  const tick = (at: number) => frame >= L(at, a) ? <span style={{ color: GREEN, marginLeft: 14, display: "inline-block", transform: `scale(${pop(frame, L(at, a), 6)})` }}>✓</span> : null;
+const Side: React.FC<{ at: number; x: number; y: number; children: React.ReactNode; color?: string }> = ({ at, x, y, children, color = GREEN }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at, 8);
+  return <div style={{ position: "absolute", left: x, top: y, padding: "14px 24px", borderRadius: 999, background: "rgba(8,18,13,0.9)", border: `2px solid ${color}`, color, fontFamily: INTER, fontWeight: 900, fontSize: 34, transform: `scale(${0.8 + 0.2 * k})`, opacity: Math.min(1, k * 1.5), boxShadow: `0 0 30px ${color}44` }}>{children}</div>;
+};
+const ShopApp: React.FC = () => { // "the buttons work, the checkout works, brilliant": real Android phone with the shop app
+  const a = 2.2;
   return (
     <>
-      <HudBox x={210} y={90} w={660} h={640} at={0}>
-        <div style={{ padding: 34, fontFamily: INTER, color: "#E8FFF1" }}>
-          <div style={{ fontFamily: MONO, fontSize: 24, color: "#6E8B7A" }}>myshop.app</div>
-          <div style={{ height: 170, borderRadius: 16, marginTop: 16, background: "linear-gradient(135deg,#1C3B2C,#0E1D16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 110 }}>👟</div>
-          <div style={{ fontWeight: 900, fontSize: 40, marginTop: 18 }}>Runner Pro · $89</div>
-          <div style={{ marginTop: 22, padding: "18px 0", borderRadius: 14, background: GREEN, color: "#04120B", textAlign: "center", fontWeight: 900, fontSize: 36 }}>Add to cart{tick(2.28)}</div>
-          <div style={{ marginTop: 16, padding: "18px 0", borderRadius: 14, border: `2px solid ${GREEN}`, textAlign: "center", fontWeight: 900, fontSize: 36 }}>Checkout{tick(3.28)}</div>
-        </div>
-      </HudBox>
-      <Burst x={540} y={420} at={L(4.2, a)} items={["✨", "✅"]} n={10} dist={300} />
-      <Row y={760}><Pill at={L(4.2, a)} bg={GREEN} color="#04120B">brilliant ✨</Pill></Row>
+      <Sequence from={0} layout="none"><OffthreadVideo src={staticFile("b/r19/p_shop.webm")} transparent muted style={{ position: "absolute", left: 140, top: -70, width: 1000, height: 907 }} /></Sequence>
+      <Side at={L(2.32, a)} x={40} y={250}>✓ buttons</Side>
+      <Side at={L(3.32, a)} x={40} y={360}>✓ checkout</Side>
+      <Side at={L(4.2, a)} x={40} y={470} color="#fff">brilliant ✨</Side>
     </>
   );
 };
-const Orders: React.FC = () => { // "what if someone can open another customer's order?"
+const Orders: React.FC = () => { // "what if someone can open another customer's order?": a real browser, the id in the URL changes
   const a = 4.75; const t = useAbs(a); const frame = useCurrentFrame();
-  const swap = t >= 7.6; const id = swap ? 1043 : 1042;
+  const typed = t >= 7.52; const swap = t >= 7.82;
+  const id = typed ? "1043" : "1042";
   return (
     <>
-      <Serif at={L(4.9, a)} y={60} size={70} color="#fff">the question nobody asks…</Serif>
-      <HudBox x={110} y={170} w={860} h={520} color={swap ? RED : GREEN} at={L(5.3, a)}>
-        <div style={{ padding: "26px 34px", fontFamily: MONO, color: "#E8FFF1" }}>
-          <div style={{ fontSize: 30, padding: "12px 18px", borderRadius: 10, background: "#0E1A14", border: "1px solid #2A4436" }}>🔒 myshop.app/orders/<span style={{ color: swap ? RED : GREEN, fontWeight: 800 }}>{id}</span></div>
-          <div style={{ marginTop: 28, fontFamily: INTER, fontWeight: 900, fontSize: 44 }}>Order #{id}</div>
-          <div style={{ marginTop: 14, fontSize: 30, color: "#9FB8AA", lineHeight: 1.6 }}>
-            {swap ? <>👤 Priya S.<br />📍 12 Harbour St, Sydney<br />💳 •••• 4821</> : <>👤 You<br />📍 your address<br />💳 your card</>}
-          </div>
-        </div>
-      </HudBox>
-      {swap && <Glitch at={L(8.1, a)} y={715} size={74}>⚠ NOT YOUR ORDER</Glitch>}
-      {frame >= L(7.4, a) && frame < L(7.7, a) && <AbsoluteFill style={{ background: "rgba(255,45,85,0.18)" }} />}
+      <Row y={36}><Pill at={L(5.38, a)} bg="rgba(8,18,13,0.9)" color="#fff" size={32}>🤔 the question nobody asks</Pill></Row>
+      <Chrome x={40} y={130} w={1000} h={690} at={L(4.85, a)} glow={swap ? RED : undefined} url={<span><span style={{ color: "#5F6368" }}>myshop.app/orders/</span><span style={{ background: typed && !swap ? "#C2DBFF" : undefined, color: swap ? RED : "#202124", fontWeight: swap ? 800 : 400 }}>{id}</span>{typed && !swap && Math.floor(frame / 6) % 2 === 0 ? "|" : ""}</span>}>
+        <Img src={staticFile(swap ? "b/r19/order2.png" : "b/r19/order1.png")} style={{ width: 1000, height: 594 }} />
+      </Chrome>
+      {swap && <div style={{ position: "absolute", left: 590, top: 470, padding: "12px 22px", border: `5px solid ${RED}`, borderRadius: 12, color: RED, fontFamily: INTER, fontWeight: 900, fontSize: 44, transform: `rotate(-8deg) scale(${pop(frame, L(8.1, a), 6)})`, background: "rgba(255,255,255,0.85)" }}>NOT YOUR ORDER</div>}
+      {frame >= L(7.8, a) && frame < L(8.0, a) && <AbsoluteFill style={{ background: "rgba(255,45,85,0.16)" }} />}
     </>
   );
 };
 const Code: React.FC = () => { // "because your app forgot to check who actually owns it"
-  const a = 9.4; const frame = useCurrentFrame();
-  const blink = Math.floor(frame / 6) % 2 === 0;
-  const line = (txt: React.ReactNode, color = "#C8E6D4") => <div style={{ color, whiteSpace: "pre" }}>{txt}</div>;
+  const a = 9.4; const t = useAbs(a); const frame = useCurrentFrame();
   return (
     <>
-      <HudBox x={70} y={110} w={940} h={520} at={0}>
-        <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 30, lineHeight: 1.7 }}>
-          {line(<>app.<span style={{ color: GREEN }}>get</span>(<span style={{ color: "#FFD166" }}>"/orders/:id"</span>, async (req, res) =&gt; {"{"}</>)}
-          {line("  const order = await db.orders.find(req.params.id);")}
-          {frame >= L(9.74, a) && <div style={{ color: RED, whiteSpace: "pre", background: blink ? "rgba(255,59,59,0.16)" : "transparent", borderLeft: `6px solid ${RED}` }}>{"  // ❌ no check: who owns this order?"}</div>}
-          {frame >= L(10.46, a) && <div style={{ color: "#5E7A6A", whiteSpace: "pre", fontStyle: "italic", opacity: fadeIn(frame, L(10.46, a)) }}>{"  // if (order.userId !== req.user.id) return 403"}</div>}
-          {line("  res.json(order);")}
-          {line("});")}
-        </div>
-      </HudBox>
-      <Glitch at={L(10.3, a)} y={680} size={66} color={RED}>forgot to check the owner</Glitch>
+      <VSCode x={40} y={40} w={1000} h={640} file="orders.ts" at={0}>
+        {routeHead.map((c, i) => <Ln key={i} n={i + 1}>{c}</Ln>)}
+        <Ln n={6} bg={t >= 9.74 ? "rgba(255,59,59,0.16)" : undefined} bar={t >= 9.74 ? RED : undefined}>{t >= 9.74 ? <span style={{ color: "#F48771", fontStyle: "italic" }}>{"  // ← no check: does this order belong to req.user?"}</span> : ""}</Ln>
+        {routeTail.map((c, i) => <Ln key={i} n={i + 7}>{c}</Ln>)}
+        {t >= 10.46 && (
+          <>
+            <div style={{ position: "absolute", left: 58 + 11.4 * 8, top: 8 + 38 * 4 + 30, width: 11.4 * 5, height: 4, backgroundImage: `repeating-linear-gradient(135deg, #F14C4C 0 3px, transparent 3px 6px)` }} />
+            <div style={{ position: "absolute", left: 120, top: 8 + 38 * 8 + 10, width: 600, padding: "12px 16px", background: "#252526", border: "1px solid #454545", borderRadius: 6, fontFamily: SEGOE, fontSize: 19, color: "#CCCCCC", boxShadow: "0 8px 20px rgba(0,0,0,0.5)", ...enter(frame, L(10.46, a)) }}>
+              <div><span style={{ color: "#F14C4C" }}>⊗</span> <b>Missing ownership check</b></div>
+              <div style={{ color: "#9D9D9D", marginTop: 4 }}>Any signed-in user can read any order by changing <code style={{ fontFamily: MONO }}>:id</code>.</div>
+            </div>
+          </>
+        )}
+      </VSCode>
+      <Glitch at={L(10.3, a)} y={720} size={56} color={RED}>forgot to check the owner</Glitch>
     </>
   );
 };
 const SecProblem: React.FC = () => ( // full face: "that's a security problem"
   <>
-    <Glitch at={L(13.08, 13.0)} y={180} size={92}>⚠ SECURITY PROBLEM</Glitch>
-    <Row y={330}><Pill at={L(13.0, 13.0)} bg="rgba(8,18,13,0.85)" color="#9FB8AA" size={30}>design ✗ · security ⚠</Pill></Row>
+    <Glitch at={L(13.6, 13.6)} y={180} size={92}>⚠ SECURITY PROBLEM</Glitch>
+    <Row y={330}><Pill at={L(13.6, 13.6)} bg="rgba(8,18,13,0.85)" color="#9FB8AA" size={30}>design ✗ · security ⚠</Pill></Row>
   </>
 );
 const Repo: React.FC = () => { // full dark: the real Cloudflare repo
   const a = 14.25; const frame = useCurrentFrame();
-  const stars = Math.round(interpolate(frame, [L(15.5, a), L(16.6, a)], [0, 81.4], { ...clamp, easing: Easing.out(Easing.cubic) }) * 10) / 10;
+  const stars = Math.round(interpolate(frame, [L(15.5, a), L(16.6, a)], [0, 81.7], { ...clamp, easing: Easing.out(Easing.cubic) }) * 10) / 10;
   return (
     <Stage>
       <Serif at={L(19.5, a)} y={150} size={84} color={GREEN}>security-audit skill</Serif>
-      <HudBox x={60} y={290} w={960} h={654} at={2}>
-        <div style={{ height: 54, display: "flex", alignItems: "center", padding: "0 22px", fontFamily: MONO, fontSize: 24, color: "#6E8B7A", borderBottom: "1px solid #1F3529" }}>● github.com/cloudflare/security-audit-skill</div>
-        <OffthreadVideo src={staticFile("b/r19/gh_top.mp4")} muted style={{ width: 960, height: 600, objectFit: "cover", objectPosition: "50% 0%", borderRadius: "0 0 14px 14px" }} />
-      </HudBox>
-      <Row y={990}><Pill at={L(15.8, a)} bg="#F38020" color="#fff">☁️ by Cloudflare</Pill><Pill at={L(15.5, a)} bg="rgba(8,18,13,0.9)" color={GREEN}>⭐ {stars.toFixed(1)}K</Pill><Pill at={L(16.4, a)} bg="rgba(8,18,13,0.9)" color="#E8FFF1">MIT</Pill></Row>
+      <Chrome x={60} y={290} w={960} h={700} at={2} url={<span style={{ color: "#202124" }}>github.com/cloudflare/security-audit-skill</span>}>
+        <OffthreadVideo src={staticFile("b/r19/gh_top.mp4")} muted style={{ width: 960, height: 604, objectFit: "cover", objectPosition: "50% 0%" }} />
+      </Chrome>
+      <Row y={1030}><Pill at={L(15.8, a)} bg="#F38020" color="#fff">☁️ by Cloudflare</Pill><Pill at={L(15.5, a)} bg="rgba(8,18,13,0.9)" color={GREEN}>⭐ {stars.toFixed(1)}K</Pill><Pill at={L(16.4, a)} bg="rgba(8,18,13,0.9)" color="#E8FFF1">MIT</Pill></Row>
     </Stage>
   );
 };
-const Install: React.FC = () => { // "add it to your coding agent, point it at your app, ask for a security review"
+const Install: React.FC = () => { // "add it to your coding agent, point it at your own app and ask for a proper security review"
   const a = 21.2; const frame = useCurrentFrame();
-  const sweep = ((frame - L(24.4, a)) % 60) / 60 * 360;
-  const files = ["api/orders.ts", "api/auth.ts", "lib/db.ts", "pages/checkout.tsx", "middleware.ts"];
   return (
     <>
-      <HudBox x={60} y={90} w={960} h={300} at={0}>
-        <div style={{ padding: "24px 30px", fontFamily: MONO, fontSize: 26, color: "#C8E6D4", lineHeight: 1.6 }}>
-          <div><span style={{ color: GREEN }}>$</span> <Typewriter text="npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit" delay={L(21.3, a)} cps={55} caret={frame < L(24.3, a)} caretColor={GREEN} /></div>
-          {frame >= L(24.4, a) && <div style={{ marginTop: 10 }}><span style={{ color: "#FFD166" }}>›</span> <Typewriter text="run a proper security review of this app" delay={L(24.4, a)} cps={30} caretColor={GREEN} /></div>}
-        </div>
-      </HudBox>
-      {frame >= L(22.8, a) && (
-        <HudBox x={60} y={430} w={560} h={330} at={L(22.8, a)}>
-          <div style={{ padding: "22px 28px", fontFamily: MONO, fontSize: 26, color: "#9FB8AA", lineHeight: 1.7 }}>{files.map((f, i) => <div key={i}>📄 {f}</div>)}</div>
-        </HudBox>
-      )}
-      {frame >= L(24.4, a) && (
-        <svg style={{ position: "absolute", left: 660, top: 440 }} width={320} height={320} viewBox="0 0 320 320">
-          {[60, 110, 150].map((r) => <circle key={r} cx={160} cy={160} r={r} fill="none" stroke={GREEN} strokeOpacity={0.35} strokeWidth={2} />)}
-          <path d={`M160 160 L ${160 + 150 * Math.cos((sweep * Math.PI) / 180)} ${160 + 150 * Math.sin((sweep * Math.PI) / 180)}`} stroke={GREEN} strokeWidth={4} />
-          <circle cx={160 + 90 * Math.cos(1.1)} cy={160 + 90 * Math.sin(1.1)} r={9} fill={RED} opacity={Math.floor(frame / 8) % 2 ? 1 : 0.3} />
-        </svg>
-      )}
+      <Term x={40} y={40} w={1000} h={720} at={0}>
+        <div><PS /><span style={{ color: "#F9F1A5" }}>npx</span> <Typewriter text="skills add https://github.com/cloudflare/security-audit-skill --skill security-audit" delay={L(21.3, a)} cps={70} caret={frame < L(22.6, a)} caretColor="#fff" /></div>
+        <Show at={L(22.55, a)}><div style={{ color: "#16C60C" }}>✓ security-audit installed</div></Show>
+        <Show at={L(22.85, a)}><div><PS /><span style={{ color: "#F9F1A5" }}>claude</span></div></Show>
+        <CCWelcome at={L(23.3, a)} />
+        {frame >= L(23.3, a) && <CCInput text="security audit this codebase" at={L(24.46, a)} cps={24} />}
+        <Show at={L(25.65, a)}><div><span style={{ color: "#fff" }}>⏺</span> <b style={{ color: "#fff" }}>Skill</b>(security-audit)</div><div style={{ color: ORANGE }}>✻ Mapping the codebase…</div></Show>
+      </Term>
+      <Side at={L(22.84, a)} x={700} y={640} color={GREEN}>📂 your own app</Side>
     </>
   );
 };
 const Risky: React.FC = () => { // "instead of just saying 'this looks risky'"
   const a = 27.6; const frame = useCurrentFrame();
-  const cross = interpolate(frame, [L(29.9, a), L(30.3, a)], [0, 1], clamp);
+  const cross = interpolate(frame, [L(29.68, a), L(30.1, a)], [0, 1], clamp);
   return (
     <>
-      <Serif at={L(27.7, a)} y={80} size={76} color="#fff">not just…</Serif>
-      <div style={{ position: "absolute", left: 170, top: 260, width: 740, padding: "40px 46px", borderRadius: "40px 40px 40px 8px", background: "#14231B", border: "2px solid #2A4436", fontFamily: INTER, fontWeight: 800, fontSize: 64, color: "#E8FFF1", transform: `scale(${pop(frame, L(28.6, a), 8)})` }}>
-        "this looks risky 🤷"
-        <div style={{ position: "absolute", left: 30, right: 30, top: "50%", height: 10, background: RED, transform: `scaleX(${cross})`, transformOrigin: "left", borderRadius: 6 }} />
-      </div>
+      <VSCode x={40} y={40} w={1000} h={640} file="orders.ts" at={0} panelH={170} panel={
+        <div style={{ padding: "8px 18px" }}>
+          <div style={{ display: "flex", gap: 26, fontSize: 15, letterSpacing: 1, color: "#9D9D9D", marginBottom: 10 }}><span style={{ color: "#fff", borderBottom: "1px solid #0078D4" }}>PROBLEMS 1</span><span>OUTPUT</span><span>TERMINAL</span></div>
+          {frame >= L(28.6, a) && <div style={{ position: "relative", display: "inline-block", fontSize: 26, padding: "6px 0", ...enter(frame, L(28.6, a)) }}>
+            <span style={{ color: "#CCA700" }}>⚠</span> This code looks risky. <span style={{ color: "#9D9D9D" }}>ai-review(1:1)</span>
+            <div style={{ position: "absolute", left: -6, right: -6, top: "50%", height: 6, background: RED, transform: `scaleX(${cross})`, transformOrigin: "left", borderRadius: 4 }} />
+          </div>}
+        </div>}>
+        {[...routeHead, ...routeTail].map((c, i) => <Ln key={i} n={i + 1}>{c}</Ln>)}
+      </VSCode>
+      <Serif at={L(27.7, a)} y={710} size={66} color="#fff">not just "looks risky"…</Serif>
     </>
   );
 };
-const Pipeline: React.FC = () => { // investigate → validate → report
+const Pipeline: React.FC = () => { // investigate → validate → report (the skill's six real phases), then the real REPORT.md shape
   const a = 30.4; const t = useAbs(a); const frame = useCurrentFrame();
-  const phases: [string, number][] = [["Recon", 31.2], ["Hunt", 31.7], ["Validate", 33.32], ["Structure", 34.6], ["Verify", 35.0], ["Report", 35.2]];
-  const verdicts: [string, string, number][] = [["confirmed", RED, 34.0], ["needs validation", "#FFD166", 34.3], ["rejected", "#5E7A6A", 34.6]];
+  const step = (at: number, title: string, sub?: string) => t >= at ? (
+    <div style={{ opacity: fadeIn(frame, L(at, a), 4) }}><span style={{ color: GREEN }}>⏺</span> <span style={{ color: "#fff" }}>{title}</span>{sub && <div style={{ color: "#8A8A8A" }}>  ⎿ {sub}</div>}</div>
+  ) : null;
   return (
     <>
-      <Row y={60} gap={10}>{phases.map(([p, at], i) => { const on = t >= at; return <div key={i} style={{ padding: "12px 16px", borderRadius: 12, fontFamily: MONO, fontWeight: 800, fontSize: 24, background: on ? GREEN : "rgba(8,18,13,0.9)", color: on ? "#04120B" : "#5E7A6A", border: `1px solid ${on ? GREEN : "#2A4436"}`, transform: `scale(${on ? 1 + 0.08 * (1 - pop(frame, L(at, a), 8)) : 1})` }}>{i + 1}·{p}</div>; })}</Row>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 150, textAlign: "center", fontFamily: MONO, fontSize: 24, color: "#6E8B7A" }}>a fresh agent tries to disprove every finding</div>
-      {verdicts.map(([v, c, at], i) => t >= at ? (
-        <HudBox key={i} x={80} y={220 + i * 120} w={520} h={100} color={c} at={L(at, a)}>
-          <div style={{ padding: "26px 30px", fontFamily: MONO, fontWeight: 800, fontSize: 34, color: c }}>● {v}</div>
-        </HudBox>
-      ) : null)}
+      <Term x={40} y={40} w={1000} h={720} at={0} title="claude — myshop">
+        <div style={{ color: "#8A8A8A" }}>&gt; security audit this codebase</div>
+        {step(31.0, "Phase 1 · Reconnaissance", "architecture.md, coverage-ledger.json")}
+        {step(31.72, "Phase 2 · Coverage-led hunting", "isolated hunters, one per ledger unit")}
+        {step(33.32, "Phase 3 · Candidate validation", "a fresh verifier tries to disprove each one")}
+        {step(34.0, "Phase 4 · Structured output → findings.json")}
+        {t >= 34.0 && <div style={{ paddingLeft: 30 }}><span style={{ color: "#F14C4C" }}>confirmed 1</span> · <span style={{ color: "#F9F1A5" }}>needs_validation 1</span> · <span style={{ color: "#8A8A8A" }}>rejected 4</span></div>}
+        {step(34.6, "Phase 5 · Independent record verification")}
+        {step(35.0, "Phase 6 · Reporting → REPORT.md")}
+        {t >= 31.0 && t < 35.2 && <div style={{ color: ORANGE }}>{"✻✢✳✶"[Math.floor(frame / 4) % 4]} {t < 33.32 ? "Hunting…" : "Validating…"}</div>}
+      </Term>
       {t >= 35.2 && (
-        <HudBox x={640} y={220} w={360} h={340} at={L(35.2, a)}>
-          <div style={{ padding: 28, fontFamily: MONO, color: "#C8E6D4", fontSize: 24, lineHeight: 1.7 }}><div style={{ fontWeight: 800, fontSize: 32, color: GREEN }}>📄 REPORT.md</div>1. Orders: missing owner check<br />2. …<br />fix steps ✓</div>
-        </HudBox>
+        <VSCode x={120} y={170} w={900} h={600} file="REPORT.md" tabs={["REPORT.md", "orders.ts"]} at={L(35.2, a)}>
+          <div style={{ padding: "10px 30px", fontFamily: SEGOE, color: "#CCCCCC", fontSize: 21, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 34, fontWeight: 700, color: "#fff", borderBottom: "1px solid #3C3C3C", paddingBottom: 6 }}>Security audit report</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: "#fff", marginTop: 12 }}>Confirmed (1)</div>
+            <div style={{ fontWeight: 700, color: "#fff", marginTop: 6 }}>Missing ownership check on GET /orders/:id</div>
+            <div>• Severity: <span style={{ color: "#F14C4C", fontWeight: 700 }}>High</span></div>
+            <div>• Source: <code style={{ fontFamily: MONO, color: SX.str }}>api/orders.ts:5</code></div>
+            <div>• Fix: compare <code style={{ fontFamily: MONO, color: SX.v }}>order.userId</code> with <code style={{ fontFamily: MONO, color: SX.v }}>req.user.id</code>, return 403</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: "#fff", marginTop: 12 }}>Needs validation (1)</div>
+          </div>
+        </VSCode>
       )}
-      <Row y={640}><Pill at={L(35.5, a)} bg={GREEN} color="#04120B">a report you can work through</Pill></Row>
     </>
   );
 };
-const Check: React.FC = () => { // "before you proudly hit publish… give the code a security check"
-  const a = 38.4; const frame = useCurrentFrame();
-  const scan = interpolate(frame, [L(40.5, a), L(41.7, a)], [0, 1], clamp);
-  const done = frame >= L(41.72, a);
+const Check: React.FC = () => { // "give the code a security check": the fix lands, re-check passes
+  const a = 38.4; const t = useAbs(a); const frame = useCurrentFrame();
+  const fixed = t >= 40.54, done = t >= 41.72;
+  const add = (n: number, c: React.ReactNode, i: number) => <div key={n} style={{ opacity: fadeIn(frame, L(40.54 + i * 0.12, a), 4) }}><Ln n={n} bar="#2EA043" bg="rgba(46,160,67,0.16)">{c}</Ln></div>;
   return (
     <>
-      <Serif at={L(38.5, a)} y={70} size={74} color="#fff">before you hit publish…</Serif>
-      <div style={{ position: "absolute", left: 290, top: 300, width: 500, padding: "40px 0", textAlign: "center", borderRadius: 28, background: done ? GREEN : "#14231B", color: done ? "#04120B" : "#E8FFF1", fontFamily: INTER, fontWeight: 900, fontSize: 64, border: `3px solid ${GREEN}`, boxShadow: `0 0 ${done ? 60 : 20}px ${GREEN}66`, overflow: "hidden" }}>
-        {done ? "✓ audited" : "🚀 Publish"}
-        {scan > 0 && !done && <div style={{ position: "absolute", left: 0, right: 0, top: `${scan * 100}%`, height: 10, background: GREEN, boxShadow: `0 0 30px ${GREEN}` }} />}
-      </div>
-      <Row y={520}><Pill at={L(40.6, a)} bg="rgba(8,18,13,0.9)" color={GREEN}>🛡️ security check first</Pill></Row>
-      {done && <Burst x={540} y={380} at={L(41.72, a)} items={["🛡️", "✨"]} n={10} dist={260} />}
+      <VSCode x={40} y={40} w={1000} h={640} file="orders.ts" at={0}>
+        {routeHead.map((c, i) => <Ln key={i} n={i + 1}>{c}</Ln>)}
+        {fixed ? [
+          add(6, <>{"  "}{k_("ctl", "if")} ({k_("v", "order")}.{k_("v", "userId")} !== {k_("v", "req")}.{k_("v", "user")}.{k_("v", "id")}) {"{"}</>, 0),
+          add(7, <>{"    "}{k_("ctl", "return")} {k_("v", "res")}.{k_("fn", "status")}(<span style={{ color: "#B5CEA8" }}>403</span>).{k_("fn", "json")}({"{ "}{k_("v", "error")}: {k_("str", '"Not your order"')}{" }"});</>, 1),
+          add(8, <>{"  }"}</>, 2),
+        ] : <Ln n={6} />}
+        {routeTail.map((c, i) => <Ln key={i} n={i + (fixed ? 9 : 7)}>{c}</Ln>)}
+        {done && <div style={{ position: "absolute", right: 20, bottom: 20, width: 440, padding: "14px 18px", background: "#252526", border: "1px solid #454545", borderRadius: 6, fontFamily: SEGOE, fontSize: 19, color: "#CCCCCC", boxShadow: "0 8px 24px rgba(0,0,0,0.5)", ...enter(frame, L(41.72, a)) }}><span style={{ color: "#2EA043" }}>✓</span> security-audit: finding fixed, re-check passed</div>}
+      </VSCode>
+      <Serif at={L(40.54, a)} y={710} size={60} color={GREEN}>🛡️ security check first</Serif>
     </>
   );
 };
@@ -331,7 +447,6 @@ const Outro: React.FC = () => {
   );
 };
 
-
 /* ---------- premium layer: AI opening shot + stock "meme moment" cutaways ---------- */
 const Scribble: React.FC<{ kind: "arrow" | "circle"; x: number; y: number; w: number; h: number; rot?: number }> = ({ kind, x, y, w, h, rot = 0 }) => {
   const frame = useCurrentFrame(); const k = interpolate(frame, [2, 10], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
@@ -361,10 +476,10 @@ const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
 };
 const OPEN_END = 0; // the AI shot now lands on the "tokens wasted" line, not the opening
 type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [ // Higgsfield clips: 28 + 10 + 10 = 48 credits
-  { a: 11.6, b: 13.0, src: "b/r19/ai_hero.mp4", from: 0.6, tag: "🔓 not a design problem" },
-  { a: 26.0, b: 27.6, src: "b/r19/ai_detective.mp4", from: 0, tag: "🔍 here's the interesting part" },
-  { a: 36.8, b: 38.4, src: "b/r19/ai_rocket.mp4", from: 0, tag: "🚀 before you publish" },
+const AI: AiClip[] = [ // Higgsfield photoreal clips: 28 + 12 + 12 = 52 credits (+1.5 for the shoe photo in the shop app)
+  { a: 11.6, b: 13.6, src: "b/r19/ai_hero2.mp4", from: 0.6, tag: "🔓 not a design problem" },
+  { a: 26.0, b: 27.6, src: "b/r19/ai_lens2.mp4", from: 2.2, tag: "🔍 here's the interesting part" },
+  { a: 36.8, b: 38.4, src: "b/r19/ai_publish2.mp4", from: 0.3, tag: "🚀 before you publish" },
 ];
 const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
   const frame = useCurrentFrame(); const dur = f(c.b - c.a);
@@ -405,13 +520,13 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
   return (
     <Stage>
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 40 }}>{children}</div>
-      <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD.r, overflow: "hidden", boxShadow: "0 0 50px rgba(43,255,136,0.22)", border: "2px solid rgba(43,255,136,0.55)", background: "#000" }}>
+      <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD.r, overflow: "hidden", boxShadow: "0 0 50px rgba(43,255,136,0.18)", border: "2px solid rgba(43,255,136,0.45)", background: "#000" }}>
         <OffthreadVideo src={staticFile(BASE)} muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
         <AbsoluteFill style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 4px)" }} />
         <div style={{ position: "absolute", left: 26, top: 24, display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontWeight: 800, fontSize: 26, color: "#fff", textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}><span style={{ width: 18, height: 18, borderRadius: 99, background: RED, opacity: Math.floor(frame / 15) % 2 ? 1 : 0.35 }} />REC · CAM_01</div>
       </div>
       {/* the pop-out: the cut-out person, only above the card edge */}
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 0 16px rgba(43,255,136,0.35))" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 80, overflow: "hidden", WebkitMaskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)`, maskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)` }}>
         <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
       </div>
     </Stage>
@@ -419,7 +534,7 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
 };
 const Shot: React.FC<{ s: Seg; prev?: Seg }> = ({ s, prev }) => {
   const frame = useCurrentFrame(); const { durationInFrames: dur } = useVideoConfig(); void dur;
-  const k = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 5], [0, 1], clamp);
+  const k = 1;
   const z = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 8], [1.04, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
   const off = f(s.a);
   return (
@@ -459,10 +574,10 @@ export const Reel19: React.FC = () => {
   const punch = 1;
   const sfx: [number, string, number][] = [
     [0.05, "blip", 0.12], [1.5, "ding", 0.08], [2.28, "click", 0.12], [3.28, "click", 0.12], [4.2, "ding", 0.1], [4.8, "signal", 0.06],
-    [7.6, "glitch", 0.12], [8.1, "impact", 0.07], [8.55, "whoosh", 0.06], [9.74, "glitch", 0.1], [11.6, "impact", 0.08], [13.08, "glitch", 0.1],
-    [14.25, "swish", 0.07], [15.5, "blip", 0.1], [19.5, "ding", 0.08], [21.3, "typing", 0.14], [24.4, "uplink", 0.08], [26.0, "whoosh", 0.06],
+    [7.52, "click", 0.1], [7.82, "glitch", 0.12], [8.1, "impact", 0.07], [8.55, "whoosh", 0.06], [9.74, "glitch", 0.1], [11.6, "impact", 0.08], [13.08, "glitch", 0.1],
+    [14.25, "swish", 0.07], [15.5, "blip", 0.1], [19.5, "ding", 0.08], [21.3, "typing", 0.14], [22.55, "ding", 0.06], [24.46, "typing", 0.12], [25.65, "uplink", 0.08], [26.0, "whoosh", 0.06],
     [28.6, "pop", 0.1], [29.9, "glitch", 0.1], [31.2, "blip", 0.08], [31.7, "blip", 0.08], [33.32, "blip", 0.08], [34.0, "click", 0.1], [35.2, "ding", 0.1],
-    [36.8, "whoosh", 0.07], [40.5, "signal", 0.07], [41.72, "ding", 0.12], [44.4, "pop", 0.12], [D.duration + 1.2, "8bit_levelup", 0.08],
+    [36.8, "whoosh", 0.07], [40.54, "typing", 0.1], [41.72, "ding", 0.12], [44.4, "pop", 0.12], [D.duration + 1.2, "8bit_levelup", 0.08],
   ];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
