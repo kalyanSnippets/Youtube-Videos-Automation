@@ -24,6 +24,8 @@ import {
   isScriptPlan,
   FORMAT_LABELS,
   LANGUAGE_LABELS,
+  VIDEO_TYPE_LABELS,
+  isVideoType,
   type ScriptFormat,
   type ScriptLanguage,
   type ScriptPlan,
@@ -672,13 +674,14 @@ export const TOOLS: Tool[] = [
     name: "write_script",
     write: true,
     description:
-      "WRITE: Step 2 of a new video, Script. Hermes (on the site) studies the reference videos behind the picked idea (hook, middle hook, CTA, retention) and writes a teleprompter script in Kalyan's free-talking style, split into parts. Also use it to write the whole script again (pass notes with what to change). Runs in the background (1-3 minutes); a Telegram message arrives when it's ready. Then use get_script.",
+      "WRITE: Step 2 of a new video, Script. The site first checks the facts and exact steps on the web and picks the video type (unless one is given), then studies the reference videos behind the picked idea and writes a detailed teleprompter script, like Kalyan talking to a friend, split into parts (hook, what I'll cover, main parts, middle hook, comment + subscribe CTA, payoff, ending CTA). Also use it to write the whole script again (pass notes with what to change). Runs in the background (2-5 minutes); a Telegram message arrives when it's ready. Then use get_script.",
     inputSchema: {
       type: "object",
       properties: {
         project: { type: "string", description: "Project id, words from its title, or 'latest'" },
         format: { type: "string", enum: ["long", "short", "reel"], description: "long = long YouTube video (8-10 min), short = YouTube Short, reel = Instagram Reel" },
         language: { type: "string", enum: ["english", "telugu_english", "telugu"], description: "telugu_english = Telugu + English mix written in English letters" },
+        video_type: { type: "string", enum: ["auto", "tutorial", "test", "news", "comparison", "explainer", "list"], description: "Optional, default auto (the site picks the best type). Each type tells the story differently." },
         notes: { type: "string", description: "Optional: anything the script should include, or what to change when writing it again" },
       },
       required: ["project", "format", "language"],
@@ -688,9 +691,11 @@ export const TOOLS: Tool[] = [
       const format = ({ long: "LONG", short: "SHORT", reel: "REEL" } as Record<string, ScriptFormat>)[str(a.format).toLowerCase()];
       const language = ({ english: "en", telugu_english: "te-en", telugu: "te" } as Record<string, ScriptLanguage>)[str(a.language).toLowerCase()];
       if (!format || !language) throw new Error("format must be long, short or reel; language must be english, telugu_english or telugu.");
-      await requestScript(db, p.id, { kind: "full", format, language, feedback: str(a.notes).slice(0, 2000) || undefined });
+      const t = str(a.video_type).toUpperCase();
+      const videoType = isVideoType(t) ? t : "AUTO";
+      await requestScript(db, p.id, { kind: "full", format, language, videoType, feedback: str(a.notes).slice(0, 2000) || undefined });
       await startAgentStep(p.id, "script");
-      return { ok: true, project: p.title, link: `${site()}/projects/${p.id}/script`, next: `Writing a ${FORMAT_LABELS[format]} script in ${LANGUAGE_LABELS[language]}. Check get_script in about 2 minutes (or wait for the Telegram message).` };
+      return { ok: true, project: p.title, link: `${site()}/projects/${p.id}/script`, next: `Checking the facts, then writing a ${FORMAT_LABELS[format]} script in ${LANGUAGE_LABELS[language]}. Check get_script in about 3 minutes (or wait for the Telegram message).` };
     },
   },
   {
@@ -708,6 +713,7 @@ export const TOOLS: Tool[] = [
       return {
         link: `${site()}/projects/${p.id}/script`,
         writing: latest?.status === "writing",
+        doing_now: latest?.status === "writing" ? latest.phase : undefined,
         last_error: latest?.status === "failed" ? latest.error : undefined,
         versions: done.map((r) => ({ version: r.version, approved: r.status === "APPROVED" })),
         script:
@@ -722,6 +728,10 @@ export const TOOLS: Tool[] = [
                 keyword: plan.keyword,
                 words: row.estimatedWordCount,
                 minutes: row.estimatedDurationSeconds ? Math.round((row.estimatedDurationSeconds / 60) * 10) / 10 : null,
+                video_type: plan.videoType ? VIDEO_TYPE_LABELS[plan.videoType] : undefined,
+                facts_checked: plan.research
+                  ? { summary: plan.research.summary, facts: plan.research.facts, steps: plan.research.steps, kept_out: plan.research.avoid }
+                  : undefined,
                 study: plan.study,
                 parts: plan.parts.map((x) => ({ part_id: x.id, kind: x.kind, label: x.label, purpose: x.purpose, seconds: x.seconds, text: x.text })),
               }

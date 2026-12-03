@@ -198,7 +198,8 @@ export const ScriptVersionSchema = z.object({
 export type ScriptVersion = z.infer<typeof ScriptVersionSchema>;
 
 /** Step 2 · Script: one part of the teleprompter script (hook, story, middle hook, CTA...). */
-export const SCRIPT_PART_KINDS = ["HOOK", "INTRO", "STORY", "VALUE", "DEMO", "MIDDLE_HOOK", "PAYOFF", "CTA", "OUTRO"] as const;
+/** HOOK, INTRO ("what I'll cover"), the main parts, MIDDLE_HOOK, CTA (comment + subscribe), END_CTA (the ending call to action). */
+export const SCRIPT_PART_KINDS = ["HOOK", "INTRO", "STORY", "VALUE", "STEP", "DEMO", "MIDDLE_HOOK", "PAYOFF", "CTA", "END_CTA", "OUTRO"] as const;
 export const ScriptPartSchema = z.object({
   kind: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().replace(/[\s-]+/g, "_") : v), z.enum(SCRIPT_PART_KINDS).catch("VALUE")),
   label: z.string().min(1).max(80),
@@ -219,6 +220,32 @@ export const ReferenceStudySchema = z.object({
   story: z.string().default(""),
 });
 export type ReferenceStudy = z.infer<typeof ReferenceStudySchema>;
+
+/** The video types; each one tells its story differently. */
+export const VIDEO_TYPES = ["TUTORIAL", "TEST", "NEWS", "COMPARISON", "EXPLAINER", "LIST"] as const;
+export type VideoType = (typeof VIDEO_TYPES)[number];
+
+/** Step 2 · Script, part 1: the facts Hermes checked on the web before writing. */
+export const ScriptResearchSchema = z.object({
+  videoType: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(VIDEO_TYPES)),
+  videoTypeWhy: z.string().default(""),
+  summary: z.string().min(10),
+  facts: z
+    .array(
+      z.object({
+        fact: z.string().min(5),
+        source: z.string().default(""),
+        status: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(["VERIFIED", "UNSURE"]).catch("UNSURE")),
+      }),
+    )
+    .min(3)
+    .max(25),
+  /** The exact steps the viewer follows (tutorials and demos), in order. */
+  steps: z.array(z.string()).max(30).default([]),
+  /** Things NOT to say: outdated, wrong or unconfirmed claims. */
+  avoid: z.array(z.string()).max(15).default([]),
+});
+export type ScriptResearch = z.infer<typeof ScriptResearchSchema>;
 
 export const ScriptDraftSchema = z.object({
   title: z.string().min(3).max(150),

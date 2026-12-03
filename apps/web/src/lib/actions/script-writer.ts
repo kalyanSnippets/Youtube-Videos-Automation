@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@yaos/database";
-import { approveScriptVersion, isScriptFormat, isScriptLanguage, requestScript } from "@yaos/agents";
+import { approveScriptVersion, isScriptFormat, isScriptLanguage, isVideoType, requestScript } from "@yaos/agents";
 import { startAgentStep } from "@/lib/agent-jobs";
 
 /** Step 2 · Script: the page's buttons. Each returns an error message instead of throwing, so the page can show it. */
@@ -14,10 +14,11 @@ function refresh(projectId: string) {
   revalidatePath(`/projects/${projectId}`);
 }
 
-export async function writeScriptAction(projectId: string, input: { format: string; language: string; notes?: string }): Promise<Result> {
+export async function writeScriptAction(projectId: string, input: { format: string; language: string; videoType?: string; notes?: string }): Promise<Result> {
   try {
     if (!isScriptFormat(input.format) || !isScriptLanguage(input.language)) return { ok: false, error: "Pick a format and a language." };
-    await requestScript(db, projectId, { kind: "full", format: input.format, language: input.language, feedback: input.notes?.trim().slice(0, 2000) || undefined });
+    const videoType = isVideoType(input.videoType) ? input.videoType : "AUTO";
+    await requestScript(db, projectId, { kind: "full", format: input.format, language: input.language, videoType, feedback: input.notes?.trim().slice(0, 2000) || undefined });
     await startAgentStep(projectId, "script");
     refresh(projectId);
     return { ok: true };

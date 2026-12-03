@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { FORMAT_LABELS, isScriptPlan, LANGUAGE_LABELS, type ScriptFormat, type ScriptLanguage, type ScriptPlan } from "@yaos/agents";
+import { isScriptPlan, type ScriptFormat, type ScriptLanguage, type ScriptPlan, type VideoType } from "@yaos/agents";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ScriptSetup, ScriptView, type ScriptVersionView } from "./client";
 
@@ -39,7 +39,8 @@ export default async function ScriptPage({ params, searchParams }: { params: Pro
   const failed = latestPlan?.status === "failed" ? latestPlan : null;
   const done = versions.filter((r) => (r.plan as ScriptPlan).status === "done");
   const shown = done.find((r) => String(r.version) === v) ?? done[0];
-  const lastChoice = (done[0]?.plan as ScriptPlan | undefined)?.request;
+  const lastDone = done[0]?.plan as ScriptPlan | undefined;
+  const lastChoice = lastDone?.request;
   const approved = done.find((r) => r.status === "APPROVED");
 
   const view = (r: (typeof done)[number]): ScriptVersionView => {
@@ -53,6 +54,8 @@ export default async function ScriptPage({ params, searchParams }: { params: Pro
       title: p.title ?? idea.workingTitle,
       keyword: p.keyword ?? null,
       study: p.study ?? null,
+      videoType: p.videoType ?? null,
+      research: p.research ?? null,
       references: p.references ?? [],
       parts: p.parts,
       words: r.estimatedWordCount ?? 0,
@@ -66,15 +69,13 @@ export default async function ScriptPage({ params, searchParams }: { params: Pro
   const writingWhat =
     latestPlan?.request.kind === "part"
       ? `Hermes is rewriting “${(versions.find((r) => r.id === latestPlan.request.fromScriptId)?.plan as ScriptPlan | undefined)?.parts.find((p) => p.id === latestPlan.request.partId)?.label ?? "that part"}”…`
-      : latestPlan
-        ? `Hermes is studying the reference videos and writing your ${FORMAT_LABELS[latestPlan.request.format].toLowerCase()} script in ${LANGUAGE_LABELS[latestPlan.request.language]}…`
-        : "";
+      : (latestPlan?.phase ?? "Hermes is working on your script…");
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Script</h2>
-        <p className="text-sm text-text-dim">Hermes studies the reference videos, then writes a teleprompter script in your talking style. Change any part, or write it again.</p>
+        <p className="text-sm text-text-dim">Hermes checks the facts on the web, studies the reference videos, then writes a detailed teleprompter script, like you talking to a friend. Change any part, or write it again.</p>
       </div>
 
       <div className="panel space-y-1.5 p-4">
@@ -107,7 +108,7 @@ export default async function ScriptPage({ params, searchParams }: { params: Pro
             <p className="text-sm font-medium">{writingWhat}</p>
           </div>
           <p className="mt-1 pl-6 text-xs text-text-dim">
-            This page updates by itself. {latestPlan?.request.kind === "part" ? "Usually under a minute." : "Usually 1–3 minutes."}
+            This page updates by itself. {latestPlan?.request.kind === "part" ? "Usually under a minute." : "First the facts are checked on the web, then the script is written. Usually 2–5 minutes."}
           </p>
         </div>
       )}
@@ -136,6 +137,7 @@ export default async function ScriptPage({ params, searchParams }: { params: Pro
         hasScript={Boolean(shown)}
         defaultFormat={(lastChoice?.format ?? "LONG") as ScriptFormat}
         defaultLanguage={(lastChoice?.language ?? "en") as ScriptLanguage}
+        defaultVideoType={(lastDone?.videoType ?? "AUTO") as VideoType | "AUTO"}
       />
 
       {shown ? (

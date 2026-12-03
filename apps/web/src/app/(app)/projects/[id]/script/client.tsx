@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Copy, FileText, Pencil, RefreshCw, Sparkles, Tv } from "lucide-react";
 import type { ScriptFormat, ScriptLanguage, StoredScriptPart } from "@yaos/agents";
-import type { ReferenceStudy } from "@yaos/agent-schemas";
+import type { ReferenceStudy, ScriptResearch, VideoType } from "@yaos/agent-schemas";
 import { approveScriptVersionAction, rewritePartAction, writeScriptAction } from "@/lib/actions/script-writer";
 
 // Kept here (not imported from @yaos/agents) so this client file doesn't pull in server code.
@@ -19,6 +19,16 @@ const LANGUAGES: { id: ScriptLanguage; label: string; hint: string }[] = [
   { id: "te-en", label: "Telugu + English mix", hint: "Written in English letters" },
   { id: "te", label: "Telugu", hint: "Telugu script, tech words in English" },
 ];
+const VIDEO_TYPES: { id: VideoType | "AUTO"; label: string; hint: string }[] = [
+  { id: "AUTO", label: "Let Hermes pick", hint: "Best type for this idea" },
+  { id: "TUTORIAL", label: "Tutorial", hint: "Step by step, every click" },
+  { id: "TEST", label: "Honest test", hint: "Experiment, real results" },
+  { id: "NEWS", label: "News / update", hint: "What changed, why it matters" },
+  { id: "COMPARISON", label: "Comparison", hint: "Same task, round by round" },
+  { id: "EXPLAINER", label: "Explainer", hint: "From zero, with an analogy" },
+  { id: "LIST", label: "List", hint: "Tools or tips, best last" },
+];
+const typeLabel = (t: VideoType) => VIDEO_TYPES.find((x) => x.id === t)?.label ?? t;
 const formatLabel = (f: ScriptFormat) => FORMATS.find((x) => x.id === f)?.label ?? f;
 const languageLabel = (l: ScriptLanguage) => LANGUAGES.find((x) => x.id === l)?.label ?? l;
 
@@ -26,6 +36,7 @@ const KIND_STYLE: Record<string, string> = {
   HOOK: "bg-accent-cyan/15 text-accent-cyan",
   MIDDLE_HOOK: "bg-accent-cyan/15 text-accent-cyan",
   CTA: "bg-status-success/15 text-status-success",
+  END_CTA: "bg-status-success/15 text-status-success",
 };
 
 export interface ScriptVersionView {
@@ -37,6 +48,8 @@ export interface ScriptVersionView {
   title: string;
   keyword: string | null;
   study: ReferenceStudy | null;
+  videoType: VideoType | null;
+  research: (ScriptResearch & { model?: string }) | null;
   references: { title: string; url: string; creator: string }[];
   parts: StoredScriptPart[];
   words: number;
@@ -46,9 +59,9 @@ export interface ScriptVersionView {
   createdAt: string;
 }
 
-function Choice<T extends string>({ options, value, onChange }: { options: { id: T; label: string; hint: string }[]; value: T; onChange: (v: T) => void }) {
+function Choice<T extends string>({ options, value, onChange, cols = "sm:grid-cols-3" }: { options: { id: T; label: string; hint: string }[]; value: T; onChange: (v: T) => void; cols?: string }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
+    <div className={`grid grid-cols-1 gap-2 ${cols}`}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -65,10 +78,25 @@ function Choice<T extends string>({ options, value, onChange }: { options: { id:
 }
 
 /** Format, language, optional notes, and "Write my script" / "Write it again". */
-export function ScriptSetup({ projectId, busy, hasScript, defaultFormat, defaultLanguage }: { projectId: string; busy: boolean; hasScript: boolean; defaultFormat: ScriptFormat; defaultLanguage: ScriptLanguage }) {
+export function ScriptSetup({
+  projectId,
+  busy,
+  hasScript,
+  defaultFormat,
+  defaultLanguage,
+  defaultVideoType,
+}: {
+  projectId: string;
+  busy: boolean;
+  hasScript: boolean;
+  defaultFormat: ScriptFormat;
+  defaultLanguage: ScriptLanguage;
+  defaultVideoType: VideoType | "AUTO";
+}) {
   const [open, setOpen] = useState(!hasScript);
   const [format, setFormat] = useState<ScriptFormat>(defaultFormat);
   const [language, setLanguage] = useState<ScriptLanguage>(defaultLanguage);
+  const [videoType, setVideoType] = useState<VideoType | "AUTO">(defaultVideoType);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -94,6 +122,11 @@ export function ScriptSetup({ projectId, busy, hasScript, defaultFormat, default
       <div className="space-y-2">
         <p className="text-sm font-semibold">What are we making?</p>
         <Choice options={FORMATS} value={format} onChange={setFormat} />
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">What type of video?</p>
+        <p className="text-xs text-text-faint">Each type tells its story differently.{hasScript ? " Hermes's last pick is selected; change it if you like." : ""}</p>
+        <Choice options={VIDEO_TYPES} value={videoType} onChange={setVideoType} cols="sm:grid-cols-4" />
       </div>
       <div className="space-y-2">
         <p className="text-sm font-semibold">Which language?</p>
@@ -125,7 +158,7 @@ export function ScriptSetup({ projectId, busy, hasScript, defaultFormat, default
           onClick={() =>
             start(async () => {
               setError(null);
-              const r = await writeScriptAction(projectId, { format, language, notes });
+              const r = await writeScriptAction(projectId, { format, language, videoType, notes });
               if (!r.ok) return setError(r.error);
               setNotes("");
               if (hasScript) setOpen(false);
@@ -192,7 +225,8 @@ export function ScriptView({
         <div className="min-w-0 space-y-1">
           <p className="text-xs uppercase tracking-wide text-text-faint">
             Version {script.version}
-            {!isLatest && " (older)"} · {formatLabel(script.format)} · {languageLabel(script.language)}
+            {!isLatest && " (older)"} · {formatLabel(script.format)}
+            {script.videoType ? ` · ${typeLabel(script.videoType)}` : ""} · {languageLabel(script.language)}
           </p>
           <p className="font-semibold">{script.title}</p>
           <p className="text-xs text-text-faint">
@@ -243,6 +277,7 @@ export function ScriptView({
         </div>
       )}
 
+      {script.research && <Facts research={script.research} />}
       {script.study && <Study study={script.study} references={script.references} />}
 
       {mode === "teleprompter" ? (
@@ -260,6 +295,73 @@ export function ScriptView({
       )}
 
       <Approve projectId={projectId} script={script} approved={approved} approvedVersion={approvedVersion} />
+    </div>
+  );
+}
+
+function Facts({ research }: { research: NonNullable<ScriptVersionView["research"]> }) {
+  const [open, setOpen] = useState(false);
+  const verified = research.facts.filter((f) => f.status === "VERIFIED").length;
+  return (
+    <div className="panel p-4">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className="text-sm font-semibold">
+          Facts Hermes checked <span className="font-normal text-text-faint">({verified} of {research.facts.length} confirmed)</span>
+        </span>
+        <ChevronDown size={16} className={`text-text-faint transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="mt-3 space-y-3 text-sm">
+          <p className="text-text-dim">{research.summary}</p>
+          {research.videoTypeWhy && (
+            <p>
+              <span className="font-semibold">Video type: </span>
+              {typeLabel(research.videoType)}. {research.videoTypeWhy}
+            </p>
+          )}
+          <ul className="space-y-1.5">
+            {research.facts.map((f, i) => (
+              <li key={i} className="flex gap-2">
+                <span className={`mt-0.5 h-fit shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${f.status === "VERIFIED" ? "bg-status-success/15 text-status-success" : "bg-bg-raised text-text-faint"}`}>
+                  {f.status === "VERIFIED" ? "CHECKED" : "UNSURE"}
+                </span>
+                <span className="min-w-0">
+                  {f.fact}
+                  {/^https?:\/\//.test(f.source) && (
+                    <>
+                      {" "}
+                      <a href={f.source} target="_blank" rel="noreferrer" className="break-all text-xs text-accent-cyan hover:underline">
+                        source
+                      </a>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {research.steps.length > 0 && (
+            <div>
+              <p className="font-semibold">The steps the script walks through:</p>
+              <ol className="ml-5 list-decimal text-text-dim">
+                {research.steps.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {research.avoid.length > 0 && (
+            <div>
+              <p className="font-semibold">Kept out of the script (outdated or not confirmed):</p>
+              <ul className="ml-5 list-disc text-text-dim">
+                {research.avoid.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {research.model && <p className="text-xs text-text-faint">Checked by {research.model}</p>}
+        </div>
+      )}
     </div>
   );
 }

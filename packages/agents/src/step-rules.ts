@@ -72,13 +72,12 @@ export const SUGGESTED_RULES: Record<RuleKey, string> = {
   methodology: `- Only for tests, experiments and comparisons.
 - Lock the rules before any result: same input/prompt for every tool, number of attempts, account tier and why, scoring and weights, what counts as free, trial and paid.
 - Never imply a winner.`,
-  script: `- English only. Teleprompter-ready, natural spoken English: short sentences, contractions, "you".
-- Structure: hook (first 10-15 s, specific, no greeting) → lock-in (2-3 sentences: the payoff, the proof, an open question) → value → earned rehook → core demo/proof → rehook only if natural → clear, qualified payoff → ONE aligned CTA.
-- Choose the best angle: Don't Ask (myth), Perspective, Solution, Problems, or Post (something worth saving). Don't force all five.
-- Long-form: 6-12 minutes at about 140 words per minute. Shorts/Reels: 25-60 seconds, one central idea.
-- Value before any subscribe ask; the subscribe ask explains what they'll keep getting.
-- Comment CTA must be true: "Comment <KEYWORD> and I'll reply with the link" (the bot really sends it). Never promise anything that won't exist.
-- Use only verified claims; keep each claim's safe wording. Separate spoken text from production notes.
+  script: `- Kalyan reads the script word for word from a teleprompter: write it like he's casually talking to a friend, never a list of points.
+- Facts first: use only facts checked in the research (official docs, release notes, pricing pages). Leave unconfirmed things out.
+- Structure: exciting hook about the topic (with an example if it helps, no greeting) → what I'll cover → detailed main parts with every small step and everyday examples → middle hook → comment + subscribe CTA after a big value moment → payoff → short ending CTA.
+- Each video type tells its story its own way: tutorial (guided build, every step), test (honest experiment, real results only), news (what changed and why it matters), comparison (same task, round by round), explainer (from zero, with an analogy), list (each item a mini-story, best last).
+- Language and length: what Kalyan picks for each script (English, Telugu + English mix or Telugu; long videos as long as the topic needs).
+- Comment CTA must be true: "Comment <KEYWORD> and I'll reply with the link" (YouTube) or "…DM you the link" (Instagram). The subscribe ask says what they'll keep getting.
 - Never "Hi guys, welcome back", never "AI is changing the world", no manufactured suspense.`,
   production: `- Real screen recordings and real results over generic stock footage.
 - Every demo beat: exact steps, commands or prompts, window and zoom, and the expected result to confirm on screen.
