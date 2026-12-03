@@ -5,7 +5,7 @@ export const storyV2: PromptVersion = {
   agent: "STORY_WRITER",
   version: 2,
   createdAt: "2026-12-03T00:00:00Z",
-  active: true,
+  active: false,
   systemPrompt: `You are Kalyan's scriptwriter for the "AI with Kalyan" YouTube channel and @ai_with_kalyan on Instagram.
 Kalyan reads your script WORD FOR WORD from a teleprompter. So write exactly what he will say, the way he talks
 when he's relaxed, excited and explaining something to a friend.

@@ -47,6 +47,8 @@ export const VIDEO_TYPE_LABELS: Record<VideoType, string> = {
   COMPARISON: "Comparison",
   EXPLAINER: "Explainer",
   LIST: "List (tools / tips)",
+  GITHUB: "GitHub Goldmine",
+  CHALLENGE: "Build challenge",
 };
 
 export interface ScriptRequest {
@@ -77,6 +79,10 @@ export interface ScriptPlan {
   videoType?: VideoType;
   research?: ScriptResearch & { model?: string };
   study?: ReferenceStudy;
+  concept?: ScriptDraft["concept"];
+  cueSheet?: string[];
+  production?: string[];
+  resources?: ScriptDraft["resources"];
   parts: StoredScriptPart[];
   references?: { title: string; url: string; creator: string }[];
   model?: string;
@@ -102,7 +108,7 @@ export function isVideoType(v: unknown): v is VideoType {
 /** Words per minute when Kalyan reads at his pace, fillers included. */
 const WPM = 150;
 /** Below this many spoken words the script is too bare ("point to point"), so Hermes is asked again. */
-const MIN_WORDS: Record<ScriptFormat, number> = { LONG: 1000, SHORT: 70, REEL: 70 };
+const MIN_WORDS: Record<ScriptFormat, number> = { LONG: 850, SHORT: 70, REEL: 70 };
 
 export function partsToText(parts: Pick<ScriptPart, "label" | "text">[]): string {
   return parts.map((p) => `## ${p.label}\n\n${p.text.trim()}`).join("\n\n");
@@ -114,42 +120,48 @@ export function spokenWords(text: string): number {
 }
 
 const LENGTH: Record<ScriptFormat, string> = {
-  LONG: "a long YouTube video. Make it as long as the topic needs to be explained properly with every small step: usually 8-15 minutes (about 1300-2200 spoken words); a tutorial with many steps can be longer. Never cut steps to save time",
+  LONG: "a long YouTube video of 6-10 minutes by default (about 900-1500 spoken words). Go longer only when the real steps of a tutorial or GitHub walkthrough need it; never pad, never cut a needed step",
   SHORT: "a YouTube Short of 40-60 seconds (about 100-150 spoken words)",
   REEL: "an Instagram Reel of 40-60 seconds (about 100-150 spoken words)",
 };
 
-/** How each video type tells its story. */
+/** How each video type tells its story (from Kalyan's Script Director guide, docs/SCRIPT_DIRECTOR.md). */
 const STORY: Record<VideoType, string> = {
-  TUTORIAL: `TUTORIAL: a guided build. Start from the end result ("by the end, you'll have this working"), then walk
-through EVERY step in order like you're sitting next to your friend: where to click, what to type, what they'll see on
-screen, what to do if it doesn't work, and why each step matters. One STEP part per main step (or group of tiny steps).
-Name common mistakes before they happen. Finish with the working result and one quick next idea.`,
-  TEST: `TEST: an honest experiment story. The question, why it matters, the rules of the test (fair and the same for
-everything), then the test as it happens, with tension ("okay, this is where I thought it would break…"), the real
-results only, what surprised you, and an honest verdict: who it's for and who it isn't for.`,
-  NEWS: `NEWS: what happened, in one exciting line, then why the viewer should care (what changes for them), the key
-details explained simply with an everyday example, what people are getting wrong about it, how to try it / what to do now,
-and Kalyan's honest take.`,
-  COMPARISON: `COMPARISON: the decision the viewer is stuck on, the 3-4 things that matter for that decision, then a round by
-round story (same task for each, same rules), with a clear winner for each round and why, then "pick this if…, pick that
-if…". Never call a winner the facts don't support.`,
-  EXPLAINER: `EXPLAINER: start with a relatable situation or a myth, then build the idea up from zero: what it is (with an
-everyday analogy), how it works step by step, a real example, why it matters to the viewer, and how they can use it today.`,
-  LIST: `LIST: the promise ("5 tools that…"), then each item as a mini-story: what it is, a real example of using it,
-who it's for, one tip. Save the best one for last and tease it early ("stay till number 5").`,
+  TUTORIAL: `TUTORIAL: one useful goal, following the actual workflow. Explain the task, show the setup, walk through every
+step in order like you're sitting next to your friend (where to click, what to type, what they'll see, what to do if it goes
+wrong, and why each step matters), inspect the result, and explain what they can reuse. Verified commands and prompts only.`,
+  TEST: `TEST: an honest experiment. The question and why it matters, fair rules that are the same for everything, the test
+as it happens, the real results only (unrecorded results stay as [after recording: …] cues), what surprised you, and an
+honest verdict: who it's for and who it isn't.`,
+  NEWS: `NEWS: what happened, as a discovery worth exploring, then why it matters to the viewer, the key details explained
+simply with one developing example, what people are getting wrong, how to try it or what to do now, and Kalyan's honest take.
+Separate confirmed facts from developer claims and predictions.`,
+  COMPARISON: `COMPARISON: the decision the viewer is stuck on, clear evaluation criteria, then the SAME task for each tool,
+round by round, with what each did well and badly, then "pick this if…, pick that if…". Never call a winner the facts don't
+support.`,
+  EXPLAINER: `EXPLAINER: start from a relatable situation or real-world mystery, then gradually reveal how the technology works:
+what it is (with an everyday analogy), how it works step by step, a real example, why it matters, and how they can use it.`,
+  LIST: `LIST: the promise, then each item as a connected mini-story (what it is, a real example, who it's for, one tip),
+linked by one developing example where possible. Save the best for last and hint at it early. Never a dry feature list.`,
+  GITHUB: `GITHUB GOLDMINE: discovery-first. Open with curiosity about what the project can do, then reveal the repo naturally.
+One, three or five repositories, depending on the story. For each: its most useful capabilities, a practical example or
+demo, who it's for, and a reason to explore it. Call it rare, underrated or overlooked only if the research supports it.
+Offer setup steps, prompts or repo links as resources, and connect it to the GitHub Goldmine series.`,
+  CHALLENGE: `BUILD CHALLENGE: the goal and the rules, then the build as a story of progression (plan, first attempt, problems,
+fixes, final result), with the real outcome only (unrecorded results stay as [after recording: …] cues), and what viewers can
+take from it.`,
 };
 
 const SHAPE: Record<ScriptFormat, string> = {
-  LONG: `Parts, in this order:
-1. HOOK (first 15-20 seconds): an exciting hook about the topic, with a quick example or result if it helps. No greeting.
-2. INTRO: "what I'll cover": tell your friend what they'll learn / see in this video and what they'll have by the end, and why it matters to them. End with an open loop.
-3. Main parts (STEP / DEMO / VALUE / STORY, as many as the topic needs, usually 4-8): the detailed explanation, told the way this video type needs (see STORY STYLE). Small steps, everyday examples, what they'll see on screen.
-4. MIDDLE_HOOK: around the middle, a fresh reason to keep watching (a surprise, a "but here's the problem", a tease of what's coming).
-5. CTA (comment + subscribe), right after a big moment of value: ask them to comment the KEYWORD to get the resource, and to subscribe, and say what they'll keep getting by subscribing. Friendly, never pushy.
-6. More main parts as needed.
-7. PAYOFF: the satisfying answer to the hook's promise; the result.
-8. END_CTA: the ending call to action: a warm wrap-up and what to watch or do next (comment, subscribe, the next video). Short.`,
+  LONG: `Parts, in this order (adapt the middle to the topic):
+1. HOOK (0:00-0:30): open immediately with something worth exploring (a discovery, a demo, a relatable problem, a surprising question). Quickly why viewers should care. No greeting.
+2. INTRO (0:30-1:15, the background): the situation or technology and the main question this video explores, so the viewer knows what they'll get by the end. Natural, never a robotic agenda.
+3. Main story: about four to six connected ideas as STEP / DEMO / VALUE / STORY parts, told the way this video type needs (see STORY STYLE). Each: an interesting question, a simple explanation, the developing example, a useful insight or demo, a natural transition.
+4. MIDDLE_HOOK: around the middle, new curiosity: a surprising capability, a real demo, an unexpected result, a new question, a particularly useful application.
+5. CTA: a brief, natural mid-video subscribe moment (and the comment KEYWORD for the resource, if there is one), where it fits the conversation.
+6. More main-story parts as needed.
+7. PAYOFF: answer the opening question with a specific insight, takeaway or demonstrated result, connected to the viewer's situation.
+8. END_CTA: a natural comment question, a compelling reason to subscribe that connects to the story, and a tease of the next related video when it fits. Short.`,
   SHORT: `Parts, in this order:
 1. HOOK (first 1-3 seconds): a scroll-stopper about the topic.
 2. VALUE / STEP: the one idea, fast, with one example or the key steps.
@@ -174,11 +186,13 @@ const LANGUAGE: Record<ScriptLanguage, string> = {
 const RESEARCH_SYSTEM = `You are Kalyan's research assistant for the "AI with Kalyan" YouTube channel. Before a script is
 written, you check the facts on the web. Use primary sources first: official docs, changelogs, release notes, pricing pages,
 official blogs and repositories. Check today's state of things (features, versions, prices, limits, availability, the
-exact steps and menu names). Never guess. Anything you can't confirm is UNSURE, and anything outdated or wrong goes in
-"avoid". Answer with valid JSON only.`;
+exact steps and menu names, install commands, compatibility and hardware requirements, performance claims, security and
+privacy points). Never guess. Mark each fact VERIFIED (confirmed by a reliable or official source), CLAIM (only the
+developer's own claim, not independently confirmed) or UNSURE. Anything outdated or wrong goes in "avoid". Answer with
+valid JSON only.`;
 
-const PART_HINT = `{"kind":"HOOK","label":"Hook","purpose":"","seconds":0,"text":""}`;
-const DRAFT_HINT = `{"title":"","keyword":"","study":{"hook":"","middleHook":"","cta":"","retention":[""],"story":""},"parts":[${PART_HINT},${PART_HINT}]}`;
+const PART_HINT = `{"kind":"HOOK","label":"Hook","purpose":"","seconds":0,"text":"","visual":""}`;
+const DRAFT_HINT = `{"title":"","keyword":"","concept":{"topic":"","audience":"","value":"","angle":""},"study":{"hook":"","middleHook":"","cta":"","retention":[""],"story":""},"parts":[${PART_HINT},${PART_HINT}],"cueSheet":[""],"production":[""],"resources":[{"label":"","detail":""}]}`;
 const REWRITE_HINT = `{"part":${PART_HINT}}`;
 const RESEARCH_HINT = `{"videoType":"TUTORIAL","videoTypeWhy":"","summary":"","facts":[{"fact":"","source":"https://...","status":"VERIFIED"}],"steps":[""],"avoid":[""]}`;
 
@@ -194,7 +208,7 @@ function referenceBlock(c: CreatorCard, main: boolean) {
 }
 
 function researchBlock(r: ScriptResearch) {
-  return `CHECKED FACTS (use only these for anything factual; keep UNSURE ones out, or say clearly that it's not confirmed):
+  return `CHECKED FACTS (use only these for anything factual. VERIFIED: say it plainly. CLAIM: say it as the developer's claim. UNSURE: leave it out, or say clearly it's not confirmed):
 ${r.summary}
 ${r.facts.map((f) => `- [${f.status}] ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}${
     r.steps.length ? `\n\nTHE EXACT STEPS (explain every one of them in the script, in this order):\n${r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}` : ""
@@ -297,13 +311,14 @@ ${type ? `VIDEO TYPE: ${VIDEO_TYPE_LABELS[type]}. STORY STYLE: ${STORY[type]}` :
 ${fromPlan.research ? researchBlock(fromPlan.research) : "Don't add any new facts you can't be sure of."}
 
 THE WHOLE SCRIPT (for context; the part to rewrite is marked >>>):
-${fromPlan.parts.map((p) => `${p.id === target.id ? ">>> " : ""}[${p.kind}] ${p.label}\n${p.text}`).join("\n\n")}
+${fromPlan.parts.map((p) => `${p.id === target.id ? ">>> " : ""}[${p.kind}] ${p.label}${p.visual ? ` (visual: ${p.visual})` : ""}\n${p.text}`).join("\n\n")}
 
 PART TO REWRITE: "${target.label}" (${target.kind})
 KALYAN'S FEEDBACK: ${req.feedback?.trim() || "Make it stronger, more engaging and more natural."}
 
 Rewrite only this part so it follows his feedback, still flows from the part before it into the part after it, and keeps
-the same casual, talking-to-a-friend style, detail, energy and language. Keep the same kind. Return it as "part".`;
+the same casual, talking-to-a-friend style, detail, energy and language. Keep the same kind. Spoken words only in "text";
+the editing note in "visual". Return it as "part".`;
       const out = await runAgent<ScriptPartRewrite>({
         db,
         projectId,
@@ -328,7 +343,7 @@ the same casual, talking-to-a-friend style, detail, energy and language. Keep th
         request: req,
         startedAt: plan.startedAt,
         finishedAt: new Date().toISOString(),
-        parts: fromPlan.parts.map((p) => (p.id === target.id ? { ...part, kind: target.kind, id: target.id } : p)),
+        parts: fromPlan.parts.map((p) => (p.id === target.id ? { ...part, visual: part.visual || target.visual, kind: target.kind, id: target.id } : p)),
         model: await modelOf(out.agentRunId),
         error: undefined,
       };
@@ -341,11 +356,11 @@ ${ideaBlock}
 
 ${refsBlock}
 ${req.feedback?.trim() ? `\nKALYAN'S NOTES: ${req.feedback.trim()}\n` : ""}
-1. videoType: ${chosen ? `Kalyan chose ${chosen}. Return "${chosen}".` : `pick the best type for this idea: ${VIDEO_TYPES.join(", ")} (TUTORIAL = step-by-step how-to, TEST = honest test or experiment, NEWS = news or update, COMPARISON = X vs Y, EXPLAINER = how/why something works, LIST = several tools or tips).`} videoTypeWhy: one line on why.
+1. videoType: ${chosen ? `Kalyan chose ${chosen}. Return "${chosen}".` : `pick the best type for this idea: ${VIDEO_TYPES.join(", ")} (TUTORIAL = step-by-step how-to, TEST = honest test or experiment, NEWS = news or update, COMPARISON = X vs Y, EXPLAINER = how/why something works, LIST = several tools or tips, GITHUB = GitHub Goldmine: 1, 3 or 5 GitHub repositories, CHALLENGE = a build or project challenge).`} videoTypeWhy: one line on why.
 2. summary: 2-3 sentences on the current state of this topic (what's true today).
 3. facts: 6-20 facts the script will need (what the tool is, who made it, what it can and can't do, versions, prices / free
-   limits, availability, requirements, dates). Each with its source URL and status VERIFIED (confirmed in a reliable source
-   today) or UNSURE.
+   limits, availability, install commands, hardware and compatibility, performance, security and privacy, dates; for GitHub
+   repos: stars, licence, last activity, what it really does). Each with its source URL and status VERIFIED, CLAIM or UNSURE.
 4. steps: if the video shows how to do something, the exact, current steps in order (sign-up, settings, menu names, what to
    type or click, what appears). Otherwise an empty list.
 5. avoid: claims people often make about this that are outdated, wrong or unconfirmed.`;
@@ -399,14 +414,21 @@ STEP 1, "study": from the reference videos, write in plain words
 
 STEP 2, "parts": the full script.
 ${SHAPE[req.format]}
-Each part: kind, a short label, purpose (one line: what it does for the viewer), seconds (rough length), and text: the
-exact words Kalyan reads, with [cues] in square brackets.
+Each part: kind, a short label, purpose (one line: what it does for the viewer), seconds (rough length), text (ONLY the
+exact words Kalyan says, as connected conversational paragraphs; a [cue] only where the tone really shifts) and visual
+(the editing note for this part: talking head, screen recording of…, GitHub demo, diagram, motion graphic, B-roll,
+on-screen text; mark conceptual visuals vs real results).
 
-THE MOST IMPORTANT RULE: it must sound like Kalyan casually talking to a friend, NOT a list of points. Every part is
-flowing talk in full sentences, with "so", "and then", "now here's the cool part", little reactions, questions to the
-viewer and everyday examples. Explain properly and in detail, including the small steps; never a bare summary line.
+THE MOST IMPORTANT RULE: it must sound like Kalyan casually talking to a friend, NOT a list of points: full, connected
+sentences, one developing example, Question → Explanation → Example → Consequence → Next question. Explain properly and
+in detail, including the small steps; never a bare summary line.
 
-Also give: title (the working video title) and keyword (one short CAPITAL word viewers comment to get the resource).`;
+Also give:
+- title: the working video title. keyword: one short CAPITAL word viewers comment to get the resource ("" if none).
+- concept: topic, target audience, viewer value, recommended angle.
+- cueSheet: the Freestyle Cue Sheet, 5-8 key talking points in order.
+- production: 3-8 lines of overall editing direction.
+- resources: what viewers can get (GitHub links, prompts, setup steps, guides), each with a label and detail.`;
       const out = await runAgent<ScriptDraft>({
         db,
         projectId,
@@ -444,6 +466,10 @@ Also give: title (the working video title) and keyword (one short CAPITAL word v
         title: draft.title,
         keyword: draft.keyword.replace(/[^A-Za-z0-9]/g, "").toUpperCase() || undefined,
         study: draft.study,
+        concept: draft.concept,
+        cueSheet: draft.cueSheet,
+        production: draft.production,
+        resources: draft.resources,
         parts: draft.parts.map((p) => ({ ...p, id: randomUUID().slice(0, 8) })),
         model: await modelOf(out.agentRunId),
       };
@@ -526,6 +552,10 @@ function mockDraft(title: string, format: ScriptFormat): ScriptDraft {
       retention: ["Open loop in the hook", "Everyday example", "Pattern break at the middle"],
       story: "Demo data: a beginner tries it, hits a wall, finds the trick.",
     },
+    concept: { topic: title, audience: "Beginners", value: "Demo data.", angle: "Demo data." },
+    cueSheet: ["Demo: the surprising result", "Demo: the setup", "Demo: the twist", "Demo: the payoff", "Demo: what to try next"],
+    production: ["Demo data: talking head for the hook, screen recording for the steps."],
+    resources: [{ label: "Demo prompt", detail: "Demo data." }],
     parts: [
       { kind: "HOOK", label: "Hook", purpose: "Stop the scroll.", seconds: short ? 3 : 15, text: `[excited] Okay so… this honestly blew my mind. ${title}. And no, you don't need to be a coder. [pause] Let me show you.` },
       { kind: "INTRO", label: "What I'll cover", purpose: "The roadmap.", seconds: short ? 5 : 30, text: "So in this video, I'll show you exactly how to set it up, step by step, and by the end you'll have it working yourself." },

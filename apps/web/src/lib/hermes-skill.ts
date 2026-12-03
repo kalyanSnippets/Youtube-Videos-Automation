@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.7.0
+version: 1.8.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -59,12 +59,14 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
 4. **Script (Step 2).** If yes, ask two quick questions (give the options):
    - Format: long YouTube video (8-10 min), YouTube Short, or Instagram Reel?
    - Language: English, Telugu + English mix (written in English letters), or Telugu?
-   The site picks the video type itself (tutorial, honest test, news, comparison, explainer, list);
+   The site picks the video type itself (tutorial, honest test, news, comparison, explainer, list,
+   GitHub Goldmine, build challenge);
    pass \`video_type\` only if he names one. Then call \`write_script\` (add \`notes\` if he said anything
    the script should include). The site checks the facts on the web first, then writes. It takes 2-5
    minutes; a Telegram message arrives when it's ready, or check \`get_script\`.
    - **Show it** from \`get_script\`: the title, the video type, one line on the facts checked (how
-     many confirmed), then each part as "*Label*" + its text, exactly as
+     many confirmed), the Freestyle Cue Sheet as a short numbered list, then each part as "*Label*" + its
+     text, exactly as
      written (the [bracket] cues are delivery notes he doesn't read out). Split into several messages
      if long. End with: "Change a part, write it again, or approve?"
    - **Change one part:** call \`rewrite_script_part\` with that part's \`part_id\` and his feedback in

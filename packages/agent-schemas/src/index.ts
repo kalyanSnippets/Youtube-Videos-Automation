@@ -208,6 +208,8 @@ export const ScriptPartSchema = z.object({
   /** The exact words Kalyan reads, with [emotion / pause] cues in square brackets. */
   text: z.string().min(10),
   seconds: z.coerce.number().int().nonnegative().optional(),
+  /** Editing / production note, kept apart from the spoken words: talking head, screen recording, B-roll, graphic… */
+  visual: z.string().optional(),
 });
 export type ScriptPart = z.infer<typeof ScriptPartSchema>;
 
@@ -222,7 +224,7 @@ export const ReferenceStudySchema = z.object({
 export type ReferenceStudy = z.infer<typeof ReferenceStudySchema>;
 
 /** The video types; each one tells its story differently. */
-export const VIDEO_TYPES = ["TUTORIAL", "TEST", "NEWS", "COMPARISON", "EXPLAINER", "LIST"] as const;
+export const VIDEO_TYPES = ["TUTORIAL", "TEST", "NEWS", "COMPARISON", "EXPLAINER", "LIST", "GITHUB", "CHALLENGE"] as const;
 export type VideoType = (typeof VIDEO_TYPES)[number];
 
 /** Step 2 · Script, part 1: the facts Hermes checked on the web before writing. */
@@ -235,7 +237,7 @@ export const ScriptResearchSchema = z.object({
       z.object({
         fact: z.string().min(5),
         source: z.string().default(""),
-        status: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(["VERIFIED", "UNSURE"]).catch("UNSURE")),
+        status: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(["VERIFIED", "CLAIM", "UNSURE"]).catch("UNSURE")),
       }),
     )
     .min(3)
@@ -250,8 +252,18 @@ export type ScriptResearch = z.infer<typeof ScriptResearchSchema>;
 export const ScriptDraftSchema = z.object({
   title: z.string().min(3).max(150),
   keyword: z.string().max(40).default(""),
+  /** Video concept: topic, target audience, viewer value, recommended angle. */
+  concept: z
+    .object({ topic: z.string().default(""), audience: z.string().default(""), value: z.string().default(""), angle: z.string().default("") })
+    .optional(),
   study: ReferenceStudySchema,
-  parts: z.array(ScriptPartSchema).min(3).max(16),
+  parts: z.array(ScriptPartSchema).min(3).max(18),
+  /** Freestyle Cue Sheet: 5-8 key talking points so Kalyan can record naturally. */
+  cueSheet: z.array(z.string()).max(10).default([]),
+  /** Overall editing direction (talking head, screen recordings, diagrams, motion graphics). */
+  production: z.array(z.string()).max(12).default([]),
+  /** What viewers get: GitHub links, prompts, setup steps, guides. */
+  resources: z.array(z.object({ label: z.string(), detail: z.string().default("") })).max(10).default([]),
 });
 export type ScriptDraft = z.infer<typeof ScriptDraftSchema>;
 

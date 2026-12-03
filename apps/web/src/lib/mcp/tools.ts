@@ -674,14 +674,14 @@ export const TOOLS: Tool[] = [
     name: "write_script",
     write: true,
     description:
-      "WRITE: Step 2 of a new video, Script. The site first checks the facts and exact steps on the web and picks the video type (unless one is given), then studies the reference videos behind the picked idea and writes a detailed teleprompter script, like Kalyan talking to a friend, split into parts (hook, what I'll cover, main parts, middle hook, comment + subscribe CTA, payoff, ending CTA). Also use it to write the whole script again (pass notes with what to change). Runs in the background (2-5 minutes); a Telegram message arrives when it's ready. Then use get_script.",
+      "WRITE: Step 2 of a new video, Script. The site first checks the facts and exact steps on the web and picks the video type (unless one is given), then studies the reference videos behind the picked idea and writes a detailed teleprompter script, like Kalyan talking to a friend, split into parts (opening hook, background and main question, 4-6 connected ideas, mid-video rehook, mid-video subscribe moment, payoff, ending CTA), following Kalyan's Script Director guide. It also gives the video concept, a Freestyle Cue Sheet, production notes and viewer resources. Also use it to write the whole script again (pass notes with what to change). Runs in the background (2-5 minutes); a Telegram message arrives when it's ready. Then use get_script.",
     inputSchema: {
       type: "object",
       properties: {
         project: { type: "string", description: "Project id, words from its title, or 'latest'" },
         format: { type: "string", enum: ["long", "short", "reel"], description: "long = long YouTube video (8-10 min), short = YouTube Short, reel = Instagram Reel" },
         language: { type: "string", enum: ["english", "telugu_english", "telugu"], description: "telugu_english = Telugu + English mix written in English letters" },
-        video_type: { type: "string", enum: ["auto", "tutorial", "test", "news", "comparison", "explainer", "list"], description: "Optional, default auto (the site picks the best type). Each type tells the story differently." },
+        video_type: { type: "string", enum: ["auto", "tutorial", "test", "news", "comparison", "explainer", "list", "github", "challenge"], description: "Optional, default auto (the site picks the best type). github = GitHub Goldmine (1, 3 or 5 repos), challenge = build challenge. Each type tells the story differently." },
         notes: { type: "string", description: "Optional: anything the script should include, or what to change when writing it again" },
       },
       required: ["project", "format", "language"],
@@ -732,8 +732,12 @@ export const TOOLS: Tool[] = [
                 facts_checked: plan.research
                   ? { summary: plan.research.summary, facts: plan.research.facts, steps: plan.research.steps, kept_out: plan.research.avoid }
                   : undefined,
+                concept: plan.concept,
                 study: plan.study,
-                parts: plan.parts.map((x) => ({ part_id: x.id, kind: x.kind, label: x.label, purpose: x.purpose, seconds: x.seconds, text: x.text })),
+                cue_sheet: plan.cueSheet,
+                parts: plan.parts.map((x) => ({ part_id: x.id, kind: x.kind, label: x.label, purpose: x.purpose, seconds: x.seconds, text: x.text, on_screen: x.visual })),
+                production_notes: plan.production,
+                viewer_resources: plan.resources,
               }
             : null,
         next: row ? "Send the script part by part (label + text). Ask if he wants to change any part (rewrite_script_part), write it again (write_script with notes) or approve it (approve_script)." : latest?.status === "writing" ? "Still writing. Check again in a minute." : "No script yet: call write_script.",

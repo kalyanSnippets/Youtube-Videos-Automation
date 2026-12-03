@@ -27,6 +27,8 @@ const VIDEO_TYPES: { id: VideoType | "AUTO"; label: string; hint: string }[] = [
   { id: "COMPARISON", label: "Comparison", hint: "Same task, round by round" },
   { id: "EXPLAINER", label: "Explainer", hint: "From zero, with an analogy" },
   { id: "LIST", label: "List", hint: "Tools or tips, best last" },
+  { id: "GITHUB", label: "GitHub Goldmine", hint: "1, 3 or 5 repos to discover" },
+  { id: "CHALLENGE", label: "Build challenge", hint: "Goal, progress, result" },
 ];
 const typeLabel = (t: VideoType) => VIDEO_TYPES.find((x) => x.id === t)?.label ?? t;
 const formatLabel = (f: ScriptFormat) => FORMATS.find((x) => x.id === f)?.label ?? f;
@@ -50,6 +52,10 @@ export interface ScriptVersionView {
   study: ReferenceStudy | null;
   videoType: VideoType | null;
   research: (ScriptResearch & { model?: string }) | null;
+  concept: { topic: string; audience: string; value: string; angle: string } | null;
+  cueSheet: string[];
+  production: string[];
+  resources: { label: string; detail: string }[];
   references: { title: string; url: string; creator: string }[];
   parts: StoredScriptPart[];
   words: number;
@@ -126,7 +132,7 @@ export function ScriptSetup({
       <div className="space-y-2">
         <p className="text-sm font-semibold">What type of video?</p>
         <p className="text-xs text-text-faint">Each type tells its story differently.{hasScript ? " Hermes's last pick is selected; change it if you like." : ""}</p>
-        <Choice options={VIDEO_TYPES} value={videoType} onChange={setVideoType} cols="sm:grid-cols-4" />
+        <Choice options={VIDEO_TYPES} value={videoType} onChange={setVideoType} cols="sm:grid-cols-3" />
       </div>
       <div className="space-y-2">
         <p className="text-sm font-semibold">Which language?</p>
@@ -278,7 +284,37 @@ export function ScriptView({
       )}
 
       {script.research && <Facts research={script.research} />}
+      {script.concept && (script.concept.topic || script.concept.value) && (
+        <Panel title="Video concept">
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["Topic", script.concept.topic],
+                ["Who it's for", script.concept.audience],
+                ["What they get", script.concept.value],
+                ["Angle", script.concept.angle],
+              ] as const
+            )
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs uppercase tracking-wide text-text-faint">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+        </Panel>
+      )}
       {script.study && <Study study={script.study} references={script.references} />}
+      {script.cueSheet.length > 0 && (
+        <Panel title="Freestyle cue sheet" hint="Key talking points, to record naturally" startOpen>
+          <ol className="ml-5 list-decimal space-y-1">
+            {script.cueSheet.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ol>
+        </Panel>
+      )}
 
       {mode === "teleprompter" ? (
         <div className="panel space-y-6 p-6 sm:p-10">
@@ -294,7 +330,44 @@ export function ScriptView({
         </div>
       )}
 
+      {script.production.length > 0 && (
+        <Panel title="Production notes" hint="How to film and edit it">
+          <ul className="ml-5 list-disc space-y-1 text-text-dim">
+            {script.production.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {script.resources.length > 0 && (
+        <Panel title="Viewer resources" hint="What viewers can get">
+          <ul className="space-y-1.5">
+            {script.resources.map((r, i) => (
+              <li key={i}>
+                <span className="font-semibold">{r.label}</span>
+                {r.detail && <span className="text-text-dim"> · {r.detail}</span>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       <Approve projectId={projectId} script={script} approved={approved} approvedVersion={approvedVersion} />
+    </div>
+  );
+}
+
+function Panel({ title, hint, startOpen = false, children }: { title: string; hint?: string; startOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <div className="panel p-4">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className="text-sm font-semibold">
+          {title} {hint && <span className="font-normal text-text-faint">({hint})</span>}
+        </span>
+        <ChevronDown size={16} className={`shrink-0 text-text-faint transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="mt-3 text-sm">{children}</div>}
     </div>
   );
 }
@@ -322,8 +395,8 @@ function Facts({ research }: { research: NonNullable<ScriptVersionView["research
           <ul className="space-y-1.5">
             {research.facts.map((f, i) => (
               <li key={i} className="flex gap-2">
-                <span className={`mt-0.5 h-fit shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${f.status === "VERIFIED" ? "bg-status-success/15 text-status-success" : "bg-bg-raised text-text-faint"}`}>
-                  {f.status === "VERIFIED" ? "CHECKED" : "UNSURE"}
+                <span className={`mt-0.5 h-fit shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${f.status === "VERIFIED" ? "bg-status-success/15 text-status-success" : f.status === "CLAIM" ? "bg-accent-cyan/15 text-accent-cyan" : "bg-bg-raised text-text-faint"}`}>
+                  {f.status === "VERIFIED" ? "CHECKED" : f.status === "CLAIM" ? "DEV CLAIM" : "UNSURE"}
                 </span>
                 <span className="min-w-0">
                   {f.fact}
@@ -450,6 +523,12 @@ function PartCard({ projectId, script, part, busy }: { projectId: string; script
         )}
       </div>
       <Spoken text={part.text} />
+      {part.visual && (
+        <p className="rounded-lg bg-bg-raised px-3 py-2 text-xs text-text-dim">
+          <span className="font-semibold text-text-faint">On screen: </span>
+          {part.visual}
+        </p>
+      )}
       {editing && (
         <div className="space-y-2 border-t border-border pt-3">
           <textarea
