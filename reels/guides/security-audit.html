@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Security Audit Skill – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>Security-Audit Skill: Check Your<br>AI-Built App Before You Publish</h1>
+  <p class="sub">Cloudflare's open-source skill that turns your coding agent into a security auditor.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 3 Dec 2026 against github.com/cloudflare/security-audit-skill (README)</div>
+</div>
+<main>
+<h2>1. What is it?</h2>
+<p><b>security-audit</b> is a free, open-source <b>coding-agent skill</b> from Cloudflare (MIT licence, 81.7K+ ⭐). You add it to your coding agent (for example Claude Code), point the agent at your own codebase and ask for a security audit. The README says it is the skill that seeded Cloudflare's own vulnerability-discovery harness.</p>
+<div class="box info"><b>The bug from the video:</b> an order page that loads <code>/orders/:id</code> without checking that the order belongs to the signed-in user. Change the number in the URL and you see someone else's order. AI-built apps often look perfect and still miss checks like this.</div>
+
+<h2>2. How it works: six phases</h2>
+<table>
+<tr><th>Phase</th><th>What happens</th></tr>
+<tr><td>1. Reconnaissance</td><td>Maps the architecture, trust boundaries and input surfaces → <code>architecture.md</code>, <code>coverage-ledger.json</code></td></tr>
+<tr><td>2. Coverage-led hunting</td><td>Isolated "hunter" agents check each unit of the ledger</td></tr>
+<tr><td>3. Candidate validation</td><td>A <b>fresh</b> verifier tries to disprove every candidate finding</td></tr>
+<tr><td>4. Structured output</td><td><code>findings.json</code> with three verdicts: <b>confirmed</b>, <b>needs_validation</b>, <b>rejected</b></td></tr>
+<tr><td>5. Independent verification</td><td>Fresh agents re-check the final source claims</td></tr>
+<tr><td>6. Reporting</td><td><code>REPORT.md</code>, <code>FINDINGS-DETAIL.md</code>, <code>NEEDS-VALIDATION.md</code></td></tr>
+</table>
+
+<h2>3. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>A coding agent</td><td>One whose model supports tool use and parallel sub-agents (for example Claude Code)</td></tr>
+<tr><td>Node.js</td><td>For the skill's two zero-dependency validators</td></tr>
+<tr><td>Your own codebase</td><td>Only audit code you own or have permission to test</td></tr>
+<tr><td>A sandbox (for running code)</td><td>The README asks for an OS-enforced sandbox with no external network before the workflow runs target code. Without it, unproven leads stay as <code>needs_validation</code>.</td></tr>
+</table>
+
+<h2>4. Install</h2>
+<ol>
+  <li>Open a terminal and run the Skills CLI command from the README:
+  <pre>npx skills add https://github.com/cloudflare/security-audit-skill \
+  --skill security-audit</pre></li>
+  <li>Want it for every project? Add <code>--global</code> for a user-level install.</li>
+  <li>Run <code>npx skills --help</code> to choose which agent it installs for.</li>
+</ol>
+
+<h2>5. Run an audit</h2>
+<ol>
+  <li>Start your coding agent inside the project you want to audit (for example: <code>cd myshop</code>, then <code>claude</code>).</li>
+  <li>Ask for an audit. Prompts from the README:
+  <pre>security audit this codebase</pre>
+  <pre>find security vulnerabilities in ./src</pre>
+  <pre>do a security review, output to ~/audits/my-project</pre></li>
+  <li>The skill activates on requests like these. A full audit writes its reports to <code>~/security-audit-skill/&lt;repo-name&gt;/run-&lt;N&gt;</code> unless you choose another folder.</li>
+  <li>Open <code>REPORT.md</code>, fix the <b>confirmed</b> findings first, then look at <b>needs_validation</b>.</li>
+</ol>
+<div class="box tip"><b>Run it more than once.</b> Runs are additive: later runs use earlier ledgers to target gaps and re-check changed code. The README says one test run found roughly half of what repeated runs found in total.</div>
+
+<h2>6. Tips</h2>
+<ul>
+  <li>Audit before every big launch, not just once.</li>
+  <li>Ask your agent to fix one confirmed finding at a time, then re-run the audit.</li>
+  <li>An audit helps, but it isn't a guarantee. For apps that handle payments or personal data, get a human security review too.</li>
+  <li>Commands change between releases: <b>always check the README</b> on GitHub.</li>
+</ul>
+
+<h2>7. Your checklist</h2>
+<ul class="check">
+  <li>Node.js installed</li>
+  <li>Skill installed with <code>npx skills add … --skill security-audit</code></li>
+  <li>Agent started inside your own project</li>
+  <li>Asked: "security audit this codebase"</li>
+  <li>Fixed the confirmed findings in REPORT.md and re-ran the audit</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li>GitHub: <a href="https://github.com/cloudflare/security-audit-skill">github.com/cloudflare/security-audit-skill</a></li>
+  <li>Cloudflare blog: "Build your own vulnerability harness" (blog.cloudflare.com)</li>
+  <li>More free resources: <a href="https://aiwithkalyan.com">aiwithkalyan.com</a></li>
+</ul>
+</main>
+<footer>Made by AI with Kalyan · aiwithkalyan.com · Follow @ai_with_kalyan on Instagram and AI with Kalyan on YouTube. This guide is not affiliated with Cloudflare. Only test code you own or are authorised to test. Always check the official README for the latest steps.</footer>
+</body></html>

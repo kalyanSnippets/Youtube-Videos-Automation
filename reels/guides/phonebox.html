@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PhoneBox – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>PhoneBox: Turn Your Old Android<br>Phone into a PC Control Panel</h1>
+  <p class="sub">Live PC stats, AI coding sessions, music and touch controls on a spare phone, over USB or Wi-Fi.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 3 Dec 2026 against github.com/ersinkoc/phonebox (README)</div>
+</div>
+<main>
+<h2>1. What is PhoneBox?</h2>
+<p>PhoneBox is a free, open-source project (MIT licence, 10.6K+ ⭐) with two parts: a small <b>desktop agent</b> for your computer and an <b>Android app</b> for your old phone. Connect them and the phone becomes a dashboard you build yourself.</p>
+<table>
+<tr><th>Use it for</th><th>What appears on the phone</th></tr>
+<tr><td>PC monitoring</td><td>CPU, GPU, RAM, disks, network, ping, charts and process controls</td></tr>
+<tr><td>AI coding</td><td>Claude Code, Codex, OpenCode and Cursor sessions; quotas and reset times; answer permission prompts with <b>Allow</b> / <b>Deny</b> from the phone (opt-in)</td></tr>
+<tr><td>Touch controls</td><td>App and URL shortcuts, key combos, macros, media, OBS and system controls (Control Deck)</td></tr>
+<tr><td>Everyday</td><td>Clock, weather, Now Playing, calendar, notes, timers and more</td></tr>
+</table>
+
+<h2>2. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Phone</td><td>Android 5+ (Android 6 or later recommended)</td></tr>
+<tr><td>Computer</td><td>Windows 10/11 (x64) or Windows 11 ARM64, Linux (x64/ARM64, glibc) or macOS (Apple silicon / Intel)</td></tr>
+<tr><td>Connection</td><td><b>USB:</b> a data cable + USB debugging. <b>Wi-Fi:</b> no cable or developer options needed.</td></tr>
+</table>
+
+<h2>3. Install the desktop agent</h2>
+<p><b>Windows</b> (paste into a normal PowerShell window):</p>
+<pre>irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex</pre>
+<p><b>Linux / macOS</b> (run as your own user):</p>
+<pre>curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash</pre>
+<p>Setup downloads the latest release, checks its SHA-256 checksum and opens the settings page at <code>http://127.0.0.1:8765</code>. It can also install the Android app over USB.</p>
+<div class="box info"><b>Read before you run:</b> the README recommends reading the setup scripts first. Windows release agents are currently unsigned, so SmartScreen or antivirus may warn you. Only authorise USB debugging on computers you trust.</div>
+
+<h2>4. Connect the phone</h2>
+<h3>Option A: USB</h3>
+<ol>
+  <li>On the phone: turn on <b>Developer options → USB debugging</b>.</li>
+  <li>Connect a data cable and accept the authorisation prompt on the phone.</li>
+  <li>Let setup install the app, or use <b>Install the phone app</b> under <b>Settings → General → Phone connection</b>.</li>
+</ol>
+<h3>Option B: Wi-Fi only</h3>
+<ol>
+  <li>Install the APK from the <a href="https://github.com/ersinkoc/phonebox/releases/latest">latest GitHub release</a> (the app isn't in any app store).</li>
+  <li>Open the settings page (tray icon or <code>http://127.0.0.1:8765</code>) and turn on <b>General → Wi-Fi &amp; Tailscale → Let the phone connect without the USB cable</b>. Click <b>Save</b>, then <b>Restart to apply</b>.</li>
+  <li>Choose <b>Pair a phone over Wi-Fi</b>, scan the QR code and confirm the matching check code.</li>
+</ol>
+<div class="box tip"><b>Best of both:</b> turn on Wi-Fi and connect over USB once, and PhoneBox falls back between USB and Wi-Fi automatically.</div>
+
+<h2>5. Make it yours</h2>
+<ol>
+  <li>Open <code>http://127.0.0.1:8765</code> and go to <b>Pages</b>.</li>
+  <li>Pick a template (Home, System, AI quotas, Sessions, Music, Planner, Automation or Control Deck).</li>
+  <li>Drag and resize widgets on the 12 × 6 grid, use <b>Live preview</b>, then <b>Save</b>.</li>
+  <li>On the phone, swipe, tap the page dots or use the volume keys to switch pages.</li>
+</ol>
+
+<h2>6. Claude Code on your phone</h2>
+<ul>
+  <li>Local Claude Code sessions show up on the AI pages. Tap one for its model, timing and token details.</li>
+  <li><b>Opt in</b> to Claude Code permission prompts to answer <b>Allow</b> or <b>Deny</b> from the phone, answer its questions, or reply when a turn ends.</li>
+  <li>The README's user guide (docs/GUIDE.md) explains the Claude Code prompt setup.</li>
+</ul>
+
+<h2>7. Your checklist</h2>
+<ul class="check">
+  <li>Desktop agent installed and settings open at 127.0.0.1:8765</li>
+  <li>Phone app installed (USB or APK)</li>
+  <li>Phone connected over USB or paired over Wi-Fi</li>
+  <li>Picked a template and saved your first page</li>
+  <li>Claude Code prompts turned on (optional)</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li>GitHub: <a href="https://github.com/ersinkoc/phonebox">github.com/ersinkoc/phonebox</a></li>
+  <li>Latest release: <a href="https://github.com/ersinkoc/phonebox/releases/latest">github.com/ersinkoc/phonebox/releases/latest</a></li>
+  <li>More free resources: <a href="https://aiwithkalyan.com">aiwithkalyan.com</a></li>
+</ul>
+</main>
+<footer>Made by AI with Kalyan · aiwithkalyan.com · Follow @ai_with_kalyan on Instagram and AI with Kalyan on YouTube. PhoneBox is an independent open-source project; this guide is not affiliated with it. Always check the official README for the latest steps.</footer>
+</body></html>
