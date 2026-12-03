@@ -27,14 +27,15 @@ export default async function NewVideoPage() {
           </span>
           <h1 className="text-2xl sm:text-3xl font-semibold leading-tight">What should your next video be?</h1>
           <p className="text-sm sm:text-base text-text-dim max-w-2xl">
-            Hermes reads what the AI creators you follow posted in the last 14 days, finds each one&apos;s breakout video, checks the market right now,
-            and gives you 3 ideas per creator in your style. Pick one and we move to the script.
+            Give a topic, or leave it empty and Hermes picks the hottest AI topics right now. It finds the 5 best videos on it from all of YouTube
+            (last 30 days, ranked by outlier, views per hour, reach and engagement) and gives you 3 ideas in your style from each. Pick one and we
+            move to the script.
           </p>
 
           <form action={createProject} className="space-y-3 pt-2">
             <input
               name="seedIdea"
-              placeholder="Optional focus, e.g. “Claude Code for beginners” or “AI agents for small business”"
+              placeholder="Topic (optional), e.g. “Claude Code skills” or “AI agents for small business”"
               className="w-full rounded-xl border border-border bg-bg/80 px-4 py-3 text-sm outline-none focus:border-accent-cyan"
             />
             <SubmitButton />
@@ -44,14 +45,14 @@ export default async function NewVideoPage() {
       </section>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <How icon={<Youtube size={16} />} title="Creators' breakouts" text="Each creator's biggest video of the last 14 days, against their own normal." />
+        <How icon={<Youtube size={16} />} title="Top 5 references" text="The best videos on the topic from any channel, scored on outlier, speed, reach and engagement." />
         <How icon={<TrendingUp size={16} />} title="Market now" text="What's moving in AI this week, and 3 gaps nobody has covered well." />
-        <How icon={<Lightbulb size={16} />} title="3 ideas per creator" text="Each reference turned into 3 videos in your style. Pick one." />
+        <How icon={<Lightbulb size={16} />} title="3 ideas per video" text="Each reference turned into 3 videos in your style. Pick one." />
       </div>
 
       <section className="panel p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">Creators Hermes watches ({creators.length}{rules.discoverExtra ? ` + ${rules.discoverExtra} it finds` : ""})</h2>
+          <h2 className="text-sm font-semibold">Creators you follow ({creators.length}): shown as a bonus, what they did on the topic</h2>
           <Link href="/settings/rules#ideas" className="text-xs text-accent-cyan hover:underline">
             Edit list
           </Link>

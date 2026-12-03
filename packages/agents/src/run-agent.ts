@@ -110,6 +110,8 @@ export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutc
       return { agentRunId: run.id, providerUsed: result.provider, value };
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      // Every model was out of quota: asking again straight away won't help.
+      if (/usage limit/i.test(lastError)) break;
     }
   }
 

@@ -15,11 +15,16 @@ export const TASK_KINDS: { id: TaskKind; label: string; description: string }[] 
   { id: "quick", label: "Quick jobs", description: "Hashtags, short summaries, checks." },
 ];
 
+// Backups run when the main model fails or hits its usage limit: another Nous model first (helps when
+// the limit is per model), then the ChatGPT subscription (helps when the whole Nous plan is used up).
+const NOUS_BACKUP = { provider: "nous", model: "anthropic/claude-fable-5.2" };
+const CHATGPT_BACKUP = { provider: "openai-codex", model: "gpt-6-astra" };
+
 export const DEFAULT_ROUTES: Record<TaskKind, AIRoute> = {
-  research: { provider: "nous", model: "anthropic/claude-opus-5.5", webSearch: true },
-  writing: { provider: "nous", model: "anthropic/claude-opus-5.5" },
-  coding: { provider: "openai-codex", model: "gpt-6-astra" },
-  quick: { provider: "nous", model: "anthropic/claude-haiku-5.5" },
+  research: { provider: "nous", model: "anthropic/claude-opus-5.5", webSearch: true, backups: [NOUS_BACKUP, CHATGPT_BACKUP] },
+  writing: { provider: "nous", model: "anthropic/claude-opus-5.5", backups: [NOUS_BACKUP, CHATGPT_BACKUP] },
+  coding: { provider: "openai-codex", model: "gpt-6-astra", backups: [{ provider: "nous", model: "anthropic/claude-opus-5.5" }] },
+  quick: { provider: "nous", model: "anthropic/claude-haiku-5.5", backups: [CHATGPT_BACKUP] },
 };
 
 /** The task kind each Studio agent belongs to. */
@@ -39,7 +44,14 @@ function clean(r: unknown, fallback: AIRoute): AIRoute {
   const o = (r && typeof r === "object" ? r : {}) as Partial<AIRoute>;
   const provider = typeof o.provider === "string" && o.provider.trim() ? o.provider.trim() : fallback.provider;
   const model = typeof o.model === "string" && o.model.trim() ? o.model.trim() : fallback.model;
-  return { provider, model, webSearch: typeof o.webSearch === "boolean" ? o.webSearch : fallback.webSearch };
+  // Saved before backups existed → use the default backups; saved empty on purpose → none.
+  const backups = Array.isArray(o.backups)
+    ? o.backups
+        .filter((b): b is { provider: string; model: string } => Boolean(b && typeof b.provider === "string" && typeof b.model === "string" && b.provider.trim() && b.model.trim()))
+        .map((b) => ({ provider: b.provider.trim(), model: b.model.trim() }))
+        .slice(0, 3)
+    : (fallback.backups ?? []);
+  return { provider, model, webSearch: typeof o.webSearch === "boolean" ? o.webSearch : fallback.webSearch, backups };
 }
 
 export function normaliseRoutes(raw: unknown): Record<TaskKind, AIRoute> {

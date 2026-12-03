@@ -59,6 +59,28 @@ export function AiRoutesForm({ kinds, routes, hermesReady }: { kinds: Kind[]; ro
                   Research mode (web search)
                 </label>
               </div>
+              {[0, 1].map((i) => {
+                const b = r.backups?.[i];
+                return (
+                  <div key={i} className="grid gap-2 sm:grid-cols-[200px_1fr] sm:items-center">
+                    <select name={`${k.id}.backup${i}.provider`} defaultValue={b?.provider ?? "nous"} className={`${inputClass} text-xs`} aria-label={`${k.label} backup ${i + 1} provider`}>
+                      {PROVIDERS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          Backup {i + 1}: {p.label}
+                        </option>
+                      ))}
+                      {b && !PROVIDERS.some((p) => p.id === b.provider) && <option value={b.provider}>{b.provider}</option>}
+                    </select>
+                    <input
+                      name={`${k.id}.backup${i}.model`}
+                      defaultValue={b?.model ?? ""}
+                      placeholder="Backup model (empty = none)"
+                      className={`${inputClass} font-mono text-xs`}
+                      aria-label={`${k.label} backup ${i + 1} model`}
+                    />
+                  </div>
+                );
+              })}
             </div>
           );
         })}
@@ -66,7 +88,7 @@ export function AiRoutesForm({ kinds, routes, hermesReady }: { kinds: Kind[]; ro
 
       <p className="text-xs text-text-faint">
         Model names as Hermes shows them, e.g. <code>anthropic/claude-opus-5.5</code>, <code>anthropic/claude-fable-5.2</code> (Nous Portal) or{" "}
-        <code>gpt-6-astra</code> (ChatGPT). Comment-bot replies always use Gemini Flash directly, so they stay instant.
+        <code>gpt-6-astra</code> (ChatGPT). Backups are tried in order when a model fails or hits its usage limit. Comment-bot replies always use Gemini Flash directly, so they stay instant.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={pending} className="rounded-lg bg-accent-cyan text-bg font-medium text-sm px-5 py-2 disabled:opacity-50">

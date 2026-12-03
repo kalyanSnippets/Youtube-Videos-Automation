@@ -14,6 +14,13 @@ export function hermesBaseUrl(): string {
   return (process.env.HERMES_API_URL || "http://127.0.0.1:8642").replace(/\/$/, "");
 }
 
+const LIMIT_RE = /(hit|reached|exceeded|used up)[^.]{0,60}(limit|quota|cap)|rate.?limit|usage limit|too many requests|insufficient (credits|quota)|out of credits|limit (resets|will reset)/i;
+
+/** The model behind Hermes ran out of quota: try the next model instead of repairing the answer. */
+export class HermesLimitError extends Error {
+  readonly limit = true;
+}
+
 export class HermesProvider implements AIProvider {
   readonly id = "HERMES" as const;
   readonly label = "Hermes";
@@ -50,10 +57,15 @@ export class HermesProvider implements AIProvider {
       signal: AbortSignal.timeout(HERMES_TIMEOUT_MS),
     });
     const text = await res.text();
+    if (res.status === 429 || (!res.ok && LIMIT_RE.test(text))) throw new HermesLimitError(`${provider} · ${model} hit its usage limit: ${text.slice(0, 200)}`);
     if (!res.ok) throw new Error(`Hermes request failed (${res.status}): ${text.slice(0, 300)}`);
     const json = JSON.parse(text) as { choices?: { message?: { content?: string } }[]; usage?: { total_tokens?: number } };
     const content = json.choices?.[0]?.message?.content ?? "";
     if (!content.trim()) throw new Error("Hermes returned an empty answer.");
+    // A subscription that ran out answers in prose ("You've hit your limit…") instead of the JSON asked for.
+    if (request.jsonSchemaHint && !/^\s*(```|[{[])/.test(content) && LIMIT_RE.test(content.slice(0, 400))) {
+      throw new HermesLimitError(`${provider} · ${model} hit its usage limit: “${content.trim().slice(0, 160)}”`);
+    }
     return { provider: "HERMES", rawText: content, tokensUsed: json.usage?.total_tokens, label: `Hermes · ${provider} · ${model}` };
   }
 }

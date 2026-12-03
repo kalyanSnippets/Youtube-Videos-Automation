@@ -87,6 +87,10 @@ export const MarketNowSchema = z.object({
   trends: z.array(z.object({ trend: z.string(), why: z.string(), source: z.string().optional() })).min(1).max(6),
   gapIdeas: z.array(VideoSuggestionSchema).min(3).max(3),
   extraCreators: z.array(z.object({ name: z.string(), handle: z.string().optional(), why: z.string().optional() })).max(4).default([]),
+  /** 1-3 YouTube searches for finding the reference videos (the topic, or the hottest topics now). */
+  searchQueries: z.array(z.string().min(2).max(100)).max(3).default([]),
+  /** The topic(s) researched, as short labels. */
+  topics: z.array(z.string().max(80)).max(3).default([]),
 });
 export type MarketNow = z.infer<typeof MarketNowSchema>;
 

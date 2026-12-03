@@ -47,13 +47,23 @@ export function getAllProviders(): AIProvider[] {
 export async function generateRouted(request: AIGenerateRequest, preferred?: AIProviderId): Promise<AIGenerateResult> {
   const hermes = providers.HERMES;
   if (request.route && hermes.isAvailable()) {
-    try {
-      return await hermes.generate(request);
-    } catch (error) {
-      const fallback = resolveAIProvider(preferred);
-      const result = await fallback.generate(request);
-      return { ...result, label: `${fallback.label} (Hermes failed: ${(error as Error).message.slice(0, 120)})` };
+    const { backups = [], ...main } = request.route;
+    // The task's model, then its backups (Settings → AI models), all through Hermes.
+    const chain = [main, ...backups.filter((b) => b.provider && b.model).map((b) => ({ ...main, ...b }))];
+    const failures: string[] = [];
+    for (const [i, route] of chain.entries()) {
+      try {
+        const result = await hermes.generate({ ...request, route });
+        return i === 0 ? result : { ...result, label: `${result.label} (backup: ${failures.join("; ").slice(0, 160)})` };
+      } catch (error) {
+        failures.push((error as Error).message.slice(0, 200));
+      }
     }
+    const direct = resolveAIProvider(preferred);
+    // No direct API key either: say what went wrong instead of quietly using demo data.
+    if (direct.id === "MOCK") throw new Error(failures.join(" | "));
+    const result = await direct.generate(request);
+    return { ...result, label: `${direct.label} (Hermes failed: ${failures.join("; ").slice(0, 160)})` };
   }
   const direct = resolveAIProvider(preferred);
   const result = await direct.generate(request);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq, asc, desc } from "drizzle-orm";
-import { ArrowRight, Flame, RefreshCw, Sparkles, TrendingUp, Users } from "lucide-react";
-import { isIdeaResearchReport, type CreatorCard, type IdeaResearchReport, type StoredIdeaReport, type Suggestion } from "@yaos/agents";
+import { ArrowRight, Flame, RefreshCw, Search, Sparkles, TrendingUp, Users } from "lucide-react";
+import { isIdeaResearchReport, type CreatorCard, type CreatorReference, type IdeaResearchReport, type StoredIdeaReport, type Suggestion } from "@yaos/agents";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { rerunIdeaResearch } from "@/lib/actions/ideas";
 import { getLatestAgentRun } from "@/lib/agent-status";
@@ -52,7 +52,7 @@ export default async function IdeaResearchPage({ params }: { params: Promise<{ i
         <div>
           <h2 className="text-lg font-semibold">Idea &amp; Research</h2>
           <p className="text-sm text-text-dim">
-            Each creator&apos;s breakout from the last 14 days, and 3 ideas in your style from each.{" "}
+            The best videos on the topic from all of YouTube (last 30 days), and 3 ideas in your style from each.{" "}
             <Link href="/settings/rules#ideas" className="text-accent-cyan hover:underline">
               Rules &amp; creators
             </Link>
@@ -113,6 +113,15 @@ function V2Report({ report, projectId, selectedId }: { report: IdeaResearchRepor
       {report.status === "failed" && (
         <div className="rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm">
           <p className="font-semibold text-status-danger">The research didn&apos;t finish.</p>
+          {report.errors.some((e) => /usage limit/i.test(e)) && (
+            <p className="my-1">
+              Your AI models ran out of quota. Add or change the backup models in{" "}
+              <Link href="/settings#ai-models" className="text-accent-cyan underline">
+                Settings → AI models
+              </Link>
+              , or click “Research again” after the limit resets.
+            </p>
+          )}
           {report.errors.map((e, i) => (
             <p key={i} className="text-text-dim">
               {e}
@@ -161,6 +170,27 @@ function V2Report({ report, projectId, selectedId }: { report: IdeaResearchRepor
         </section>
       )}
 
+      {report.references && (
+        <section className="space-y-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-text-dim">
+              <Search size={15} /> Top videos on {report.topics?.length ? report.topics.join(", ") : "this topic"}
+            </h3>
+            <p className="mt-1 text-xs text-text-faint">
+              From all of YouTube, last 30 days{report.compared ? `: ${report.compared} videos compared` : ""}
+              {report.queries?.length ? ` (searched: ${report.queries.map((q) => `“${q}”`).join(", ")})` : ""}. Ranked by outlier (vs the channel&apos;s
+              normal), views per hour, reach and engagement.
+            </p>
+          </div>
+          {report.references.length === 0 && <p className="text-sm text-text-dim">No reference videos found. See the note above.</p>}
+          {report.references.map((c, i) => (
+            <CreatorSection key={`${c.reference?.videoId ?? c.name}-${i}`} c={c} projectId={projectId} selectedId={selectedId} rank={i + 1} />
+          ))}
+        </section>
+      )}
+
+      {report.followed && report.followed.length > 0 && <Followed list={report.followed} />}
+
       {report.creators.length > 0 && (
         <section className="space-y-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-text-dim">
@@ -175,11 +205,59 @@ function V2Report({ report, projectId, selectedId }: { report: IdeaResearchRepor
   );
 }
 
-function CreatorSection({ c, projectId, selectedId }: { c: CreatorCard; projectId: string; selectedId: string | null }) {
+function Followed({ list }: { list: CreatorReference[] }) {
+  const withVideo = list.filter((c) => c.reference);
+  const quiet = list.filter((c) => !c.reference).map((c) => c.channelTitle ?? c.name);
+  return (
+    <section className="space-y-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-text-dim">
+        <Users size={15} /> What your creators did on it
+      </h3>
+      {withVideo.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {withVideo.map((c) => {
+            const v = c.reference!;
+            return (
+              <a key={v.videoId} href={v.url} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-xl border border-border bg-bg-raised">
+                <div className="relative aspect-video">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={v.thumbnail} alt="" className="h-full w-full object-cover" />
+                  {v.vsNormal >= 1.2 && <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-orange-300">{v.vsNormal}× normal</span>}
+                </div>
+                <div className="p-2.5 space-y-0.5">
+                  <p className="text-xs font-semibold text-text-dim">{c.channelTitle ?? c.name}</p>
+                  <p className="text-sm leading-snug line-clamp-2 group-hover:text-accent-cyan">{v.title}</p>
+                  <p className="text-xs text-text-faint">
+                    {fmt(v.views)} views · {age(v.ageDays)}
+                  </p>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-sm text-text-dim">None of them posted on this topic in the last 30 days.</p>
+      )}
+      {quiet.length > 0 && withVideo.length > 0 && <p className="text-xs text-text-faint">Nothing on this topic from: {quiet.join(", ")}</p>}
+    </section>
+  );
+}
+
+function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="rounded-lg bg-bg px-2 py-1.5" title={hint}>
+      <p className="text-[10px] uppercase tracking-wide text-text-faint">{label}</p>
+      <p className="text-sm font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function CreatorSection({ c, projectId, selectedId, rank }: { c: CreatorCard; projectId: string; selectedId: string | null; rank?: number }) {
   const v = c.reference;
   return (
     <div className="panel p-4 sm:p-5 space-y-4">
       <div className="flex items-center gap-3">
+        {rank && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-cyan/15 text-sm font-bold text-accent-cyan">#{rank}</span>}
         {c.avatar ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={c.avatar} alt="" className="h-10 w-10 rounded-full border border-border object-cover" />
@@ -222,6 +300,14 @@ function CreatorSection({ c, projectId, selectedId }: { c: CreatorCard; projectI
           ) : (
             <div className="rounded-xl border border-dashed border-border p-4 text-xs text-text-dim">No reference video.</div>
           )}
+          {v?.score != null && (
+            <div className="grid grid-cols-4 gap-1.5 text-center">
+              <Metric label="Score" value={String(v.score)} hint="0-100 blend: outlier 40%, views/hour 25%, reach 20%, engagement 15%" />
+              <Metric label="Views/hr" value={fmt(v.viewsPerHour)} hint="Views per hour since it was posted" />
+              <Metric label="Reach" value={v.reach != null ? `${v.reach}%` : "–"} hint="Views as a % of the channel's subscribers" />
+              <Metric label="Engage" value={`${v.engagement ?? 0}%`} hint="(likes + comments) / views" />
+            </div>
+          )}
           {c.whyItWorks && (
             <p className="text-xs text-text-dim">
               <span className="font-semibold text-text">Why it works: </span>
@@ -240,7 +326,7 @@ function CreatorSection({ c, projectId, selectedId }: { c: CreatorCard; projectI
               ))}
             </div>
           ) : (
-            <p className="text-sm text-text-dim">{c.error ? `Couldn't write ideas for this creator: ${c.error}` : "No ideas for this creator this time."}</p>
+            <p className="text-sm text-text-dim">{c.error ? (/usage limit/i.test(c.error) ? "No ideas: the AI models are out of quota (see above)." : `Couldn't write ideas for this video: ${c.error.slice(0, 160)}`) : "No ideas for this video this time."}</p>
           )}
         </div>
       </div>

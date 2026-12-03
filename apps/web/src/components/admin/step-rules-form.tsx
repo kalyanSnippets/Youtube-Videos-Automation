@@ -29,10 +29,10 @@ export function StepRulesForm({ keys, rules, autopilot, competitors, discoverExt
         {/* Step by step for now: Autopilot isn't shown; its setting is kept as it is. */}
         {autopilot && <input type="hidden" name="autopilot" value="on" />}
         <label className="block text-sm space-y-1.5">
-          <span className="font-medium">Creators Hermes watches</span>
+          <span className="font-medium">Creators you follow</span>
           <span className="block text-xs text-text-dim">
-            One per line: name | @handle | channel ID. The handle or the ID is enough (e.g. “Nate Herk | @nateherk”). Idea &amp; Research reads each one&apos;s
-            breakout video of the last 14 days and writes 3 ideas from it.
+            One per line: name | @handle | channel ID. The handle or the ID is enough (e.g. “Nate Herk | @nateherk”). References come from all of YouTube; this
+            list adds a small “what your creators did on it” section.
           </span>
           <textarea
             name="competitors"
@@ -41,17 +41,7 @@ export function StepRulesForm({ keys, rules, autopilot, competitors, discoverExt
             className={`${inputClass} font-mono text-xs`}
           />
         </label>
-        <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium">New creators Hermes finds each time</span>
-          <select name="discoverExtra" defaultValue={String(discoverExtra)} className={`${inputClass} w-auto`}>
-            {[0, 1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-text-dim">Rising AI creators that aren&apos;t on your list yet.</span>
-        </label>
+        <input type="hidden" name="discoverExtra" value={discoverExtra} />
         <div className="flex items-center gap-3">
           <button type="submit" disabled={pending} className={BUTTON}>
             {pending ? "Saving…" : "Save"}

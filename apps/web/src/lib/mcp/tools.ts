@@ -390,6 +390,16 @@ export const TOOLS: Tool[] = [
             status: r.status,
             phase: r.phase,
             focus: r.focus,
+            topics: r.topics,
+            top_references: (r.references ?? []).map((c, n) => ({
+              rank: n + 1,
+              channel: c.channelTitle ?? c.name,
+              subscribers: c.subscribers,
+              video: c.reference ? { title: c.reference.title, url: c.reference.url, views: c.reference.views, views_per_hour: c.reference.viewsPerHour, vs_normal: c.reference.vsNormal, reach_pct: c.reference.reach, engagement_pct: c.reference.engagement, score: c.reference.score, age_days: c.reference.ageDays } : null,
+              why_it_works: c.whyItWorks,
+              suggestions: c.suggestions.map(sug),
+            })),
+            followed_creators: (r.followed ?? []).filter((c) => c.reference).map((c) => ({ creator: c.channelTitle ?? c.name, title: c.reference!.title, url: c.reference!.url, views: c.reference!.views })),
             market_now: r.market ? { summary: r.market.summary, trends: r.market.trends, gap_ideas: r.market.gapIdeas.map(sug) } : null,
             creators: r.creators.map((c) => ({
               creator: c.channelTitle ?? c.name,
@@ -580,7 +590,7 @@ export const TOOLS: Tool[] = [
     name: "start_idea_research",
     write: true,
     description:
-      "WRITE: Step 1 of a new video, Idea & Research. Use when Kalyan says 'start idea research', 'find me video ideas', 'what should I make next'. Reads each followed AI creator's breakout video of the last 14 days (plus a couple of creators Hermes finds), checks the market right now, and writes 3 ideas in Kalyan's style per creator, plus 3 market-gap ideas. Runs in the background (1-3 minutes); a Telegram message arrives when it's ready. Then use get_project to read it and select_idea to pick one.",
+      "WRITE: Step 1 of a new video, Idea & Research. Use when Kalyan says 'start idea research', 'find me video ideas', 'what should I make next'. With a focus topic it researches that; without one it picks the hottest AI topics now. Finds the 5 best videos on it from all of YouTube (last 30 days, ranked by outlier, views/hour, reach, engagement), writes 3 ideas in Kalyan's style from each plus 3 market-gap ideas, and shows what his followed creators did on it. Runs in the background (1-3 minutes); a Telegram message arrives when it's ready. Then use get_project to read it and select_idea to pick one.",
     inputSchema: { type: "object", properties: { focus: { type: "string", description: "Optional topic to lean towards, e.g. 'Claude Code' or 'AI for small business'" } } },
     async run(a) {
       const p = await createProjectRecord({ seedIdea: str(a.focus) }, "AGENT");

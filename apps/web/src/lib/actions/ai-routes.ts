@@ -23,6 +23,7 @@ export async function saveAiRoutes(_prev: AiRoutesState, form: FormData): Promis
         provider: String(form.get(`${t.id}.provider`) ?? ""),
         model: String(form.get(`${t.id}.model`) ?? ""),
         webSearch: form.get(`${t.id}.webSearch`) === "on",
+        backups: [0, 1].map((i) => ({ provider: String(form.get(`${t.id}.backup${i}.provider`) ?? ""), model: String(form.get(`${t.id}.backup${i}.model`) ?? "") })),
       };
     }
     const aiRoutes = normaliseRoutes(raw);

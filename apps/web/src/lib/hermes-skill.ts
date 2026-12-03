@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.4.0
+version: 1.5.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -50,8 +50,9 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
    when it's ready, or check \`get_project\` (project "latest") after about 2 minutes.
 2. **Report.** From \`get_project\` → \`idea_research\` (wait while \`status\` is "running"):
    - Market now: the summary in one line and the 3 gap ideas (title + hook).
-   - Then one block per creator: their reference video (title, views, "Nx their normal") and the
-     3 suggestions numbered, with title and hook. Keep it scannable; send it in 2-3 messages if long.
+   - Then one block per reference in \`top_references\`: channel, video title, views and "Nx their
+     normal", then the 3 suggestions numbered, with title and hook. Keep it scannable; send it in 2-3
+     messages if long. One line at the end on what his followed creators did (\`followed_creators\`).
    - End with the link and "Reply with a number or title to pick one."
 3. **Pick.** On his choice, call \`select_idea\` with that suggestion's \`idea_id\`. Then ask: "Continue
    with script generation?" If yes, tell him the script step is the next one being built and his pick

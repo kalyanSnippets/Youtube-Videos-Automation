@@ -8,6 +8,8 @@ export interface AIRoute {
   model: string;
   /** Research mode: tell Hermes to search the web before answering. */
   webSearch?: boolean;
+  /** Tried in order when this model fails or hits its usage limit (e.g. another Nous model, then ChatGPT). */
+  backups?: { provider: string; model: string }[];
 }
 
 export interface AIGenerateRequest {
