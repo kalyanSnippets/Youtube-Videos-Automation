@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.5.0
+version: 1.6.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -39,8 +39,8 @@ server \`kalyan\`; its tools appear as \`mcp_kalyan_<tool>\`.
 - **Keyword**: the word viewers comment to get the prompt/resource (case doesn't matter).
 
 ## Workflow: a new video, step by step
-Kalyan builds each new video one step at a time. Right now only **Step 1 · Idea & Research** is
-live; Step 2 (Script) is being rebuilt. Don't run other Studio steps unless he asks for them by name.
+Kalyan builds each new video one step at a time. Right now **Step 1 · Idea & Research** and
+**Step 2 · Script** are live. Don't run other Studio steps unless he asks for them by name.
 Kalyan's rules and the creators he follows live in Settings → Step rules
 (aiwithkalyan.com/settings/rules).
 
@@ -55,29 +55,40 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
      messages if long. One line at the end on what his followed creators did (\`followed_creators\`).
    - End with the link and "Reply with a number or title to pick one."
 3. **Pick.** On his choice, call \`select_idea\` with that suggestion's \`idea_id\`. Then ask: "Continue
-   with script generation?" If yes, tell him the script step is the next one being built and his pick
-   is saved (don't run other steps).
-4. **Upload package.** When Kalyan pastes or forwards Claude's upload package, call
+   with the script?"
+4. **Script (Step 2).** If yes, ask two quick questions (give the options):
+   - Format: long YouTube video (8-10 min), YouTube Short, or Instagram Reel?
+   - Language: English, Telugu + English mix (written in English letters), or Telugu?
+   Then call \`write_script\` (add \`notes\` if he said anything the script should include). It takes
+   1-3 minutes; a Telegram message arrives when it's ready, or check \`get_script\`.
+   - **Show it** from \`get_script\`: the title, then each part as "*Label*" + its text, exactly as
+     written (the [bracket] cues are delivery notes he doesn't read out). Split into several messages
+     if long. End with: "Change a part, write it again, or approve?"
+   - **Change one part:** call \`rewrite_script_part\` with that part's \`part_id\` and his feedback in
+     his words. Show the new part when it's done.
+   - **Write it again:** \`write_script\` with the same format and language, and his feedback as \`notes\`.
+   - **Approve:** \`approve_script\`. That finishes Step 2; tell him Step 3 is the next one being built.
+5. **Upload package.** When Kalyan pastes or forwards Claude's upload package, call
    \`import_upload_package\` with the full Markdown. Report which keywords were set up now and which
    videos are waiting to go live, and list anything "not used by the bot".
 
 ## Workflow: after the video (post-production)
-5. **Went live.** When he says he posted (or the hourly check finds it): \`sync_videos_now\`, then
+6. **Went live.** When he says he posted (or the hourly check finds it): \`sync_videos_now\`, then
    \`overview\`. For the new video:
    - If it came from an upload package it is already set up; confirm keyword and bot ON.
    - Otherwise ask what viewers get. A file link (Google Drive / Docs / GitHub) →
      \`attach_file_from_url\`. Text → \`update_video\` \`content_text\`. Then \`update_video\` with the
      keyword, a short \`name\`, \`content_kind\`, and \`bot_enabled: true\`.
    - Send him the public page link so he can check it.
-6. **Files sent on Telegram.** Prefer asking for a share link. If he sends a PDF/Word file directly
+7. **Files sent on Telegram.** Prefer asking for a share link. If he sends a PDF/Word file directly
    and it is under 4 MB, read it as base64 and call \`attach_file\`.
-7. **Comments.** \`list_comments\` with \`needs_attention\`. Summarise: failed replies (and why),
+8. **Comments.** \`list_comments\` with \`needs_attention\`. Summarise: failed replies (and why),
    comments skipped because the bot was off, questions the bot couldn't answer. Offer fixes
    (turn the bot on then \`retry_comment\`, or draft a reply for \`reply_to_comment\`).
-8. **Results.** 24 hours and 7 days after a video: \`analytics\`. Report views, watch %, subscribers
+9. **Results.** 24 hours and 7 days after a video: \`analytics\`. Report views, watch %, subscribers
    gained vs his recent average, the best and weakest video, and one concrete lesson. Save the lesson
    to memory and use it for the next idea.
-9. **Brand notes.** When Kalyan shares facts viewers ask about (gear, schedule, links, FAQs), offer
+10. **Brand notes.** When Kalyan shares facts viewers ask about (gear, schedule, links, FAQs), offer
    to add them with \`update_brand_notes\` (append) so the comment bot can answer them.
 
 ## Daily and weekly jobs Kalyan may ask you to schedule

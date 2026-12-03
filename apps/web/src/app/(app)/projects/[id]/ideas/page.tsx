@@ -72,7 +72,7 @@ export default async function IdeaResearchPage({ params }: { params: Promise<{ i
             <span className="text-status-success font-semibold">Your pick: </span>
             {selected.workingTitle}
           </p>
-          <Link href={`/projects/${id}/next-step`} className="inline-flex items-center gap-1.5 rounded-lg bg-accent-cyan px-4 py-2 text-sm font-semibold text-bg">
+          <Link href={`/projects/${id}/script`} className="inline-flex items-center gap-1.5 rounded-lg bg-accent-cyan px-4 py-2 text-sm font-semibold text-bg">
             Continue to script <ArrowRight size={15} />
           </Link>
         </div>

@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { projects } from "./projects";
 
 export const SCRIPT_STATUSES = ["DRAFT", "APPROVED", "SUPERSEDED"] as const;
@@ -17,6 +17,8 @@ export const scripts = pgTable("scripts", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   approvedBy: text("approved_by"),
   overrodeUnverifiedClaims: boolean("overrode_unverified_claims").notNull().default(false),
+  /** Step 2 · Script: the request, the reference study and the script's parts (see ScriptPlan in @yaos/agents). */
+  plan: jsonb("plan"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

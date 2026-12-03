@@ -1,113 +1,154 @@
-import { eq, desc } from "drizzle-orm";
-import { db, schema } from "@yaos/database";
-import { runStoryWriterAction } from "@/lib/actions/scripts";
-import { approveScriptAction } from "@/lib/actions/scripts";
-import { getLatestAgentRun } from "@/lib/agent-status";
-import { AgentPendingPanel } from "@/components/agent-pending-panel";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ConfirmForm } from "@/components/confirm-form";
-import { deleteScriptAction } from "@/lib/actions/manage";
+import Link from "next/link";
+import { and, desc, eq } from "drizzle-orm";
+import { db, ensureSchemaPatches, schema } from "@yaos/database";
+import { FORMAT_LABELS, isScriptPlan, LANGUAGE_LABELS, type ScriptFormat, type ScriptLanguage, type ScriptPlan } from "@yaos/agents";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { ScriptSetup, ScriptView, type ScriptVersionView } from "./client";
 
-// The draft trigger fires the agent in the background via after() rather than blocking on it -
-// this extends how long that background work may keep running.
+// Writing runs in the background via after(); this lets that work keep running.
 export const maxDuration = 300;
+export const dynamic = "force-dynamic";
 
-export default async function ScriptPage({ params }: { params: Promise<{ id: string }> }) {
+/** Step 2 · Script: pick the format and language, Hermes writes a teleprompter script, change any part, approve. */
+export default async function ScriptPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ v?: string }> }) {
   const { id } = await params;
-  const scripts = await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, id)).orderBy(desc(schema.scripts.version));
-  const claims = await db.select().from(schema.claims).where(eq(schema.claims.projectId, id));
-  const latestRun = await getLatestAgentRun(id, "STORY_WRITER");
-  const unverifiedCount = claims.filter((c) => c.claimType === "UNVERIFIED").length;
-  const latest = scripts[0];
+  const { v } = await searchParams;
+  await ensureSchemaPatches();
+  const [[idea], rows] = await Promise.all([
+    db.select().from(schema.videoIdeas).where(and(eq(schema.videoIdeas.projectId, id), eq(schema.videoIdeas.isSelected, true))),
+    db.select().from(schema.scripts).where(eq(schema.scripts.projectId, id)).orderBy(desc(schema.scripts.version)),
+  ]);
 
-  async function draft() {
-    "use server";
-    await runStoryWriterAction(id);
+  if (!idea) {
+    return (
+      <div className="panel mx-auto max-w-xl space-y-3 p-6 text-center">
+        <h2 className="text-lg font-semibold">Step 2 · Script</h2>
+        <p className="text-sm text-text-dim">Pick an idea in Step 1 first, then Hermes writes the script for it.</p>
+        <Link href={`/projects/${id}/ideas`} className="inline-block rounded-lg bg-accent-cyan px-4 py-2 text-sm font-semibold text-bg">
+          ← Go to Idea &amp; Research
+        </Link>
+      </div>
+    );
   }
 
+  // Only scripts made by this step (older steps' drafts have no plan).
+  const versions = rows.filter((r) => isScriptPlan(r.plan));
+  const latest = versions[0];
+  const latestPlan = latest?.plan as ScriptPlan | undefined;
+  const writing = latestPlan?.status === "writing" && Date.now() - new Date(latestPlan.startedAt).getTime() < 15 * 60_000;
+  const failed = latestPlan?.status === "failed" ? latestPlan : null;
+  const done = versions.filter((r) => (r.plan as ScriptPlan).status === "done");
+  const shown = done.find((r) => String(r.version) === v) ?? done[0];
+  const lastChoice = (done[0]?.plan as ScriptPlan | undefined)?.request;
+  const approved = done.find((r) => r.status === "APPROVED");
+
+  const view = (r: (typeof done)[number]): ScriptVersionView => {
+    const p = r.plan as ScriptPlan;
+    return {
+      id: r.id,
+      version: r.version,
+      status: r.status,
+      format: p.request.format,
+      language: p.request.language,
+      title: p.title ?? idea.workingTitle,
+      keyword: p.keyword ?? null,
+      study: p.study ?? null,
+      references: p.references ?? [],
+      parts: p.parts,
+      words: r.estimatedWordCount ?? 0,
+      seconds: r.estimatedDurationSeconds ?? 0,
+      model: p.model ?? null,
+      change: p.request.kind === "part" ? `Changed “${p.parts.find((x) => x.id === p.request.partId)?.label ?? "one part"}”${p.request.feedback ? `: ${p.request.feedback}` : ""}` : p.request.feedback ? `Notes: ${p.request.feedback}` : null,
+      createdAt: r.createdAt.toISOString(),
+    };
+  };
+
+  const writingWhat =
+    latestPlan?.request.kind === "part"
+      ? `Hermes is rewriting “${(versions.find((r) => r.id === latestPlan.request.fromScriptId)?.plan as ScriptPlan | undefined)?.parts.find((p) => p.id === latestPlan.request.partId)?.label ?? "that part"}”…`
+      : latestPlan
+        ? `Hermes is studying the reference videos and writing your ${FORMAT_LABELS[latestPlan.request.format].toLowerCase()} script in ${LANGUAGE_LABELS[latestPlan.request.language]}…`
+        : "";
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold">Script</h2>
-          <p className="text-sm text-text-dim">Narration-only draft. Approval is blocked while unverified claims remain, unless overridden.</p>
-        </div>
-        <form action={draft}>
-          <Button type="submit" variant="secondary">
-            {latest ? "Draft New Version" : "Draft Script"}
-          </Button>
-        </form>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold">Script</h2>
+        <p className="text-sm text-text-dim">Hermes studies the reference videos, then writes a teleprompter script in your talking style. Change any part, or write it again.</p>
       </div>
 
-      {!latest ? (
-        <AgentPendingPanel run={latestRun} emptyLabel="No script drafted yet." />
-      ) : (
-        <div className="panel p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="font-medium text-sm">Version {latest.version}</h3>
-              <Badge variant={latest.status === "APPROVED" ? "success" : "cyan"}>{latest.status}</Badge>
-            </div>
-            <div className="flex items-center gap-3">
-              <p className="text-xs text-text-faint">
-                {latest.estimatedWordCount} words • ~{Math.round((latest.estimatedDurationSeconds ?? 0) / 60)} min
-              </p>
-              <ConfirmForm action={deleteScriptAction} fields={{ id: latest.id, projectId: id }} confirm={`Delete script version ${latest.version}?`} label="Delete" />
-            </div>
-          </div>
+      <div className="panel space-y-1.5 p-4">
+        <p className="text-xs uppercase tracking-wide text-text-faint">Your idea</p>
+        <p className="font-semibold">{idea.workingTitle}</p>
+        {idea.hook && <p className="text-sm italic text-text-dim">“{idea.hook}”</p>}
+        {idea.referenceCreator && (
+          <p className="text-xs text-text-faint">
+            Based on {idea.referenceCreator}
+            {idea.referenceVideoUrl && (
+              <>
+                {" · "}
+                <a href={idea.referenceVideoUrl} target="_blank" rel="noreferrer" className="text-accent-cyan hover:underline">
+                  reference video
+                </a>
+              </>
+            )}
+          </p>
+        )}
+      </div>
 
-          <div className="prose prose-invert prose-sm max-w-none whitespace-pre-wrap text-text-dim leading-relaxed">
-            {latest.narrationMarkdown}
+      {writing && (
+        <div className="relative overflow-hidden rounded-2xl border border-accent-cyan/40 bg-accent-cyan/5 p-5">
+          <AutoRefresh intervalMs={4000} />
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-cyan opacity-60" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-accent-cyan" />
+            </span>
+            <p className="text-sm font-medium">{writingWhat}</p>
           </div>
-
-          {latest.status === "DRAFT" ? (
-            <div className="pt-4 border-t border-border-subtle space-y-3">
-              {unverifiedCount > 0 ? (
-                <div className="rounded-lg border border-status-danger/40 bg-status-danger/5 p-3 text-sm">
-                  <p className="text-status-danger font-medium mb-1">{unverifiedCount} unverified claim(s) block approval</p>
-                  <p className="text-text-dim text-xs">Resolve them in the Claims tab, or explicitly override below (visible warning recorded in Activity).</p>
-                </div>
-              ) : null}
-              <form action={approveScriptAction} className="space-y-2">
-                <input type="hidden" name="projectId" value={id} />
-                <input type="hidden" name="scriptId" value={latest.id} />
-                {unverifiedCount > 0 ? (
-                  <>
-                    <label className="flex items-center gap-2 text-xs text-text-dim">
-                      <input type="checkbox" name="override" />
-                      Override and approve anyway
-                    </label>
-                    <input
-                      name="overrideReason"
-                      placeholder="Reason for override (required, recorded in activity log)"
-                      className="w-full rounded-lg bg-bg-raised border border-border px-3 py-2 text-xs outline-none focus:border-accent-cyan/50"
-                    />
-                  </>
-                ) : null}
-                <Button type="submit" className="w-full">
-                  Approve Script
-                </Button>
-              </form>
-            </div>
-          ) : null}
+          <p className="mt-1 pl-6 text-xs text-text-dim">
+            This page updates by itself. {latestPlan?.request.kind === "part" ? "Usually under a minute." : "Usually 1–3 minutes."}
+          </p>
         </div>
       )}
 
-      {scripts.length > 1 ? (
-        <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-text-dim uppercase tracking-wide mb-3">Version History</h3>
-          <div className="space-y-2">
-            {scripts.slice(1).map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex-1">Version {s.version}</span>
-                <Badge variant="default">{s.status}</Badge>
-                <ConfirmForm action={deleteScriptAction} fields={{ id: s.id, projectId: id }} confirm={`Delete script version ${s.version}?`} label="Delete" />
-              </div>
-            ))}
-          </div>
+      {failed && !writing && (
+        <div className="rounded-xl border border-status-danger/40 bg-status-danger/10 p-4 text-sm">
+          <p className="font-semibold text-status-danger">The last script didn&apos;t finish.</p>
+          {/usage limit/i.test(failed.error ?? "") ? (
+            <p className="my-1">
+              Your AI models ran out of quota. Add or change the backup models in{" "}
+              <Link href="/settings#ai-models" className="text-accent-cyan underline">
+                Settings → AI models
+              </Link>
+              , then try again.
+            </p>
+          ) : (
+            <p className="my-1 text-text-dim">{failed.error}</p>
+          )}
+          <p className="text-text-dim">Try again below{shown ? ". Your earlier version is still here." : "."}</p>
         </div>
-      ) : null}
+      )}
+
+      <ScriptSetup
+        projectId={id}
+        busy={Boolean(writing)}
+        hasScript={Boolean(shown)}
+        defaultFormat={(lastChoice?.format ?? "LONG") as ScriptFormat}
+        defaultLanguage={(lastChoice?.language ?? "en") as ScriptLanguage}
+      />
+
+      {shown ? (
+        <ScriptView
+          projectId={id}
+          busy={Boolean(writing)}
+          script={view(shown)}
+          versions={done.map((r) => ({ version: r.version, status: r.status, label: (r.plan as ScriptPlan).request.kind === "part" ? "part change" : "full" }))}
+          approvedVersion={approved?.version ?? null}
+        />
+      ) : (
+        !writing && <p className="text-center text-sm text-text-dim">No script yet. Pick the format and language above, then click “Write my script”.</p>
+      )}
     </div>
   );
 }

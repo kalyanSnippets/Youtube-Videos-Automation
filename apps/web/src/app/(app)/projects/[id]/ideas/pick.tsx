@@ -122,7 +122,7 @@ function ContinueDialog({
           </button>
           <button
             type="button"
-            onClick={() => router.push(`/projects/${projectId}/next-step`)}
+            onClick={() => router.push(`/projects/${projectId}/script`)}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-cyan px-4 py-2 text-sm font-semibold text-bg"
           >
             <FileText size={15} /> Continue to script

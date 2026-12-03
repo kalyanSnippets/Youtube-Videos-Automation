@@ -8,6 +8,7 @@ import { competitorAnalysisV1 } from "./competitor-analysis/v1";
 import { claimsV1 } from "./claims/v1";
 import { experimentDesignerV1 } from "./experiment-designer/v1";
 import { storyV1 } from "./story/v1";
+import { storyV2 } from "./story/v2";
 import { productionV1 } from "./production/v1";
 import { assetsV1 } from "./assets/v1";
 import { editDirectorV1 } from "./edit-director/v1";
@@ -26,7 +27,7 @@ export const PROMPT_REGISTRY: Record<string, PromptVersion[]> = {
   COMPETITOR_ANALYST: [competitorAnalysisV1],
   TRUST_CLAIMS_RESEARCHER: [claimsV1],
   EXPERIMENT_DESIGNER: [experimentDesignerV1],
-  STORY_WRITER: [storyV1],
+  STORY_WRITER: [storyV1, storyV2],
   PRODUCTION_DIRECTOR: [productionV1],
   ASSET_PLANNER: [assetsV1],
   EDIT_DIRECTOR: [editDirectorV1],

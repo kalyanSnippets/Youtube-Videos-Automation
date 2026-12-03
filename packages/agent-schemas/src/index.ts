@@ -197,6 +197,40 @@ export const ScriptVersionSchema = z.object({
 });
 export type ScriptVersion = z.infer<typeof ScriptVersionSchema>;
 
+/** Step 2 · Script: one part of the teleprompter script (hook, story, middle hook, CTA...). */
+export const SCRIPT_PART_KINDS = ["HOOK", "INTRO", "STORY", "VALUE", "DEMO", "MIDDLE_HOOK", "PAYOFF", "CTA", "OUTRO"] as const;
+export const ScriptPartSchema = z.object({
+  kind: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().replace(/[\s-]+/g, "_") : v), z.enum(SCRIPT_PART_KINDS).catch("VALUE")),
+  label: z.string().min(1).max(80),
+  /** What this part does for the viewer and for retention, in one line. */
+  purpose: z.string().default(""),
+  /** The exact words Kalyan reads, with [emotion / pause] cues in square brackets. */
+  text: z.string().min(10),
+  seconds: z.coerce.number().int().nonnegative().optional(),
+});
+export type ScriptPart = z.infer<typeof ScriptPartSchema>;
+
+/** What Hermes learned from the reference videos before writing. */
+export const ReferenceStudySchema = z.object({
+  hook: z.string().min(5),
+  middleHook: z.string().min(5),
+  cta: z.string().min(5),
+  retention: z.array(z.string()).min(1).max(8),
+  story: z.string().default(""),
+});
+export type ReferenceStudy = z.infer<typeof ReferenceStudySchema>;
+
+export const ScriptDraftSchema = z.object({
+  title: z.string().min(3).max(150),
+  keyword: z.string().max(40).default(""),
+  study: ReferenceStudySchema,
+  parts: z.array(ScriptPartSchema).min(3).max(16),
+});
+export type ScriptDraft = z.infer<typeof ScriptDraftSchema>;
+
+export const ScriptPartRewriteSchema = z.object({ part: ScriptPartSchema });
+export type ScriptPartRewrite = z.infer<typeof ScriptPartRewriteSchema>;
+
 export const SegmentTypeSchema = z.enum([
   "ON_CAMERA",
   "VOICEOVER",
