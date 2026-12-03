@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import data from "../public/r/r20_words.json";
 import face from "../public/r/r20_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk, Typewriter } from "./lib";
@@ -7,7 +7,7 @@ import { clamp } from "./split";
 
 /* Reel 20: Kimi Agent Swarm (AI with Kalyan). Style: dark tech keynote -- near-black stage with a hairline grid, one electric-violet
    accent, giant scrambling numbers, light sweeps, snap-to-grid motion; speaker in a minimal dark card with the head popping out.
-   Facts checked 2 Dec 2026 on kimi.com/en/help/agent/agent-swarm: up to 300 sub-agents, 4,000+ tool calls, currently powered by Kimi K3.
+   v2: real things only -- live GitHub repo pages, Chrome, Excel, VS Code, the real kimi.com page; photoreal AI clips. Facts re-checked 3 Dec 2026 on kimi.com/en/help/agent/agent-swarm: up to 300 sub-agents, 4,000+ tool calls, currently powered by Kimi K3.
    Times = seconds on the 45.2 s cut. */
 const D = data as unknown as ReelData;
 const FT = face as { t: number[]; cx: number[]; cy: number[]; h: number[] };
@@ -126,23 +126,60 @@ const Sweep: React.FC<{ at: number; y: number; h: number }> = ({ at, y, h }) => 
   return <div style={{ position: "absolute", top: y, height: h, left: -300 + u * 1700, width: 220, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.10), transparent)", transform: "skewX(-20deg)" }} />;
 };
 
-const Hook: React.FC = () => { // full: "Up to 300 AI agents working on one task"
+const SEGOE = "'Segoe UI', Inter, sans-serif";
+const enter = (frame: number, at: number) => { const k = pop(frame, at, 9); return { opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - Math.min(1, k)) * 30}px) scale(${0.96 + 0.04 * k})` }; };
+/* the 20 real open-source repos (live GitHub screenshots, 3 Dec 2026) */
+const REPOS: [string, string, string][] = [
+  ["Ollama", "ollama/ollama", "Run LLMs on your PC"], ["Jan", "janhq/jan", "Offline ChatGPT-style app"], ["GPT4All", "nomic-ai/gpt4all", "Local LLM chat app"],
+  ["ComfyUI", "Comfy-Org/ComfyUI", "Node-based image generation"], ["Open WebUI", "open-webui/open-webui", "Self-hosted AI chat UI"], ["llama.cpp", "ggml-org/llama.cpp", "LLM inference in C/C++"],
+  ["LocalAI", "mudler/LocalAI", "Local OpenAI-compatible API"], ["SD WebUI", "AUTOMATIC1111/stable-diffusion-webui", "Stable Diffusion web UI"], ["AnythingLLM", "Mintplex-Labs/anything-llm", "Chat with your documents"],
+  ["textgen", "oobabooga/textgen", "Web UI for local LLMs"], ["Continue", "continuedev/continue", ""], ["Aider", "Aider-AI/aider", ""], ["OpenHands", "OpenHands/OpenHands", ""],
+  ["Fooocus", "lllyasviel/Fooocus", ""], ["InvokeAI", "invoke-ai/InvokeAI", ""], ["Tabby", "TabbyML/tabby", ""], ["KoboldCpp", "LostRuins/koboldcpp", ""],
+  ["whisper.cpp", "ggml-org/whisper.cpp", ""], ["MLC LLM", "mlc-ai/mlc-llm", ""], ["LobeHub", "lobehub/lobehub", ""],
+];
+const shot = (i: number) => staticFile(`b/r20/r${String(i % 20).padStart(2, "0")}.png`);
+const GhFav = () => <svg width={16} height={16} viewBox="0 0 16 16"><path fill="#E8EAED" d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0z" /></svg>;
+/* Chrome (dark) */
+const Chrome: React.FC<{ x: number; y: number; w: number; h: number; url: React.ReactNode; tabs?: string[]; active?: number; at?: number; children?: React.ReactNode; glow?: boolean }> = ({ x, y, w, h, url, tabs = ["New Tab"], active = 0, at = 0, children, glow }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  const tw = Math.min(210, (w - 150) / tabs.length);
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 12, overflow: "hidden", background: "#202124", border: "1px solid #3C4043", boxShadow: glow ? `0 0 70px ${VIO}66, 0 30px 70px rgba(0,0,0,0.6)` : "0 30px 70px rgba(0,0,0,0.6)", ...enter(frame, at) }}>
+      <div style={{ height: 44, display: "flex", alignItems: "flex-end", padding: "0 8px", fontFamily: SEGOE, fontSize: 15, color: "#E8EAED" }}>
+        {tabs.map((t, i) => (
+          <div key={i} style={{ width: tw, height: 36, flexShrink: 0, display: "flex", alignItems: "center", gap: 6, padding: tw > 40 ? "0 10px" : "0 0 0 6px", borderRadius: "9px 9px 0 0", background: i === active ? "#35363A" : "transparent", borderRight: i !== active && i + 1 !== active ? "1px solid #4A4C50" : undefined, overflow: "hidden", whiteSpace: "nowrap" }}>
+            <GhFav />{tw > 70 && <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{t}</span>}
+          </div>
+        ))}
+        <div style={{ padding: "0 10px 8px", fontSize: 22, color: "#9AA0A6" }}>+</div>
+        <div style={{ marginLeft: "auto", paddingBottom: 8, color: "#9AA0A6", letterSpacing: 16, whiteSpace: "nowrap" }}>—☐✕</div>
+      </div>
+      <div style={{ height: 48, display: "flex", alignItems: "center", gap: 14, padding: "0 14px", background: "#35363A", fontFamily: SEGOE, color: "#9AA0A6", fontSize: 20 }}>
+        <span>←</span><span>→</span><span>↻</span>
+        <div style={{ flex: 1, height: 34, borderRadius: 17, background: "#202124", display: "flex", alignItems: "center", padding: "0 16px", gap: 10, fontSize: 18, color: "#E8EAED", whiteSpace: "nowrap", overflow: "hidden" }}><span style={{ fontSize: 14 }}>🔒</span>{url}</div>
+        <span>⋮</span>
+      </div>
+      <div style={{ position: "relative", height: h - 92, overflow: "hidden", background: "#0D1117" }}>{children}</div>
+    </div>
+  );
+};
+const Page2: React.FC<{ i: number; w: number; h: number; scroll?: number }> = ({ i, w, h, scroll = 0 }) => <Img src={shot(i)} style={{ position: "absolute", left: 0, top: -scroll, width: w, height: (w * 800) / 1280 }} />;
+
+const Hook: React.FC = () => { // full: "Up to 300 AI agents working on one task" -- a wall of real repo pages, one per agent
   const frame = useCurrentFrame(); const t = frame / FPS;
   const lock = 0.75; const scr = t < lock;
   const digits = scr ? [0, 1, 2].map((i) => Math.floor(rnd(frame * 3 + i) * 10)).join("") : "300";
-  const gather = interpolate(t, [0.3, 1.6], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const cols = 6, cw = 180, ch = 113, n = Math.round(interpolate(t, [0.05, 1.6], [6, 102], clamp));
   const toTask = interpolate(t, [2.3, 2.9], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   return (
     <Stage>
-      {Array.from({ length: 300 }, (_, i) => {
-        const sx = rnd(i) * 1080, sy = rnd(i + 999) * 1920;
-        const ang = rnd(i + 77) * Math.PI * 2, rad = 300 + rnd(i + 55) * 170;
-        const ox = 540 + Math.cos(ang + t * 0.6) * rad, oy = 640 + Math.sin(ang + t * 0.6) * rad * 0.8;
-        const x0 = sx + (ox - sx) * gather, y0 = sy + (oy - sy) * gather;
-        const x = x0 + (540 - x0) * toTask, y = y0 + (1230 - y0) * toTask;
-        const tw = 0.45 + 0.55 * Math.abs(Math.sin(frame / 7 + i));
-        return <div key={i} style={{ position: "absolute", left: x - 5, top: y - 5, width: 10, height: 10, borderRadius: 99, background: i % 9 === 0 ? "#fff" : VIO, opacity: tw * (1 - toTask * 0.3), boxShadow: `0 0 12px ${VIO}` }} />;
-      })}
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transform: `scale(${1 - 0.25 * toTask})`, transformOrigin: "50% 64%", opacity: 1 - 0.5 * toTask }}>
+        {Array.from({ length: n }, (_, i) => {
+          const c = i % cols, r = Math.floor(i / cols); const k = pop(frame, i * 0.45, 6);
+          return <div key={i} style={{ position: "absolute", left: c * cw, top: r * ch, width: cw - 6, height: ch - 6, borderRadius: 6, overflow: "hidden", border: "1px solid #30363D", opacity: 0.55 * Math.min(1, k * 1.5), transform: `scale(${0.8 + 0.2 * k})` }}><Img src={shot(i * 7)} style={{ width: cw - 6, height: ((cw - 6) * 800) / 1280 }} /></div>;
+        })}
+      </div>
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 38%, rgba(7,6,11,0.92) 0%, rgba(7,6,11,0.55) 45%, rgba(7,6,11,0.2) 80%)" }} />
       <div style={{ position: "absolute", left: 0, right: 0, top: 450, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 340, letterSpacing: -16, color: scr ? "#5B5470" : "#fff", textShadow: scr ? undefined : `0 0 80px ${VIO}AA`, transform: `scale(${scr ? 1 : 1 + 0.06 * (1 - pop(frame, f(lock), 8))})` }}>{digits}</div>
       <Sweep at={f(lock)} y={470} h={340} />
       <Label at={f(1.0)} y={860} size={40} color={VIO}>AI agents</Label>
@@ -152,169 +189,184 @@ const Hook: React.FC = () => { // full: "Up to 300 AI agents working on one task
 };
 const Ridic: React.FC = () => <Row y={210}><Pill at={L(3.5, 3.1)} bg="rgba(20,16,32,0.9)" color="#fff" size={52}>ridiculous? 🤯</Pill></Row>;
 
-const TOOLS = ["🦙", "🧠", "🎨", "🗣️", "📝", "🔍", "🎬", "🤖", "📊", "🧩", "🎵", "📷", "💬", "⚙️", "🧪", "📚", "🛰️", "🖥️", "🔊", "✂️"];
-const Tiles: React.FC = () => { // "think about this… compare 20 open-source AI tools that run on Windows"
+const Tiles: React.FC = () => { // "compare 20 open-source AI tools that run on Windows": Chrome fills with 20 real repo tabs
   const a = 4.75; const frame = useCurrentFrame();
-  const shown = Math.round(interpolate(frame, [L(6.86, a), L(8.0, a)], [0, 20], clamp));
+  const shown = Math.max(1, Math.round(interpolate(frame, [L(6.86, a), L(8.0, a)], [1, 20], clamp)));
+  const cur = shown - 1;
   return (
     <>
       {frame < L(6.5, a) && <Serif at={L(4.85, a)} y={300} size={92} color="#fff">think about this…</Serif>}
-      {frame >= L(6.5, a) && <Serif at={L(6.5, a)} y={50} size={72} color="#fff">compare <span style={{ color: VIO }}>20</span> AI tools</Serif>}
-      {Array.from({ length: shown }, (_, i) => {
-        const c = i % 5, r = Math.floor(i / 5); const at = L(6.86, a) + i * (L(8.0, a) - L(6.86, a)) / 20;
-        return (
-          <Panel key={i} x={95 + c * 182} y={170 + r * 140} w={162} h={120} at={at}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 4 }}>
-              <div style={{ fontSize: 46 }}>{TOOLS[i]}</div>
-              <div style={{ fontFamily: MONO, fontSize: 20, color: DIM }}>tool {String(i + 1).padStart(2, "0")}</div>
-            </div>
-          </Panel>
-        );
-      })}
-      <Row y={760}><Pill at={L(8.94, a)} bg="rgba(20,16,32,0.92)" color="#fff">🪟 runs on Windows · open source</Pill></Row>
+      {frame >= L(6.5, a) && (
+        <Chrome x={40} y={60} w={1000} h={680} at={L(6.5, a)} tabs={REPOS.slice(0, shown).map((r) => r[1])} active={cur} url={<>github.com/<b>{REPOS[cur][1]}</b></>}>
+          <Page2 i={cur} w={1000} h={588} />
+          <div style={{ position: "absolute", right: 16, top: 12, padding: "8px 16px", borderRadius: 999, background: VIO, color: "#0B0814", fontFamily: INTER, fontWeight: 900, fontSize: 30 }}>{shown} / 20</div>
+        </Chrome>
+      )}
+      <Row y={765}><Pill at={L(8.94, a)} bg="rgba(20,16,32,0.92)" color="#fff" size={30}>🪟 runs on Windows · open source</Pill></Row>
     </>
   );
 };
 
-const COLS: [string, number][] = [["GitHub link", 9.86], ["What it does", 10.54], ["Runs locally?", 12.16], ["Hardware", 13.32]];
-const Sheet: React.FC = () => { // the four columns he asks for, all in one spreadsheet
-  const a = 9.4; const t = useAbs(a); const frame = useCurrentFrame();
+/* Microsoft Excel (desktop) */
+const XL_COLS: [string, number, number][] = [["Tool", 150, 9.4], ["GitHub link", 290, 9.86], ["What it does", 270, 10.54], ["Runs locally?", 135, 12.16], ["Hardware", 115, 13.32]];
+const Excel: React.FC<{ x: number; y: number; w: number; h: number; t: number; at?: number; rows?: number; title?: string }> = ({ x, y, w, h, t, at = 0, rows = 10, title = "ai_tools_windows.xlsx" }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null;
+  const cell = (r: number, c: number) => {
+    const [, , ct] = XL_COLS[c]; const rt = ct + r * 0.07; if (t < rt) return "";
+    const R = REPOS[r];
+    return [R[0], `github.com/${R[1]}`, R[2], "✓ Yes", "checking…"][c];
+  };
+  const sel = XL_COLS.filter(([, , ct]) => t >= ct).length - 1;
   return (
-    <>
-      <Panel x={60} y={70} w={960} h={700} at={0}>
-        <div style={{ height: 56, display: "flex", alignItems: "center", padding: "0 24px", fontFamily: MONO, fontSize: 24, color: DIM, borderBottom: `1px solid ${LINE}` }}>📊 ai_tools_windows.xlsx</div>
-        <div style={{ display: "flex", borderBottom: `1px solid ${LINE}` }}>
-          <div style={{ width: 110, padding: "18px 0", textAlign: "center", fontFamily: MONO, fontSize: 24, color: DIM }}>tool</div>
-          {COLS.map(([c, at], i) => (
-            <div key={i} style={{ width: 212, padding: "18px 10px", fontFamily: INTER, fontWeight: 800, fontSize: 27, color: t >= at ? "#0B0814" : "transparent", background: t >= at ? VIO : "transparent", borderLeft: `1px solid ${LINE}`, transform: `translateY(${t >= at ? (1 - pop(frame, L(at, a), 8)) * -20 : 0}px)` }}>{c}</div>
-          ))}
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 10, overflow: "hidden", background: "#fff", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", fontFamily: SEGOE, ...enter(frame, at) }}>
+      <div style={{ height: 40, background: "#217346", display: "flex", alignItems: "center", padding: "0 14px", color: "#fff", fontSize: 16 }}><b style={{ marginRight: 14 }}>X</b>AutoSave ● &nbsp;💾 ↶ ↷<span style={{ margin: "0 auto" }}>{title} - Excel</span><span style={{ letterSpacing: 14 }}>—☐✕</span></div>
+      <div style={{ height: 34, background: "#F3F3F3", display: "flex", alignItems: "center", gap: 20, padding: "0 16px", fontSize: 15, color: "#333", borderBottom: "1px solid #DADADA" }}>{["File", "Home", "Insert", "Page Layout", "Formulas", "Data", "Review", "View"].map((m, i) => <span key={m} style={{ color: i === 1 ? "#217346" : undefined, fontWeight: i === 1 ? 700 : 400, borderBottom: i === 1 ? "3px solid #217346" : undefined, paddingBottom: 2 }}>{m}</span>)}</div>
+      <div style={{ height: 34, display: "flex", alignItems: "center", borderBottom: "1px solid #DADADA", fontSize: 15, color: "#333" }}><div style={{ width: 90, borderRight: "1px solid #DADADA", padding: "0 10px" }}>{String.fromCharCode(65 + Math.max(0, sel))}1</div><span style={{ padding: "0 12px", color: "#777", fontStyle: "italic" }}>fx</span><span>{sel >= 0 ? XL_COLS[sel][0] : ""}</span></div>
+      <div style={{ display: "flex", background: "#F3F3F3", borderBottom: "1px solid #DADADA", fontSize: 14, color: "#555" }}>
+        <div style={{ width: 40 }} />{XL_COLS.map(([, cw], i) => <div key={i} style={{ width: cw, textAlign: "center", borderLeft: "1px solid #DADADA", padding: "3px 0", background: i === sel ? "#D2E8D6" : undefined }}>{String.fromCharCode(65 + i)}</div>)}
+      </div>
+      {Array.from({ length: rows + 1 }, (_, r) => (
+        <div key={r} style={{ display: "flex", height: 40, borderBottom: "1px solid #E1E1E1", fontSize: 17, color: "#222" }}>
+          <div style={{ width: 40, background: "#F3F3F3", color: "#555", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #DADADA" }}>{r + 1}</div>
+          {XL_COLS.map(([name, cw, ct], c) => {
+            const head = r === 0; const v = head ? (t >= ct ? name : "") : cell(r - 1, c);
+            const isSel = head && c === sel;
+            return <div key={c} style={{ width: cw, borderLeft: "1px solid #E1E1E1", padding: "0 8px", display: "flex", alignItems: "center", whiteSpace: "nowrap", overflow: "hidden", fontWeight: head ? 700 : 400, background: head && v ? "#E2EFDA" : undefined, color: !head && c === 1 ? "#0563C1" : !head && c === 4 ? "#8A8A8A" : !head && c === 3 ? "#1E7B34" : undefined, textDecoration: !head && c === 1 ? "underline" : undefined, fontStyle: !head && c === 4 ? "italic" : undefined, outline: isSel ? "2.5px solid #217346" : undefined, outlineOffset: -2 }}>{v}</div>;
+          })}
         </div>
-        {Array.from({ length: 9 }, (_, r) => (
-          <div key={r} style={{ display: "flex", height: 62, borderBottom: `1px solid ${LINE}` }}>
-            <div style={{ width: 110, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>{TOOLS[r]}</div>
-            {COLS.map((_, i) => <div key={i} style={{ width: 212, borderLeft: `1px solid ${LINE}`, display: "flex", alignItems: "center", padding: "0 14px" }}><div style={{ width: 40 + rnd(r * 4 + i) * 110, height: 12, borderRadius: 6, background: "rgba(255,255,255,0.06)" }} /></div>)}
-          </div>
-        ))}
-      </Panel>
-      <Row y={800}><Pill at={L(14.84, a)} bg={VIO} color="#0B0814">all in one spreadsheet</Pill></Row>
-    </>
+      ))}
+    </div>
   );
 };
-
-const Tabs: React.FC = () => { // "doing that properly, that's a lot of tabs"
-  const a = 15.3; const frame = useCurrentFrame(); const t = useAbs(a);
-  const n = Math.round(interpolate(t, [15.4, 16.9], [3, 147], { ...clamp, easing: Easing.in(Easing.cubic) }));
-  const wins = Math.min(12, Math.round(interpolate(t, [15.4, 16.6], [1, 12], clamp)));
+const Sheet: React.FC = () => { // the four columns he asks for, filled with real tools and real links
+  const a = 9.4; const t = useAbs(a);
   return (
     <>
-      {Array.from({ length: wins }, (_, i) => (
-        <Panel key={i} x={90 + i * 34} y={120 + i * 40} w={720} h={430} at={0} style={{ background: "#16121F" }}>
-          <div style={{ height: 46, display: "flex", gap: 4, padding: "8px 10px 0", background: "#100D18" }}>
-            {Array.from({ length: 7 }, (_, j) => <div key={j} style={{ flex: 1, borderRadius: "8px 8px 0 0", background: j === 0 ? "#2A2338" : "#1C1727", fontFamily: MONO, fontSize: 14, color: DIM, padding: "8px 6px", overflow: "hidden", whiteSpace: "nowrap" }}>github.com/…</div>)}
-          </div>
-          <div style={{ padding: 24 }}>{[0, 1, 2, 3].map((k) => <div key={k} style={{ height: 14, width: `${50 + rnd(i * 5 + k) * 45}%`, borderRadius: 7, background: "rgba(255,255,255,0.07)", marginTop: 18 }} />)}</div>
-        </Panel>
-      ))}
-      <Row y={720}><Pill at={0} bg="#E5484D" color="#fff" size={44}>🗂️ {n} tabs open</Pill></Row>
+      <Excel x={40} y={60} w={1000} h={630} t={t} at={0} />
+      <Row y={720}><Pill at={L(14.84, a)} bg={VIO} color="#0B0814">all in one spreadsheet</Pill></Row>
     </>
   );
 };
 
-const Page: React.FC = () => { // full: the real Kimi help page
-  const a = 17.7; const frame = useCurrentFrame();
+const Tabs: React.FC = () => { // "doing that properly, that's a lot of tabs": the tab strip explodes
+  const a = 15.3; const t = useAbs(a);
+  const n = Math.round(interpolate(t, [15.4, 16.3], [20, 147], { ...clamp, easing: Easing.in(Easing.cubic) }));
+  return (
+    <>
+      <Chrome x={40} y={60} w={1000} h={680} at={0} tabs={Array.from({ length: n }, (_, i) => REPOS[i % 20][1])} active={n - 1} url={<>github.com/<b>{REPOS[(n - 1) % 20][1]}</b></>}>
+        <Page2 i={(n - 1) % 20} w={1000} h={588} />
+      </Chrome>
+      <Row y={765}><Pill at={0} bg="#E5484D" color="#fff" size={40}>🗂️ {n} tabs open</Pill></Row>
+    </>
+  );
+};
+
+const Page: React.FC = () => { // full: the real Kimi help page in a real browser frame
+  const a = 17.7;
   return (
     <Stage>
       <Serif at={L(18.86, a)} y={110} size={100} color="#fff">Agent <span style={{ color: VIO }}>Swarm</span></Serif>
       <Sweep at={L(19.2, a)} y={110} h={110} />
-      <Panel x={110} y={270} w={860} h={1060} at={2} glow>
-        <div style={{ height: 54, display: "flex", alignItems: "center", gap: 12, padding: "0 22px", background: "#100D18", borderBottom: `1px solid ${LINE}` }}>
-          {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 15, height: 15, borderRadius: 99, background: c }} />)}
-          <div style={{ marginLeft: 10, fontFamily: MONO, fontSize: 22, color: DIM }}>kimi.com/help · Agent Swarm</div>
-        </div>
-        <OffthreadVideo src={staticFile("b/r20/kimi_page.mp4")} muted startFrom={f(1.2)} style={{ width: 860, height: 1720, objectFit: "cover", objectPosition: "50% 0%" }} />
-      </Panel>
+      <Chrome x={110} y={270} w={860} h={1060} at={2} glow tabs={["Agent Swarm | Kimi Help"]} url={<>kimi.com/en/help/agent/<b>agent-swarm</b></>}>
+        <div style={{ background: "#fff", width: 860, height: 968 }}><OffthreadVideo src={staticFile("b/r20/kimi_page.mp4")} muted startFrom={f(1.2)} style={{ width: 860, height: 1720, objectFit: "cover", objectPosition: "50% 0%" }} /></div>
+      </Chrome>
       <Row y={1370}><Pill at={L(20.5, a)} bg={VIO} color="#0B0814" size={40}>⚡ powered by Kimi K3</Pill></Row>
-      <Row y={1470}><Pill at={L(20.9, a)} bg="rgba(20,16,32,0.92)" color={DIM} size={26}>beta · availability depends on your Kimi plan</Pill></Row>
-      {frame < 0 && null}
+      <Row y={1470}><Pill at={L(20.9, a)} bg="rgba(20,16,32,0.92)" color={DIM} size={26}>availability depends on your Kimi plan</Pill></Row>
     </Stage>
   );
 };
 
-const GROUPS = ["search", "read", "compare", "write"];
+/* a sub-agent working on one real repo page */
+const Mini: React.FC<{ i: number; x: number; y: number; w: number; at: number; label?: string; prog?: number }> = ({ i, x, y, w, at, label, prog = 0 }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at, 7);
+  const h = (w * 800) / 1280;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, transform: `scale(${0.7 + 0.3 * k})`, opacity: Math.min(1, k * 1.5) }}>
+      <div style={{ height: h + 18, borderRadius: 8, overflow: "hidden", border: `1.5px solid ${prog >= 1 ? "#3FB950" : LINE}`, background: "#202124" }}>
+        <div style={{ height: 18, background: "#35363A", display: "flex", alignItems: "center", gap: 4, padding: "0 6px" }}>{["#5F6368", "#5F6368", "#5F6368"].map((c, j) => <div key={j} style={{ width: 6, height: 6, borderRadius: 9, background: c }} />)}</div>
+        <Img src={shot(i)} style={{ width: w, height: h, display: "block" }} />
+      </div>
+      <div style={{ marginTop: 5, display: "flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: 15, color: TXT }}>
+        <span style={{ color: prog >= 1 ? "#3FB950" : VIO }}>{prog >= 1 ? "✓" : "●"}</span>{label ?? `sub-agent #${i + 1}`}
+      </div>
+      <div style={{ marginTop: 4, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.1)" }}><div style={{ width: `${Math.min(1, prog) * 100}%`, height: "100%", borderRadius: 3, background: prog >= 1 ? "#3FB950" : VIO }} /></div>
+    </div>
+  );
+};
 const Swarm: React.FC = () => { // "coordinate up to 300 sub-agents working on different parts in parallel"
-  const a = 21.2; const frame = useCurrentFrame(); const t = useAbs(a);
-  const fly = interpolate(t, [22.4, 23.6], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const n = Math.round(300 * fly); const grp = t >= 24.6;
+  const a = 21.2; const t = useAbs(a); const frame = useCurrentFrame();
+  const n = Math.round(interpolate(t, [22.5, 24.0], [0, 300], { ...clamp, easing: Easing.out(Easing.cubic) }));
   return (
     <>
-      <Panel x={330} y={60} w={420} h={110} at={0} glow>
-        <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 900, fontSize: 44, color: "#fff" }}>🎯 one big job</div>
-      </Panel>
-      {Array.from({ length: 300 }, (_, i) => {
-        const c = i % 25, r = Math.floor(i / 25);
-        const g = Math.floor(c / 6.25);
-        const tx = 115 + c * 35.5 + g * 6, ty = 230 + r * 34;
-        const d = Math.min(1, Math.max(0, fly * 1.6 - rnd(i) * 0.6));
-        const x = 540 + (tx - 540) * d, y = 115 + (ty - 115) * d;
-        const pulse = 0.5 + 0.5 * Math.abs(Math.sin(frame / 6 + c * 0.4 + r * 0.2));
-        return d > 0 ? <div key={i} style={{ position: "absolute", left: x - 7, top: y - 7, width: 14, height: 14, borderRadius: 4, background: grp ? ["#A78BFA", "#7DD3FC", "#F9A8D4", "#FDE68A"][g] : VIO, opacity: grp ? pulse : 0.9, boxShadow: `0 0 10px ${VIO}88` }} /> : null;
+      <Row y={40}><Pill at={0} bg="rgba(20,16,32,0.92)" color="#fff" size={36}>🎯 one big job → sub-agents: <span style={{ color: VIO, display: "inline-block", minWidth: 70 }}>{n}</span></Pill></Row>
+      {REPOS.map((_, i) => {
+        const c = i % 5, r = Math.floor(i / 5); const at = L(22.5 + i * 0.06, a);
+        const prog = interpolate(t, [22.8 + i * 0.06, 24.6 + rnd(i) * 1.2], [0, 1], clamp);
+        return <Mini key={i} i={i} x={40 + c * 202} y={140 + r * 156} w={190} at={at} prog={prog} />;
       })}
-      {grp && GROUPS.map((g, i) => <div key={g} style={{ position: "absolute", left: 115 + i * 228, top: 640, width: 210, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: 24, color: ["#A78BFA", "#7DD3FC", "#F9A8D4", "#FDE68A"][i], opacity: fadeIn(frame, L(24.6, a) + i * 3) }}>{g}</div>)}
-      <Row y={690}><Pill at={L(22.5, a)} bg="rgba(20,16,32,0.92)" color="#fff" size={42}>sub-agents: <span style={{ color: VIO, minWidth: 90, display: "inline-block" }}>{n}</span></Pill></Row>
+      {t >= 24.1 && <div style={{ position: "absolute", right: 40, top: 762, fontFamily: MONO, fontSize: 22, color: DIM, opacity: fadeIn(frame, L(24.1, a)) }}>+ 280 more</div>}
     </>
   );
 };
 
+/* VS Code (Dark Modern), slimmed: an agents.yaml written by hand */
 const Manual: React.FC = () => { // "you don't have to sit there creating every single worker yourself"
   const a = 26.1; const frame = useCurrentFrame(); const t = useAbs(a);
-  const clicks = [26.4, 26.8, 27.15, 27.5, 27.85, 28.15];
-  const made = clicks.filter((c) => t >= c).length;
+  const roles = ["find the GitHub link", "summarise what it does", "check if it runs locally", "find hardware needs"];
+  const lines: React.ReactNode[] = [<><span style={{ color: "#569CD6" }}>agents</span>:</>];
+  for (let i = 0; i < 40; i++) {
+    lines.push(<>  - <span style={{ color: "#569CD6" }}>name</span>: <span style={{ color: "#CE9178" }}>worker_{i + 1}</span></>);
+    lines.push(<>    <span style={{ color: "#569CD6" }}>role</span>: <span style={{ color: "#CE9178" }}>"{roles[i % 4]} for {REPOS[Math.floor(i / 2) % 20][0]}"</span></>);
+    lines.push(<>    <span style={{ color: "#569CD6" }}>prompt</span>: <span style={{ color: "#6A9955" }}># TODO</span></>);
+  }
+  const shown = Math.round(interpolate(t, [26.2, 28.4], [4, lines.length], { ...clamp, easing: Easing.in(Easing.quad) }));
+  const scroll = Math.max(0, shown - 13) * 36;
   const cross = interpolate(t, [28.45, 28.75], [0, 1], clamp);
+  const worker = Math.ceil((shown - 1) / 3);
   return (
     <>
-      <Panel x={120} y={80} w={840} h={620} at={0}>
-        <div style={{ padding: 30 }}>
-          <div style={{ display: "inline-block", padding: "16px 30px", borderRadius: 16, background: VIO, color: "#0B0814", fontFamily: INTER, fontWeight: 900, fontSize: 36, transform: `scale(${clicks.some((c) => t >= c && t < c + 0.12) ? 0.92 : 1})` }}>+ Add agent</div>
-          <div style={{ marginTop: 24, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            {Array.from({ length: made }, (_, i) => <div key={i} style={{ padding: "16px 20px", borderRadius: 14, background: "#1C1727", border: `1px solid ${LINE}`, fontFamily: MONO, fontSize: 24, color: TXT, transform: `scale(${pop(frame, L(clicks[i], a), 6)})` }}>🤖 worker_{i + 1} · role? prompt?</div>)}
+      <div style={{ position: "absolute", left: 40, top: 60, width: 1000, height: 640, borderRadius: 12, overflow: "hidden", background: "#1F1F1F", border: "1px solid #3C3C3C", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", fontFamily: MONO, fontSize: 21, fontVariantLigatures: "none" }}>
+        <div style={{ height: 40, background: "#181818", borderBottom: "1px solid #2B2B2B", display: "flex", alignItems: "center", padding: "0 14px", fontFamily: SEGOE, fontSize: 17, color: "#9D9D9D" }}><span style={{ color: "#3794FF", fontWeight: 900, marginRight: 16 }}>⟨⟩</span>File&nbsp;&nbsp;Edit&nbsp;&nbsp;Selection&nbsp;&nbsp;View<span style={{ margin: "0 auto", padding: "4px 60px", background: "#2A2A2A", border: "1px solid #3C3C3C", borderRadius: 6 }}>🔍 research-team</span><span style={{ letterSpacing: 18 }}>—☐✕</span></div>
+        <div style={{ height: 40, display: "flex", background: "#181818", fontFamily: SEGOE, fontSize: 17 }}><div style={{ padding: "0 18px", display: "flex", alignItems: "center", gap: 8, color: "#fff", background: "#1F1F1F", borderTop: "2px solid #0078D4" }}><span style={{ color: "#CB171E", fontWeight: 900, fontSize: 13 }}>!</span>agents.yaml ●</div></div>
+        <div style={{ position: "relative", height: 530, overflow: "hidden" }}>
+          <div style={{ position: "absolute", top: 8 - scroll, left: 0, right: 0 }}>
+            {lines.slice(0, shown).map((c, i) => <div key={i} style={{ display: "flex", height: 36, alignItems: "center", whiteSpace: "pre", color: "#D4D4D4" }}><div style={{ width: 64, textAlign: "right", paddingRight: 18, color: "#6E7681" }}>{i + 1}</div>{c}</div>)}
           </div>
         </div>
-      </Panel>
-      {t < 28.4 && <div style={{ position: "absolute", left: 330 + (t * 40 % 2), top: 150, fontSize: 64 }}>👆</div>}
-      {cross > 0 && <svg style={{ position: "absolute", left: 120, top: 80 }} width={840} height={620}><line x1={60} y1={60} x2={60 + 720 * cross} y2={60 + 500 * cross} stroke="#E5484D" strokeWidth={22} strokeLinecap="round" /><line x1={780} y1={60} x2={780 - 720 * cross} y2={60 + 500 * cross} stroke="#E5484D" strokeWidth={22} strokeLinecap="round" /></svg>}
-      <Row y={740}><Pill at={L(28.5, a)} bg="rgba(20,16,32,0.92)" color="#fff">no manual setup needed</Pill></Row>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 30, background: "#181818", borderTop: "1px solid #2B2B2B", display: "flex", alignItems: "center", fontFamily: SEGOE, fontSize: 16, color: "#9D9D9D" }}><div style={{ background: "#0078D4", color: "#fff", height: "100%", display: "flex", alignItems: "center", padding: "0 12px" }}>⟩⟨</div><span style={{ marginLeft: 14 }}>Ln {shown}, Col 1</span><span style={{ marginLeft: "auto", marginRight: 14 }}>YAML</span></div>
+      </div>
+      <div style={{ position: "absolute", right: 60, top: 120, padding: "10px 18px", borderRadius: 12, background: "rgba(20,16,32,0.92)", border: `1.5px solid ${LINE}`, fontFamily: MONO, fontSize: 28, color: "#fff" }}>workers: <span style={{ color: "#E5484D" }}>{Math.max(1, worker)}</span> / 300</div>
+      {cross > 0 && <svg style={{ position: "absolute", left: 40, top: 60 }} width={1000} height={640}><line x1={80} y1={60} x2={80 + 840 * cross} y2={60 + 520 * cross} stroke="#E5484D" strokeWidth={22} strokeLinecap="round" /><line x1={920} y1={60} x2={920 - 840 * cross} y2={60 + 520 * cross} stroke="#E5484D" strokeWidth={22} strokeLinecap="round" /></svg>}
+      <Row y={730}><Pill at={L(28.5, a)} bg="rgba(20,16,32,0.92)" color="#fff">no manual setup needed</Pill></Row>
     </>
   );
 };
 
+const PROMPT = "Compare 20 open-source AI tools that run on Windows: GitHub link, what it does, runs locally?, hardware. Put it all in one spreadsheet.";
 const Goal: React.FC = () => { // "you just describe the goal… divide the research and bring the results together"
   const a = 29.1; const frame = useCurrentFrame(); const t = useAbs(a);
-  const tasks = ["links", "features", "local?", "hardware", "licence", "OS"];
-  const fan = interpolate(t, [31.4, 32.0], [0, 1], clamp);
-  const filled = Math.round(interpolate(t, [33.1, 34.0], [0, 4], clamp));
+  const S = 0.78; // kimi.com home screenshot (1920x1200) scale
+  const sent = t >= 31.4;
+  const up = interpolate(t, [31.4, 31.9], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const merge = interpolate(t, [32.8, 33.3], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   return (
     <>
-      <Panel x={70} y={60} w={940} h={150} at={0} glow>
-        <div style={{ padding: "22px 30px", fontFamily: MONO, fontSize: 28, color: TXT, lineHeight: 1.45 }}>
-          <span style={{ color: VIO }}>goal ›</span> <Typewriter text="Compare 20 open-source AI tools for Windows. Put it all in one spreadsheet." delay={L(29.6, a)} cps={34} caretColor={VIO} />
-        </div>
-      </Panel>
-      <svg style={{ position: "absolute", left: 0, top: 0 }} width={1080} height={1000}>
-        {tasks.map((_, i) => <line key={i} x1={540} y1={210} x2={540 + (110 + i * 172 - 540) * fan} y2={210 + 110 * fan} stroke={VIO} strokeOpacity={0.6} strokeWidth={3} />)}
-      </svg>
-      {tasks.map((k, i) => t >= 31.5 + i * 0.08 ? (
-        <div key={k} style={{ position: "absolute", left: 50 + i * 172, top: 320, width: 150, padding: "12px 0", textAlign: "center", borderRadius: 14, background: "#1C1727", border: `1.5px solid ${VIO}`, fontFamily: MONO, fontSize: 21, color: TXT, transform: `scale(${pop(frame, L(31.5 + i * 0.08, a), 6)})` }}>🤖 {t >= 32.06 ? k : "agent"}</div>
-      ) : null)}
-      {t >= 32.8 && (
-        <Panel x={170} y={410} w={740} h={268} at={L(32.8, a)}>
-          {Array.from({ length: 4 }, (_, r) => (
-            <div key={r} style={{ display: "flex", alignItems: "center", height: 66, borderBottom: `1px solid ${LINE}`, padding: "0 20px", gap: 18, fontFamily: MONO, fontSize: 24, color: r < filled ? TXT : "transparent" }}>
-              <span style={{ fontSize: 30 }}>{TOOLS[r]}</span><span>github.com/…</span><span style={{ color: "#7DD3FC" }}>{r % 2 ? "✓ local" : "✓ local"}</span><span style={{ color: DIM }}>{["8 GB", "16 GB", "4 GB", "GPU", "8 GB"][r]}</span>{r < filled && <span style={{ marginLeft: "auto", color: VIO }}>✓</span>}
-            </div>
-          ))}
-        </Panel>
-      )}
-      <Row y={700}><Pill at={L(33.1, a)} bg={VIO} color="#0B0814">results merged into one sheet</Pill></Row>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1000, transform: `translateY(${-up * 40}px) scale(${1 - up * 0.42})`, transformOrigin: "50% 0%" }}>
+        <Chrome x={40} y={60} w={1000} h={560} at={0} glow={!sent} tabs={["Kimi"]} url={<>kimi.com</>}>
+          <Img src={staticFile("b/r20/kimi_home.png")} style={{ position: "absolute", left: -381, top: -234, width: 1920 * S, height: 1200 * S }} />
+          <div style={{ position: "absolute", left: 62, top: 140, width: 870, minHeight: 44, background: "#1F1F1F", fontFamily: INTER, fontSize: 21, lineHeight: 1.35, color: "#fff" }}>
+            {t >= 29.6 && <Typewriter text={PROMPT} delay={L(29.6, a)} cps={72} caret={!sent} caretColor="#fff" />}
+          </div>
+          {sent && t < 31.6 && <div style={{ position: "absolute", left: 857, top: 196, width: 40, height: 40, borderRadius: 99, background: "#fff", opacity: 0.6 }} />}
+        </Chrome>
+      </div>
+      {t >= 31.5 && t < 33.3 && REPOS.slice(0, 10).map((r, i) => {
+        const c = i % 5, row = Math.floor(i / 5);
+        const x = 40 + c * 202, y = 380 + row * 175;
+        return <div key={i} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${(540 - x - 95) * merge}px, ${(560 - y) * merge}px) scale(${1 - merge * 0.7})`, opacity: 1 - merge }}><Mini i={i} x={x} y={y} w={190} at={L(31.5 + i * 0.05, a)} label={r[0]} prog={interpolate(t, [31.8, 32.7 + rnd(i) * 0.4], [0, 1], clamp)} /></div>;
+      })}
+      {t >= 33.1 && <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(0.62)", transformOrigin: "540px 300px" }}><Excel x={40} y={300} w={1000} h={630} t={99} at={L(33.1, a)} /></div>}
+      <Row y={740}><Pill at={L(33.1, a)} bg={VIO} color="#0B0814">results merged into one sheet</Pill></Row>
     </>
   );
 };
@@ -386,10 +438,10 @@ const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
 };
 const OPEN_END = 0; // the AI shot now lands on the "tokens wasted" line, not the opening
 type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [ // Higgsfield clips: 28 + 10 + 10 = 48 credits
-  { a: 16.3, b: 17.95, src: "b/r20/ai_hero.mp4", from: 1.4, tag: "🗂️ a LOT of tabs" },
-  { a: 24.9, b: 26.1, src: "b/r20/ai_conductor.mp4", from: 1.2, tag: "🎼 all working in parallel" },
-  { a: 34.3, b: 35.8, src: "b/r20/ai_check.mp4", from: 2.3, tag: "🔗 check the sources" },
+const AI: AiClip[] = [ // v2 photoreal: 28 + 12 + 12 = 52 credits
+  { a: 16.3, b: 17.95, src: "b/r20/ai_tabs2.mp4", from: 2.2, tag: "🗂️ a LOT of tabs" },
+  { a: 24.9, b: 26.1, src: "b/r20/ai_wall2.mp4", from: 2.6, tag: "⚡ all working in parallel" },
+  { a: 34.3, b: 35.8, src: "b/r20/ai_link2.mp4", from: 0, tag: "🔗 check the sources" },
 ];
 const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
   const frame = useCurrentFrame(); const dur = f(c.b - c.a);
@@ -434,7 +486,7 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
         <OffthreadVideo src={staticFile(BASE)} muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
       </div>
       {/* the pop-out: the cut-out person, only above the card edge */}
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 0 18px rgba(167,139,250,0.35))" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 80, overflow: "hidden", WebkitMaskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)`, maskImage: `linear-gradient(180deg, #000 0px, #000 ${CARD.y + 24}px, transparent ${CARD.y + 80}px)` }}>
         <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
       </div>
     </Stage>
@@ -442,7 +494,7 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
 };
 const Shot: React.FC<{ s: Seg; prev?: Seg }> = ({ s, prev }) => {
   const frame = useCurrentFrame(); const { durationInFrames: dur } = useVideoConfig(); void dur;
-  const k = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 5], [0, 1], clamp);
+  const k = 1;
   const z = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 8], [1.04, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
   const off = f(s.a);
   return (
@@ -482,10 +534,10 @@ export const Reel20: React.FC = () => {
   const punch = 1;
   const sfx: [number, string, number][] = [
     [0.05, "blip", 0.1], [0.75, "impact", 0.08], [1.0, "swish", 0.06], [2.25, "pop", 0.1], [2.5, "whoosh", 0.05], [3.1, "swish", 0.06],
-    [3.5, "pop", 0.1], [4.0, "whoosh", 0.06], [4.85, "swish", 0.06], [6.5, "ding", 0.07], [6.9, "typing", 0.08], [8.94, "pop", 0.1],
+    [3.5, "pop", 0.1], [4.0, "whoosh", 0.06], [4.85, "swish", 0.06], [6.5, "ding", 0.07], [6.9, "click", 0.06], [7.4, "click", 0.06], [8.94, "pop", 0.1],
     [9.86, "click", 0.1], [10.54, "click", 0.1], [12.16, "click", 0.1], [13.32, "click", 0.1], [14.84, "ding", 0.08], [15.4, "typing", 0.1],
     [16.3, "impact", 0.08], [17.7, "swish", 0.07], [19.2, "ding", 0.08], [20.5, "pop", 0.1], [22.4, "uplink", 0.08], [24.6, "blip", 0.08],
-    [24.9, "whoosh", 0.06], [26.4, "click", 0.1], [26.8, "click", 0.1], [27.15, "click", 0.1], [27.5, "click", 0.1], [27.85, "click", 0.1],
+    [24.9, "whoosh", 0.06], [26.2, "typing", 0.12],
     [28.45, "glitch", 0.08], [29.6, "typing", 0.12], [31.5, "signal", 0.07], [33.1, "ding", 0.08], [34.3, "whoosh", 0.06], [35.9, "pop", 0.1],
     [41.9, "pop", 0.12], [D.duration + 1.2, "8bit_levelup", 0.08],
   ];
