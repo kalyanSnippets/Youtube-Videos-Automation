@@ -141,6 +141,13 @@
       "when": 1796191811157,
       "tag": "0019_step_rules_autopilot",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796272044677,
+      "tag": "0020_script_plan",
+      "breakpoints": true
     }
   ]
 }

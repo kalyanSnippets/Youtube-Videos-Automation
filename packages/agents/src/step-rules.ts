@@ -72,14 +72,14 @@ export const SUGGESTED_RULES: Record<RuleKey, string> = {
   methodology: `- Only for tests, experiments and comparisons.
 - Lock the rules before any result: same input/prompt for every tool, number of attempts, account tier and why, scoring and weights, what counts as free, trial and paid.
 - Never imply a winner.`,
-  script: `- English only. Teleprompter-ready, natural spoken English: short sentences, contractions, "you".
-- Structure: hook (first 10-15 s, specific, no greeting) → lock-in (2-3 sentences: the payoff, the proof, an open question) → value → earned rehook → core demo/proof → rehook only if natural → clear, qualified payoff → ONE aligned CTA.
-- Choose the best angle: Don't Ask (myth), Perspective, Solution, Problems, or Post (something worth saving). Don't force all five.
-- Long-form: 6-12 minutes at about 140 words per minute. Shorts/Reels: 25-60 seconds, one central idea.
-- Value before any subscribe ask; the subscribe ask explains what they'll keep getting.
-- Comment CTA must be true: "Comment <KEYWORD> and I'll reply with the link" (the bot really sends it). Never promise anything that won't exist.
-- Use only verified claims; keep each claim's safe wording. Separate spoken text from production notes.
-- Never "Hi guys, welcome back", never "AI is changing the world", no manufactured suspense.`,
+  script: `- Follow the AI with Kalyan Script Director guide (docs/SCRIPT_DIRECTOR.md): Kalyan explaining something fascinating to a friend. Natural, curious, useful; excitement through real discoveries, not forced hype.
+- Facts first: use only facts checked in the research. Say developer claims as claims. Never invent tests, results or personal experiences; unrecorded demo results stay as [after recording: …] cues.
+- Long videos: opening hook (0-30 s, no greeting) → background and the main question → 4-6 connected ideas with one developing example → mid-video rehook → one natural mid-video subscribe moment → payoff that answers the opening → ending CTA (comment question, reason to subscribe, tease the next video). 6-10 minutes unless the steps need more.
+- Each video type tells its story its own way: tutorial, test, news, comparison, explainer, list, GitHub Goldmine (1, 3 or 5 repos), build challenge.
+- Spoken words only in the script text; editing notes go in the visual notes. Few stage cues, no excessive fillers, varied rhythm.
+- Also give a Freestyle Cue Sheet (5-8 talking points), production notes and viewer resources.
+- Language: what Kalyan picks for each script (English by default).
+- Comment CTA must be true: "Comment <KEYWORD> and I'll reply with the link" on YouTube. Never promise automatic DMs unless they're set up.`,
   production: `- Real screen recordings and real results over generic stock footage.
 - Every demo beat: exact steps, commands or prompts, window and zoom, and the expected result to confirm on screen.
 - Privacy: close unrelated tabs, blur emails, keys and personal info.

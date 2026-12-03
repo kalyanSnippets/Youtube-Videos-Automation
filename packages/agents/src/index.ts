@@ -6,6 +6,7 @@ export * from "./runners/idea-research";
 export * from "./runners/competitor-analysis";
 export * from "./runners/claims";
 export * from "./runners/story";
+export * from "./runners/script-writer";
 export * from "./runners/production";
 export * from "./runners/assets";
 export * from "./runners/publish";

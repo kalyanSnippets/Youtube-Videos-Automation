@@ -4,11 +4,11 @@ import { ConfirmForm } from "@/components/confirm-form";
 import { deleteProjectAction } from "@/lib/actions/manage";
 import { StepBar } from "@/components/project/step-bar";
 
-/** Step by step: only Idea & Research for now. The older tabs still work by URL but aren't shown. */
+/** Step by step: Idea & Research, then Script. The older tabs still work by URL but aren't shown. */
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { project } = await getProjectDetail(id);
-  const step = project.currentStage === "IDEA_RESEARCH" || project.currentStage === "IDEA_SELECTED" ? 1 : 2;
+  const scriptApproved = !["IDEA_RESEARCH", "IDEA_SELECTED", "REFERENCES_ANALYSED", "CLAIMS_VERIFIED", "METHODOLOGY_READY", "SCRIPT_DRAFTED"].includes(project.currentStage);
 
   return (
     <div className="p-4 sm:p-6 max-w-[1200px] space-y-5">
@@ -26,7 +26,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
           label="Delete"
         />
       </div>
-      <StepBar current={step} projectId={id} />
+      <StepBar projectId={id} ideaPicked={Boolean(project.selectedIdeaId)} scriptApproved={scriptApproved} />
       {children}
     </div>
   );

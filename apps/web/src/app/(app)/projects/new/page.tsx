@@ -17,7 +17,7 @@ export default async function NewVideoPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
-      <StepBar current={1} />
+      <StepBar />
 
       <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent-cyan/15 via-bg-raised to-accent-purple/15 p-6 sm:p-10">
         <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent-cyan/20 blur-3xl" />

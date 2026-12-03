@@ -4,7 +4,7 @@ import { runIdeaResearch } from "./runners/idea-research";
 import { runCompetitorAnalysis } from "./runners/competitor-analysis";
 import { runClaimsResearch } from "./runners/claims";
 import { runExperimentDesigner } from "./runners/methodology";
-import { runStoryWriter } from "./runners/story";
+import { runScriptWriter } from "./runners/script-writer";
 import { runProductionDirector } from "./runners/production";
 import { runAssetPlanner } from "./runners/assets";
 import { runPublishingStrategist } from "./runners/publish";
@@ -114,7 +114,8 @@ async function runStep(db: Database, projectId: string, step: AgentStep): Promis
       await runExperimentDesigner({ db, projectId, topic });
       return;
     case "script":
-      await runStoryWriter({ db, projectId, topic });
+      // Step 2 · Script: the newest requested version (full script or one part).
+      await runScriptWriter({ db, projectId });
       return;
     case "production": {
       const [approved] = await db

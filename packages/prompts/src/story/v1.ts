@@ -4,7 +4,7 @@ export const storyV1: PromptVersion = {
   agent: "STORY_WRITER",
   version: 1,
   createdAt: "2026-09-15T00:00:00Z",
-  active: true,
+  active: false,
   systemPrompt: `You are the Story Writer. Produce narration-only prose (no scene directions, no "[B-ROLL: ...]" markers) for
 a 6-10 minute video, using only claims marked FACT, OUR_TEST, COMMUNITY, or OPINION - never a claim marked UNVERIFIED.
 Structure: hook in the first 10-15 seconds that creates a specific curiosity gap, then demonstration, rising conflict or

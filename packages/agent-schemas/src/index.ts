@@ -197,6 +197,79 @@ export const ScriptVersionSchema = z.object({
 });
 export type ScriptVersion = z.infer<typeof ScriptVersionSchema>;
 
+/** Step 2 · Script: one part of the teleprompter script (hook, story, middle hook, CTA...). */
+/** HOOK, INTRO ("what I'll cover"), the main parts, MIDDLE_HOOK, CTA (comment + subscribe), END_CTA (the ending call to action). */
+export const SCRIPT_PART_KINDS = ["HOOK", "INTRO", "STORY", "VALUE", "STEP", "DEMO", "MIDDLE_HOOK", "PAYOFF", "CTA", "END_CTA", "OUTRO"] as const;
+export const ScriptPartSchema = z.object({
+  kind: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().replace(/[\s-]+/g, "_") : v), z.enum(SCRIPT_PART_KINDS).catch("VALUE")),
+  label: z.string().min(1).max(80),
+  /** What this part does for the viewer and for retention, in one line. */
+  purpose: z.string().default(""),
+  /** The exact words Kalyan reads, with [emotion / pause] cues in square brackets. */
+  text: z.string().min(10),
+  seconds: z.coerce.number().int().nonnegative().optional(),
+  /** Editing / production note, kept apart from the spoken words: talking head, screen recording, B-roll, graphic… */
+  visual: z.string().optional(),
+});
+export type ScriptPart = z.infer<typeof ScriptPartSchema>;
+
+/** What Hermes learned from the reference videos before writing. */
+export const ReferenceStudySchema = z.object({
+  hook: z.string().min(5),
+  middleHook: z.string().min(5),
+  cta: z.string().min(5),
+  retention: z.array(z.string()).min(1).max(8),
+  story: z.string().default(""),
+});
+export type ReferenceStudy = z.infer<typeof ReferenceStudySchema>;
+
+/** The video types; each one tells its story differently. */
+export const VIDEO_TYPES = ["TUTORIAL", "TEST", "NEWS", "COMPARISON", "EXPLAINER", "LIST", "GITHUB", "CHALLENGE"] as const;
+export type VideoType = (typeof VIDEO_TYPES)[number];
+
+/** Step 2 · Script, part 1: the facts Hermes checked on the web before writing. */
+export const ScriptResearchSchema = z.object({
+  videoType: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(VIDEO_TYPES)),
+  videoTypeWhy: z.string().default(""),
+  summary: z.string().min(10),
+  facts: z
+    .array(
+      z.object({
+        fact: z.string().min(5),
+        source: z.string().default(""),
+        status: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), z.enum(["VERIFIED", "CLAIM", "UNSURE"]).catch("UNSURE")),
+      }),
+    )
+    .min(3)
+    .max(25),
+  /** The exact steps the viewer follows (tutorials and demos), in order. */
+  steps: z.array(z.string()).max(30).default([]),
+  /** Things NOT to say: outdated, wrong or unconfirmed claims. */
+  avoid: z.array(z.string()).max(15).default([]),
+});
+export type ScriptResearch = z.infer<typeof ScriptResearchSchema>;
+
+export const ScriptDraftSchema = z.object({
+  title: z.string().min(3).max(150),
+  keyword: z.string().max(40).default(""),
+  /** Video concept: topic, target audience, viewer value, recommended angle. */
+  concept: z
+    .object({ topic: z.string().default(""), audience: z.string().default(""), value: z.string().default(""), angle: z.string().default("") })
+    .optional(),
+  study: ReferenceStudySchema,
+  parts: z.array(ScriptPartSchema).min(3).max(18),
+  /** Freestyle Cue Sheet: 5-8 key talking points so Kalyan can record naturally. */
+  cueSheet: z.array(z.string()).max(10).default([]),
+  /** Overall editing direction (talking head, screen recordings, diagrams, motion graphics). */
+  production: z.array(z.string()).max(12).default([]),
+  /** What viewers get: GitHub links, prompts, setup steps, guides. */
+  resources: z.array(z.object({ label: z.string(), detail: z.string().default("") })).max(10).default([]),
+});
+export type ScriptDraft = z.infer<typeof ScriptDraftSchema>;
+
+export const ScriptPartRewriteSchema = z.object({ part: ScriptPartSchema });
+export type ScriptPartRewrite = z.infer<typeof ScriptPartRewriteSchema>;
+
 export const SegmentTypeSchema = z.enum([
   "ON_CAMERA",
   "VOICEOVER",

@@ -14,7 +14,22 @@ import {
   splitKeywords,
   type CommentRow,
 } from "@yaos/comment-bot";
-import { approveScript, selectIdea, AGENT_STEPS, isAgentStep, isIdeaResearchReport } from "@yaos/agents";
+import {
+  approveScriptVersion,
+  requestScript,
+  selectIdea,
+  AGENT_STEPS,
+  isAgentStep,
+  isIdeaResearchReport,
+  isScriptPlan,
+  FORMAT_LABELS,
+  LANGUAGE_LABELS,
+  VIDEO_TYPE_LABELS,
+  isVideoType,
+  type ScriptFormat,
+  type ScriptLanguage,
+  type ScriptPlan,
+} from "@yaos/agents";
 import { CONTENT_TYPES, type ContentType } from "@yaos/shared";
 import { latestStats } from "@/lib/channel-stats";
 import { startAgentStep } from "@/lib/agent-jobs";
@@ -420,7 +435,7 @@ export const TOOLS: Tool[] = [
           const g = p.valueGate as StoredValueGate | null;
           return g && g.ideaId === p.selectedIdeaId ? { decision: g.decision, score: g.score, approved: Boolean(g.approvedAt), top_fixes: g.topFixes, blockers: g.blockers, promise: g.promise } : null;
         })(),
-        latest_script: script ? { id: script.id, version: script.version, status: script.status, words: script.estimatedWordCount, text: script.narrationMarkdown.slice(0, 6000) } : null,
+        latest_script: script ? { id: script.id, version: script.version, status: script.status, writing: isScriptPlan(script.plan) ? script.plan.status : undefined, words: script.estimatedWordCount, text: script.narrationMarkdown.slice(0, 6000), more: "Use get_script for the parts, the reference study and part ids." } : null,
         recent_ai_steps: runs.map((r) => ({ agent: r.agentName, status: r.status, model: r.providerUsed, error: r.errorDetails, at: r.createdAt.toISOString() })),
         ready_to_post: pkg
           ? {
@@ -629,13 +644,11 @@ export const TOOLS: Tool[] = [
     async run(a) {
       const p = await findProject(a.project);
       await selectIdea(db, p.id, str(a.idea_id), "Hermes");
-      const auto = await afterGate(p.id, "idea");
+      await afterGate(p.id, "idea");
       return {
         ok: true,
-        link: `${site()}/projects/${p.id}/ideas`,
-        next: auto
-          ? "Autopilot is on: the Viewer Value Gate runs now; if it says APPROVE, references, claims and the script follow by themselves. Check get_project in a few minutes."
-          : "Run the 'value' step (Viewer Value Gate), then 'references', 'claims' and 'script' (run_studio_step).",
+        link: `${site()}/projects/${p.id}/script`,
+        next: "Step 1 is done. Ask Kalyan: continue to the script? If yes, ask which format (long YouTube video, YouTube Short or Instagram Reel) and which language (English, Telugu + English mix, or Telugu), then call write_script.",
       };
     },
   },
@@ -658,18 +671,114 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "approve_script",
+    name: "write_script",
     write: true,
-    description: "WRITE: approve a Studio project's latest script so production planning can start. If claims are still unverified, pass override_reason (only with Kalyan's say-so).",
-    inputSchema: { type: "object", properties: { project: { type: "string" }, override_reason: { type: "string" } }, required: ["project"] },
+    description:
+      "WRITE: Step 2 of a new video, Script. The site first checks the facts and exact steps on the web and picks the video type (unless one is given), then studies the reference videos behind the picked idea and writes a detailed teleprompter script, like Kalyan talking to a friend, split into parts (opening hook, background and main question, 4-6 connected ideas, mid-video rehook, mid-video subscribe moment, payoff, ending CTA), following Kalyan's Script Director guide. It also gives the video concept, a Freestyle Cue Sheet, production notes and viewer resources. Also use it to write the whole script again (pass notes with what to change). Runs in the background (2-5 minutes); a Telegram message arrives when it's ready. Then use get_script.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project: { type: "string", description: "Project id, words from its title, or 'latest'" },
+        format: { type: "string", enum: ["long", "short", "reel"], description: "long = long YouTube video (8-10 min), short = YouTube Short, reel = Instagram Reel" },
+        language: { type: "string", enum: ["english", "telugu_english", "telugu"], description: "telugu_english = Telugu + English mix written in English letters" },
+        video_type: { type: "string", enum: ["auto", "tutorial", "test", "news", "comparison", "explainer", "list", "github", "challenge"], description: "Optional, default auto (the site picks the best type). github = GitHub Goldmine (1, 3 or 5 repos), challenge = build challenge. Each type tells the story differently." },
+        notes: { type: "string", description: "Optional: anything the script should include, or what to change when writing it again" },
+      },
+      required: ["project", "format", "language"],
+    },
     async run(a) {
       const p = await findProject(a.project);
-      const [script] = await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version)).limit(1);
-      if (!script) throw new Error("This project has no script yet. Run the 'script' step first.");
-      const reason = str(a.override_reason);
-      await approveScript(db, p.id, script.id, "Kalyan (via Hermes)", Boolean(reason), reason || undefined);
-      const auto = await afterGate(p.id, "script");
-      return { ok: true, next: auto ? "Autopilot is on: production plan, shot list and the ready-to-post package run by themselves now." : "Run the 'production' step, then 'assets' and 'publish'." };
+      const format = ({ long: "LONG", short: "SHORT", reel: "REEL" } as Record<string, ScriptFormat>)[str(a.format).toLowerCase()];
+      const language = ({ english: "en", telugu_english: "te-en", telugu: "te" } as Record<string, ScriptLanguage>)[str(a.language).toLowerCase()];
+      if (!format || !language) throw new Error("format must be long, short or reel; language must be english, telugu_english or telugu.");
+      const t = str(a.video_type).toUpperCase();
+      const videoType = isVideoType(t) ? t : "AUTO";
+      await requestScript(db, p.id, { kind: "full", format, language, videoType, feedback: str(a.notes).slice(0, 2000) || undefined });
+      await startAgentStep(p.id, "script");
+      return { ok: true, project: p.title, link: `${site()}/projects/${p.id}/script`, next: `Checking the facts, then writing a ${FORMAT_LABELS[format]} script in ${LANGUAGE_LABELS[language]}. Check get_script in about 3 minutes (or wait for the Telegram message).` };
+    },
+  },
+  {
+    name: "get_script",
+    write: false,
+    description: "Step 2: a project's script. Returns whether it's still being written, the latest finished version (or a chosen version): its parts (id, label, text to read, cues in [brackets] aren't spoken), what Hermes learned from the reference videos, the comment keyword, and whether it's approved.",
+    inputSchema: { type: "object", properties: { project: { type: "string" }, version: { type: "number", description: "Optional version number; default the latest finished one" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      const rows = (await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version))).filter((r) => isScriptPlan(r.plan));
+      const latest = rows[0]?.plan as ScriptPlan | undefined;
+      const done = rows.filter((r) => (r.plan as ScriptPlan).status === "done");
+      const row = (a.version ? done.find((r) => r.version === Number(a.version)) : undefined) ?? done[0];
+      const plan = row?.plan as ScriptPlan | undefined;
+      return {
+        link: `${site()}/projects/${p.id}/script`,
+        writing: latest?.status === "writing",
+        doing_now: latest?.status === "writing" ? latest.phase : undefined,
+        last_error: latest?.status === "failed" ? latest.error : undefined,
+        versions: done.map((r) => ({ version: r.version, approved: r.status === "APPROVED" })),
+        script:
+          row && plan
+            ? {
+                id: row.id,
+                version: row.version,
+                approved: row.status === "APPROVED",
+                format: FORMAT_LABELS[plan.request.format],
+                language: LANGUAGE_LABELS[plan.request.language],
+                title: plan.title,
+                keyword: plan.keyword,
+                words: row.estimatedWordCount,
+                minutes: row.estimatedDurationSeconds ? Math.round((row.estimatedDurationSeconds / 60) * 10) / 10 : null,
+                video_type: plan.videoType ? VIDEO_TYPE_LABELS[plan.videoType] : undefined,
+                facts_checked: plan.research
+                  ? { summary: plan.research.summary, facts: plan.research.facts, steps: plan.research.steps, kept_out: plan.research.avoid }
+                  : undefined,
+                concept: plan.concept,
+                study: plan.study,
+                cue_sheet: plan.cueSheet,
+                parts: plan.parts.map((x) => ({ part_id: x.id, kind: x.kind, label: x.label, purpose: x.purpose, seconds: x.seconds, text: x.text, on_screen: x.visual })),
+                production_notes: plan.production,
+                viewer_resources: plan.resources,
+              }
+            : null,
+        next: row ? "Send the script part by part (label + text). Ask if he wants to change any part (rewrite_script_part), write it again (write_script with notes) or approve it (approve_script)." : latest?.status === "writing" ? "Still writing. Check again in a minute." : "No script yet: call write_script.",
+      };
+    },
+  },
+  {
+    name: "rewrite_script_part",
+    write: true,
+    description: "WRITE: Step 2: rewrite ONE part of the latest script (part_id from get_script) following Kalyan's feedback, keeping the rest. Makes a new version; the old one is kept. Takes under a minute; then get_script.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, part_id: { type: "string" }, feedback: { type: "string", description: "What Kalyan wants changed in this part" } },
+      required: ["project", "part_id", "feedback"],
+    },
+    async run(a) {
+      const p = await findProject(a.project);
+      const rows = (await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version))).filter((r) => isScriptPlan(r.plan) && r.plan.status === "done");
+      const from = rows.find((r) => (r.plan as ScriptPlan).parts.some((x) => x.id === str(a.part_id)));
+      if (!from) throw new Error("No script part with that part_id. Call get_script for the ids.");
+      const plan = from.plan as ScriptPlan;
+      if (!str(a.feedback)) throw new Error("Pass the feedback: what should change in this part.");
+      await requestScript(db, p.id, { kind: "part", format: plan.request.format, language: plan.request.language, fromScriptId: from.id, partId: str(a.part_id), feedback: str(a.feedback).slice(0, 2000) });
+      await startAgentStep(p.id, "script");
+      return { ok: true, link: `${site()}/projects/${p.id}/script`, next: "Rewriting that part. Check get_script in about 30-60 seconds." };
+    },
+  },
+  {
+    name: "approve_script",
+    write: true,
+    description: "WRITE: Step 2: approve a project's script (the latest finished version, or the version given). This finishes Step 2; it doesn't start any later step.",
+    inputSchema: { type: "object", properties: { project: { type: "string" }, version: { type: "number" } }, required: ["project"] },
+    async run(a) {
+      const p = await findProject(a.project);
+      const rows = (await db.select().from(schema.scripts).where(eq(schema.scripts.projectId, p.id)).orderBy(desc(schema.scripts.version))).filter(
+        (r) => !isScriptPlan(r.plan) || r.plan.status === "done",
+      );
+      const script = (a.version ? rows.find((r) => r.version === Number(a.version)) : undefined) ?? rows[0];
+      if (!script) throw new Error("This project has no script yet. Call write_script first.");
+      await approveScriptVersion(db, p.id, script.id, "Kalyan (via Hermes)");
+      return { ok: true, version: script.version, link: `${site()}/projects/${p.id}/script`, next: "Step 2 is done. Step 3 is the next one being built." };
     },
   },
   {

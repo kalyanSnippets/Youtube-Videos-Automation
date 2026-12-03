@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { db as defaultDb, schema } from "@yaos/database";
 import type { Database } from "@yaos/database";
 import { generateRouted, resolveAIProvider } from "@yaos/ai-providers";
-import { routeForAgent } from "./routes";
+import { loadRoutes, routeForAgent, type TaskKind } from "./routes";
 import { rulesPromptFor } from "./step-rules";
 import type { AIProviderId } from "@yaos/ai-providers";
 import { getPromptForAgent } from "@yaos/prompts";
@@ -21,6 +21,10 @@ export interface AgentRunContext<T> {
    * model's response silently truncates mid-JSON past its token budget, which surfaces as a
    * confusing "Unexpected end of JSON input" parse error rather than an obvious length error. */
   maxOutputTokens?: number;
+  /** Use this task kind's model (Settings → AI models) instead of the agent's usual one, e.g. "research" for a web-search step. */
+  taskKind?: TaskKind;
+  /** Replace the agent's registered system prompt (Kalyan's rules are still added). */
+  systemPrompt?: string;
   /** Builds the final structured result. Receives the raw provider text - MOCK's rawText carries a `_mock` flag your builder can ignore, since MOCK runners should build fixtures directly rather than parse it. */
   build: (rawText: string, providerId: AIProviderId) => T;
   /** Validates the built object; return {success:false} to trigger a retry-with-repair (real providers only - MOCK never fails validation). */
@@ -47,12 +51,13 @@ export interface AgentRunOutcome<T> {
 export async function runAgent<T>(ctx: AgentRunContext<T>): Promise<AgentRunOutcome<T>> {
   const db = ctx.db ?? defaultDb;
   const provider = resolveAIProvider(ctx.preferredProvider);
-  const basePrompt = getPromptForAgent(ctx.agentName);
+  const registered = getPromptForAgent(ctx.agentName);
+  const basePrompt = ctx.systemPrompt ? { ...registered, systemPrompt: ctx.systemPrompt } : registered;
   // Settings → Step rules: Kalyan's channel rules and this step's rules ride along every time.
   const rules = await rulesPromptFor(db, ctx.agentName).catch(() => "");
   const prompt = { ...basePrompt, systemPrompt: basePrompt.systemPrompt + rules };
   // Settings → AI models decides which model does this task (through Hermes when it's set up).
-  const route = await routeForAgent(db, ctx.agentName).catch(() => undefined);
+  const route = await (ctx.taskKind ? loadRoutes(db).then((r) => r[ctx.taskKind!]) : routeForAgent(db, ctx.agentName)).catch(() => undefined);
   const usesHermes = Boolean(route && process.env.HERMES_API_KEY);
 
   const [run] = await db

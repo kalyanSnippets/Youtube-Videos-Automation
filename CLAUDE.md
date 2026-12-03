@@ -43,17 +43,45 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     reach (20%) and engagement (15%).
   - Hermes writes 3 ideas in Kalyan's style from each video, plus "Market now" with 3 gap ideas.
   - His followed creators appear as a bonus section.
-  - Picking an idea brings up "Continue to script?", which goes to `/projects/[id]/next-step`
-    (a placeholder for now).
+  - Picking an idea brings up "Continue to script?", which goes to `/projects/[id]/script`
+    (`/next-step` redirects there).
   - From Telegram: the `start_idea_research` tool, then `get_project`, then `select_idea`.
-- **Step 2 · Script: next to build** once Step 1 is approved. The older steps (value gate,
-  references, claims, script, production, assets, publish) still exist in code, but the UI hides them.
+- **Step 1 is approved. Step 2 · Script is built and waiting for Kalyan's feedback.**
+  - Page: `/projects/[id]/script`. Runner: `runners/script-writer.ts`. Prompt: `prompts/src/story/v3.ts`,
+    built from Kalyan's canonical guide `docs/SCRIPT_DIRECTOR.md` (Elite Long-Form Script Director v1.1).
+    Follow that guide for any script change.
+  - Kalyan picks the format (Long, Short or Reel), the video type (Hermes picks by default; tutorial,
+    test, news, comparison, explainer, list, GitHub Goldmine, build challenge) and the language (English, Telugu + English mix in English
+    letters, or Telugu), plus optional notes.
+  - Research first: Hermes checks the facts and exact steps on the web (research model, own system
+    prompt via `runAgent`'s `taskKind` / `systemPrompt`) and picks the video type. Facts are VERIFIED,
+    CLAIM (developer's claim) or UNSURE. Shown as "Facts Hermes checked".
+  - Then it writes, using only the checked facts, with the story style for that video type. It studies
+    the reference videos from Step 1 (hook, middle hook, CTA, retention). The result is a detailed,
+    talking-to-a-friend teleprompter script. Spoken words only; editing notes per part in `visual`.
+  - Long scripts: opening hook → background and main question → 4-6 connected ideas → mid-video rehook
+    → mid-video subscribe moment → payoff → ending CTA. Too-short (point-to-point) scripts are sent
+    back once.
+  - Long scripts are 6-10 minutes by default, longer only when the steps need it.
+  - It also gives the video concept, a Freestyle Cue Sheet, production notes and viewer resources.
+  - Kalyan's saved Step rules win over the defaults. If he saved Script rules before, "Reset to
+    suggested" picks up the new ones.
+  - He can rewrite one part with feedback, write it all again, view any version, use the
+    teleprompter view, copy it, and approve. Approving doesn't start later steps.
+  - Each version is a `scripts` row. `scripts.plan` (jsonb) holds the request, the study and the
+    parts. It's added by migration 0020.
+  - From Telegram: `write_script`, `get_script`, `rewrite_script_part`, `approve_script`. Hermes
+    skill 1.8.0.
+- **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
+  claims, production, assets, publish) still exist in code, but the UI hides them.
 
 ## Testing locally
-- Start the database: `service postgresql start`.
+- Start the database: `service postgresql start`. In a fresh container, create the dev role and
+  database (`yaos` / `yaos_dev_password` / `yaos_dev`), then run `npx drizzle-kit migrate` in
+  `packages/database`.
 - Run test scripts from `apps/web/src` so imports resolve, then delete them afterwards:
   ```bash
-  npx tsx src/zz-test.mts
+  node ../../node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs src/zz-test.mts
   ```
 - Fake `fetch` for YouTube (googleapis.com) and Hermes (port 8642) to run the flow without real keys.
 - Dev server: `npx next dev -p 3100`. Set `APP_SECRET` (at least 16 characters) and `ADMIN_EMAILS`

@@ -48,7 +48,7 @@ export async function nextAfter(db: Database, projectId: string, finished: Step)
     case "methodology":
       return autopilot ? { next: "script" } : {};
     case "script":
-      return { gate: { title: `📝 The script for “${title}” is ready. Approve it to continue.`, path: link("script") } };
+      return { gate: { title: `📝 Your script for “${title}” is ready. Read it, change any part, then approve it.`, path: link("script") } };
     case "production":
       return autopilot ? { next: "assets" } : {};
     case "assets":
