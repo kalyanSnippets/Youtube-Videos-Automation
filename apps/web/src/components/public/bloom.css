@@ -25,7 +25,6 @@
   --section-gap-s: clamp(72px, 8vw, 120px); --section-gap: clamp(88px, 10vw, 144px);
   --bloom-warm: oklch(53% 0.145 36 / 0.08); --bloom-soft: oklch(66% 0.10 55 / 0.05);
   --umber-lit: oklch(99% 0.01 80 / 0.14); --tone-prompt-ink: oklch(45% 0.13 36); --tone-resource: oklch(50% 0.04 55 / 0.13);
-  --line-edge: oklch(46% 0.025 50); --line-mid: oklch(70% 0.018 60); --line-lo: oklch(84% 0.014 64);
 }
 
 .bloom {
@@ -259,33 +258,58 @@
   mask-image: radial-gradient(70% 62% at 50% 46%, currentColor 30%, transparent 100%);
   pointer-events: none;
 }
-.bl-ruler {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 20px 0;
-  font-family: var(--font-code);
-  font-size: 0.6875rem;
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-}
-.bl-hairline {
-  --hairline-plate: var(--color-sheet);
-  --hairline-hi: var(--color-accent);
-  --hairline-edge: var(--line-edge);
-  --hairline-mid: var(--line-mid);
-  --hairline-lo: var(--line-lo);
-  --hairline-stroke: 1;
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 5 / 4;
-}
 .bl-clip {
   --c: var(--lane-1);
   border-radius: var(--radius-clip);
   background: linear-gradient(color-mix(in oklab, var(--c) 18%, var(--color-sheet)), color-mix(in oklab, var(--c) 28%, var(--color-sheet)));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 42%, transparent), inset 0 1px 0 var(--hi);
+}
+
+/* The channel timeline: tracks of clips, a lens, and a playhead. */
+.bl-track { border-radius: var(--radius-inner); background: var(--color-paper-2); box-shadow: inset 0 1px 2px var(--shade-1); }
+.bl-take {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 8px;
+  border-radius: var(--radius-clip);
+  overflow: hidden;
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--shade-1);
+  will-change: transform, width;
+}
+.bl-take img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; filter: saturate(0.4) sepia(0.3); transition: filter var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.bl-take::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--shade-1); pointer-events: none; transition: box-shadow var(--dur-short) var(--ease-out); }
+.bl-take[data-open="1"] img { opacity: 1; filter: saturate(0.85); }
+.bl-take[data-active="1"] img { filter: none; }
+.bl-take[data-active="1"]::after { box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 2px var(--color-accent); }
+.bl-take:focus-visible { outline-offset: 3px; }
+.bl-playhead { position: absolute; top: -10px; bottom: 0; left: 0; width: 0; pointer-events: none; z-index: 2; }
+.bl-playhead::before { content: ""; position: absolute; top: 14px; bottom: 0; left: -0.5px; width: 1px; background: var(--color-accent); }
+.bl-playhead::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(120% 110% at 50% 18%, var(--rubber-hi), var(--rubber) 48%, var(--rubber-lo));
+  box-shadow: inset 0 1px 0.5px var(--hi), 0 3px 6px -2px var(--shade-3);
+}
+.bl-playhead__date {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  box-shadow: 0 0 0 1px var(--shade-1);
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  color: var(--color-ink-2);
+  white-space: nowrap;
 }
 
 /* Figures: the one serif moment, and real numbers beside it. */

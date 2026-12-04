@@ -5,8 +5,8 @@ import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/sit
 import { ChannelBrowser } from "@/components/public/channel-browser";
 import type { GridItem } from "@/components/public/resource-grid";
 import { NewsletterForm } from "@/components/public/newsletter-form";
-import { TapeStack } from "@/components/public/tape-stack";
-import { descriptionSummary, formatDate, videoDetailParts } from "@/lib/video-details";
+import { ChannelTimeline, type TimelineVideo } from "@/components/public/channel-timeline";
+import { descriptionSummary, formatDate, formatDuration, videoDetailParts } from "@/lib/video-details";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,13 @@ export default async function HomePage() {
   const [settings, resources, videos, stats] = await Promise.all([getPublicSettings(), getPublicResources(), getPublicVideos(), getPublicStats()]);
   const yt = videos.filter((v) => v.platform === "YOUTUBE");
   const ig = videos.filter((v) => v.platform === "INSTAGRAM");
-  const latest = videos.slice(0, 6).map((v) => ({ href: `/v/${v.slug}`, title: v.title }));
+  const clip = (v: PublicVideoCard): TimelineVideo => ({
+    href: `/v/${v.slug}`,
+    title: v.title,
+    thumb: v.thumb,
+    date: formatDate(v.publishedAt),
+    meta: [formatDuration(v.durationSeconds), v.views != null ? `${compact.format(v.views)} views` : null].filter(Boolean).join(" · ") || null,
+  });
 
   return (
     <PublicShell>
@@ -104,16 +110,11 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="bl-stage">
+            <div className="bl-stage flex min-h-[440px] flex-col lg:min-h-[580px]">
               <div className="bl-roll" aria-hidden />
-              <div className="bl-ruler" aria-hidden>
-                <span>0:00</span>
-                <span>0:15</span>
-                <span>0:30</span>
-                <span>0:45</span>
-                <span>1:00</span>
+              <div className="relative flex flex-1 flex-col">
+                <ChannelTimeline long={yt.filter((v) => v.format !== "SHORT").map(clip)} shorts={yt.filter((v) => v.format === "SHORT").map(clip)} />
               </div>
-              <TapeStack videos={latest} />
             </div>
           </div>
         </section>
