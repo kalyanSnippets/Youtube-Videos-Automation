@@ -14,7 +14,7 @@ export const viewport: Viewport = { themeColor: "#f9f4ee" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getPublicSettings().catch(() => null);
-  return { title: s ? `${s.siteName} · Free AI prompts and resources` : "Free AI prompts and resources", description: s?.tagline };
+  return { title: s ? `${s.siteName} · Free Resources` : "Free Resources", description: s?.tagline };
 }
 
 function toItem(v: PublicVideoCard): GridItem {
@@ -25,7 +25,7 @@ function toItem(v: PublicVideoCard): GridItem {
     keywords: v.keyword && v.hasContent ? [v.keyword.split(",")[0]!.trim()] : [],
     thumbnail: v.thumb,
     // Only videos with something to take away get a label; the rest just show their details.
-    badge: v.hasContent ? (v.kind === "prompt" ? "Free prompt" : "Free resource") : undefined,
+    badge: v.hasContent ? "Free Resource" : undefined,
     badgeTone: v.kind === "prompt" ? "prompt" : "resource",
     meta: videoDetailParts(v).join(" · ") || undefined,
   };
@@ -96,7 +96,7 @@ export default async function HomePage() {
           <div className="bl-container grid items-center gap-12 lg:min-h-[calc(100dvh-76px-48px)] lg:grid-cols-[5fr_7fr] lg:gap-20">
             <div className="bl-settle space-y-6">
               <h1 className="bl-display" style={{ "--i": 0 } as React.CSSProperties}>
-                Free AI prompts from every video
+                Free Resources
               </h1>
               <p className="bl-lead" style={{ "--i": 1 } as React.CSSProperties}>
                 {settings.tagline}
@@ -104,7 +104,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-2" style={{ "--i": 2 } as React.CSSProperties}>
                 <FollowCta links={settings.follow} />
                 <a href="#browse" className="bl-link">
-                  Find the prompt from a video
+                  Find a resource from a video
                 </a>
               </div>
             </div>
@@ -123,9 +123,9 @@ export default async function HomePage() {
         <section id="browse" className="scroll-mt-6 pt-[var(--section-gap)]">
           <div className="bl-container space-y-12">
             <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-8">
-              <h2 className="bl-section lg:col-span-6">Find the prompt from a video</h2>
+              <h2 className="bl-section lg:col-span-6">Find the resource from a video</h2>
               <p className="bl-lead lg:col-span-5 lg:col-start-8">
-                Search a title, or the keyword you commented. Every prompt opens on its own page, ready to copy.
+                Search a title, or the keyword you commented. Every resource opens on its own page, ready to copy or download.
               </p>
             </div>
             <ChannelBrowser
@@ -150,7 +150,7 @@ export default async function HomePage() {
             <div className="bg-[var(--color-paper-2)] py-[var(--section-gap-s)]">
               <div className="bl-container grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8">
                 <div className="space-y-4 lg:col-span-6">
-                  <h2 className="bl-section">New prompts, by email</h2>
+                  <h2 className="bl-section">New resources, by email</h2>
                   <p className="bl-lead">One short email when a new video comes out with something to take away. Leave any time.</p>
                 </div>
                 <div className="lg:col-span-5 lg:col-start-8">

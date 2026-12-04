@@ -9,7 +9,7 @@ export interface GridItem {
   summary: string | null;
   keywords: string[];
   thumbnail?: string | null;
-  /** Small label, e.g. "Free prompt" or "Free resource". */
+  /** Small label, e.g. "Free Resource". */
   badge?: string;
   badgeTone?: "prompt" | "resource" | "dim";
   /** Extra text shown next to the badge and included in search, e.g. the date. */

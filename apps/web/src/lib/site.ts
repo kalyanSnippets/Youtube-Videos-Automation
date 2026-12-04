@@ -7,7 +7,7 @@ export type Resource = typeof schema.resources.$inferSelect;
 export const DEFAULT_SETTINGS: SiteSettings = {
   id: 1,
   siteName: "AI with Kalyan",
-  tagline: "Free AI prompts and templates from my videos. Copy, paste, create.",
+  tagline: "Free AI resources from my videos: guides, templates and prompts. Copy, paste, create.",
   about: "",
   youtubeUrl: null,
   instagramUrl: null,

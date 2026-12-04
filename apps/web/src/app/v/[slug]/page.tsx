@@ -54,7 +54,7 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
 
   // What to show: the uploaded document as it looks (PDF drawn page by page, Word/Markdown formatted),
   // a pasted resource laid out as a document, or a prompt in a copy box.
-  const name = video.resourceTitle || video.attachment?.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ") || (video.kind === "prompt" ? "Prompt from this video" : "Resource from this video");
+  const name = video.resourceTitle || video.attachment?.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ") || "Resource from this video";
   let viewer: React.ReactNode = null;
   if (video.attachment) {
     const url = `/v/${video.slug}/file`;
@@ -133,7 +133,7 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
             </section>
           )}
 
-          {settings.newsletterEnabled && <NewsletterForm source={video.slug} title="New prompts, by email" />}
+          {settings.newsletterEnabled && <NewsletterForm source={video.slug} title="New resources, by email" />}
         </div>
       </main>
       <PublicFooter settings={settings} />

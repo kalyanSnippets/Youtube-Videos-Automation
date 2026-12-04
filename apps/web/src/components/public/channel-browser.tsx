@@ -87,7 +87,7 @@ export function ChannelBrowser({ data }: { data: ChannelData }) {
           onChange={(e) => setQ(e.target.value)}
           type="search"
           name="q"
-          aria-label="Search videos, prompts and resources"
+          aria-label="Search videos and resources"
           placeholder="Search a title or a keyword"
           autoComplete="off"
           className="bl-input"

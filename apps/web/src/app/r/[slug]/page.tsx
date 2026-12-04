@@ -39,7 +39,7 @@ export default async function ResourcePage({ params }: { params: Promise<{ slug:
       <main className="flex-1">
         <div className="bl-narrow space-y-10 pt-6 sm:pt-10">
           <Link href="/#browse" className="bl-quiet inline-flex items-center gap-1.5 text-[0.9375rem] font-medium">
-            <ArrowLeft size={16} aria-hidden /> All prompts
+            <ArrowLeft size={16} aria-hidden /> All resources
           </Link>
           <div className="space-y-4">
             <h1 className="bl-title">{resource.title}</h1>
@@ -87,7 +87,7 @@ export default async function ResourcePage({ params }: { params: Promise<{ slug:
             </section>
           )}
 
-          {settings.newsletterEnabled && <NewsletterForm source={resource.slug} title="New prompts, by email" />}
+          {settings.newsletterEnabled && <NewsletterForm source={resource.slug} title="New resources, by email" />}
         </div>
       </main>
       <PublicFooter settings={settings} />

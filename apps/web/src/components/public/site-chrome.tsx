@@ -73,7 +73,7 @@ export async function PublicHeader({ settings }: { settings: ChromeSettings }) {
         </Link>
         <nav className="flex items-center gap-2 sm:gap-3" aria-label="Main">
           <Link href="/#browse" className="bl-quiet hidden px-2 text-[0.9375rem] font-medium md:inline">
-            Find a prompt
+            Free Resources
           </Link>
           <div className="hidden lg:block">
             <FollowCta links={links} size="sm" />
@@ -92,7 +92,7 @@ export function PublicFooter({ settings }: { settings: ChromeSettings }) {
         <div className="grid gap-10 border-t py-14 md:grid-cols-12 md:gap-8">
           <div className="space-y-3 md:col-span-7">
             <p className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.1] tracking-[var(--tracking-display)]">
-              Every prompt here is free to use in your own work.
+              Every resource here is free to use in your own work.
             </p>
             <p className="bl-label">
               © {new Date().getFullYear()} {settings.siteName}

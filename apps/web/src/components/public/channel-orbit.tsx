@@ -10,9 +10,10 @@ import { SiteLogo } from "@/components/site-logo";
  * turns the rings (dragging does the same on a phone); the video at the front of each ring grows
  * to full colour, and the caption names the one on the ring the pointer is nearer.
  *
- * The turn comes from the pointer's place across the stage, never from where thumbnails are drawn,
- * so nothing flickers. One spring carries it, running only while it moves; under reduced motion it
- * lands at once. At rest the newest video of each ring is at the front.
+ * Each video owns one slice of the stage's width (newest on the left), so the video under the
+ * pointer's place is exactly the one that lands at the front. Only the ring the pointer is on turns.
+ * Each ring has its own spring, running only while it moves; under reduced motion it lands at once.
+ * At rest the newest video of each ring is at the front.
  */
 
 export interface OrbitVideo {
@@ -23,6 +24,7 @@ export interface OrbitVideo {
 }
 
 type Ring = { id: "long" | "short"; items: OrbitVideo[]; radius: number; dir: 1 | -1; aspect: number };
+type Spring = { x: number; v: number; k: number };
 
 export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: OrbitVideo[] }) {
   const rings: Ring[] = (
@@ -34,57 +36,58 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
 
   const boxRef = useRef<HTMLDivElement>(null);
   const els = useRef<(HTMLAnchorElement | null)[][]>([]);
-  const st = useRef({ x: 0, v: 0, t: 0, raf: 0, last: 0, reduced: false, drag: null as null | { x: number; t: number } });
+  /** One spring per ring. k is the target step (which video sits at the front), x the drawn turn. */
+  const springs = useRef<Spring[]>([]);
+  const st = useRef({ raf: 0, last: 0, reduced: false, drag: null as null | { x: number; k: number } });
   const ringOf = useRef<"long" | "short">(long.length ? "long" : "short");
   const [front, setFront] = useState<{ ring: "long" | "short"; index: number }>({ ring: ringOf.current, index: 0 });
-  const frontRef = useRef(front);
+
+  const spring = (ri: number) => (springs.current[ri] ??= { x: 0, v: 0, k: 0 });
+  /** The turn that puts step k of a ring exactly at the front. */
+  const turnFor = (ring: Ring, k: number) => -(k / ring.items.length) * Math.PI * 2 * ring.dir;
+  const mod = (k: number, n: number) => ((k % n) + n) % n;
 
   const draw = useCallback(() => {
     const box = boxRef.current;
     if (!box) return;
     const W = box.clientWidth, H = box.clientHeight;
     const cx = W / 2, cy = H / 2;
-    const fronts: Record<string, number> = {};
     rings.forEach((ring, ri) => {
       const n = ring.items.length;
+      const sp = spring(ri);
       const R = Math.min(W * ring.radius, H * (ring.id === "long" ? 0.8 : 0.5));
       const tilt = 0.5;
       // thumbnails shrink a little when a ring is crowded
       const crowd = Math.min(1, (2 * Math.PI * R) / n / (ring.id === "long" ? 70 : 34));
-      const baseH = (ring.id === "long" ? Math.min(80, W * 0.115) : Math.min(104, W * 0.15)) * (0.7 + 0.3 * crowd);
-      const h = baseH, w = h * ring.aspect;
+      const h = (ring.id === "long" ? Math.min(112, W * 0.15) : Math.min(150, W * 0.2)) * (0.8 + 0.2 * crowd);
+      const w = h * ring.aspect;
+      const angle = (i: number) => (i / n) * Math.PI * 2 + sp.x * ring.dir + Math.PI / 2;
       let best = -2, bi = 0;
-      ring.items.forEach((_, i) => {
-        const el = els.current[ri]?.[i];
-        if (!el) return;
-        const a = (i / n) * Math.PI * 2 + st.current.x * ring.dir + Math.PI / 2;
-        const z = Math.sin(a);
-        const x = cx + Math.cos(a) * R;
-        const y = cy + z * R * tilt + (ring.id === "short" ? R * 0.12 : 0);
-        const near = (z + 1) / 2;
-        const isFront = z > 0.985 - Math.min(0.2, 1.5 / n);
-        const s = 0.42 + near * 0.58 + (isFront ? 0.3 : 0);
-        el.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
-        el.style.width = `${w.toFixed(1)}px`;
-        el.style.height = `${h.toFixed(1)}px`;
-        el.style.zIndex = String(Math.round(near * 400) + (z > 0 ? 400 : 0) + (ring.id === "long" ? 1 : 0));
-        el.style.opacity = (0.14 + near ** 1.6 * 0.86).toFixed(3);
+      for (let i = 0; i < n; i++) {
+        const z = Math.sin(angle(i));
         if (z > best) {
           best = z;
           bi = i;
         }
-      });
+      }
       ring.items.forEach((_, i) => {
         const el = els.current[ri]?.[i];
-        if (el) el.dataset.front = i === bi ? "1" : "0";
+        if (!el) return;
+        const a = angle(i);
+        const z = Math.sin(a);
+        const x = cx + Math.cos(a) * R;
+        const y = cy + z * R * tilt + (ring.id === "short" ? R * 0.12 : 0);
+        const near = (z + 1) / 2;
+        const isFront = i === bi;
+        const s = 0.45 + near * 0.55 + (isFront ? 0.3 : 0);
+        el.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
+        el.style.width = `${w.toFixed(1)}px`;
+        el.style.height = `${h.toFixed(1)}px`;
+        el.style.zIndex = String(Math.round(near * 400) + (z > 0 ? 400 : 0) + (ring.id === "long" ? 1 : 0) + (isFront ? (ring.id === ringOf.current ? 1000 : 10) : 0));
+        el.style.opacity = (0.16 + near ** 1.6 * 0.84).toFixed(3);
+        el.dataset.front = isFront ? "1" : "0";
       });
-      fronts[ring.id] = bi;
     });
-    const next = { ring: ringOf.current, index: fronts[ringOf.current] ?? 0 };
-    if (next.ring !== frontRef.current.ring || next.index !== frontRef.current.index) {
-      frontRef.current = next;
-      setFront(next);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [long, shorts]);
 
@@ -93,27 +96,50 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
       const s = st.current;
       const dt = Math.min(0.032, (now - (s.last || now)) / 1000);
       s.last = now;
-      if (s.reduced) {
-        s.x = s.t;
-        s.v = 0;
-      } else {
-        s.v += (120 * (s.t - s.x) - 22 * s.v) * dt;
-        s.x += s.v * dt;
-      }
+      let moving = false;
+      rings.forEach((ring, ri) => {
+        const sp = spring(ri);
+        const t = turnFor(ring, sp.k);
+        if (s.reduced) {
+          sp.x = t;
+          sp.v = 0;
+        } else {
+          sp.v += (140 * (t - sp.x) - 24 * sp.v) * dt;
+          sp.x += sp.v * dt;
+        }
+        if (Math.abs(t - sp.x) > 0.0005 || Math.abs(sp.v) > 0.0005) moving = true;
+        else {
+          sp.x = t;
+          sp.v = 0;
+        }
+      });
       draw();
-      if (Math.abs(s.t - s.x) > 0.0005 || Math.abs(s.v) > 0.0005) s.raf = requestAnimationFrame(tick);
+      if (moving) s.raf = requestAnimationFrame(tick);
       else {
-        s.x = s.t;
-        draw();
         s.raf = 0;
         s.last = 0;
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [draw],
   );
   const wake = useCallback(() => {
     if (!st.current.raf) st.current.raf = requestAnimationFrame(tick);
   }, [tick]);
+
+  /** Point a ring at step k and name that video in the caption. */
+  const aim = (ri: number, k: number) => {
+    const ring = rings[ri];
+    if (!ring) return;
+    spring(ri).k = k;
+    if (ringOf.current !== ring.id) {
+      ringOf.current = ring.id;
+      draw();
+    }
+    const next = { ring: ring.id, index: mod(k, ring.items.length) };
+    setFront((f) => (f.ring === next.ring && f.index === next.index ? f : next));
+    wake();
+  };
 
   useEffect(() => {
     const box = boxRef.current;
@@ -130,13 +156,14 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
     };
   }, [draw]);
 
-  /** Which ring the pointer is nearer: inside the inner ellipse means Shorts. */
+  /** Which ring the pointer is on: inside the inner ellipse means Shorts. */
   const pickRing = (px: number, py: number, W: number, H: number) => {
-    if (rings.length < 2) return;
-    const inner = rings.find((r) => r.id === "short")!;
+    if (rings.length < 2) return 0;
+    const si = rings.findIndex((r) => r.id === "short");
+    const inner = rings[si]!;
     const R = Math.min(W * inner.radius, H * 0.5) * 1.25;
-    const d = Math.hypot((px - W / 2) / R, (py - H / 2) / (R * 0.4 + 60));
-    ringOf.current = d < 1 ? "short" : "long";
+    const d = Math.hypot((px - W / 2) / R, (py - H / 2 - R * 0.1) / (R * 0.4 + 70));
+    return d < 1 ? si : 1 - si;
   };
 
   const onMove = (e: React.PointerEvent) => {
@@ -144,19 +171,27 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
     if (!box) return;
     const r = box.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
-    pickRing(px, py, r.width, r.height);
     const s = st.current;
     if (e.pointerType === "mouse") {
-      // the whole width is one full turn, centred on rest
-      s.t = (0.5 - px / r.width) * Math.PI * 2;
+      // left edge is the newest video, right edge the oldest: each video owns its own slice of width
+      const ri = pickRing(px, py, r.width, r.height);
+      const n = rings[ri]!.items.length;
+      aim(ri, Math.min(n - 1, Math.max(0, Math.floor((px / r.width) * n))));
     } else if (s.drag) {
-      s.t = s.drag.t - ((e.clientX - s.drag.x) / r.width) * Math.PI * 2;
+      // on a phone, each finger-width of drag moves one video along
+      const ri = rings.findIndex((x) => x.id === ringOf.current);
+      const step = Math.max(28, r.width / rings[ri]!.items.length);
+      aim(ri, s.drag.k - Math.round((e.clientX - s.drag.x) / step));
     }
-    wake();
   };
   const onDown = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") st.current.drag = { x: e.clientX, t: st.current.t };
-    onMove(e);
+    if (e.pointerType === "mouse") return onMove(e);
+    const box = boxRef.current;
+    if (!box) return;
+    const r = box.getBoundingClientRect();
+    const ri = pickRing(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    ringOf.current = rings[ri]!.id;
+    st.current.drag = { x: e.clientX, k: spring(ri).k };
   };
   const onUp = () => {
     st.current.drag = null;
@@ -164,18 +199,16 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
   const onLeave = (e: React.PointerEvent) => {
     st.current.drag = null;
     if (e.pointerType === "mouse") {
-      st.current.t = 0;
-      ringOf.current = long.length ? "long" : "short";
+      rings.forEach((_, ri) => (spring(ri).k = 0));
+      const home = long.length ? "long" : "short";
+      ringOf.current = home;
+      draw();
+      setFront({ ring: home, index: 0 });
       wake();
     }
   };
   /** Keyboard: tabbing to a thumbnail turns its ring until it's at the front. */
-  const onFocus = (ri: number, i: number) => {
-    const ring = rings[ri]!;
-    ringOf.current = ring.id;
-    st.current.t = (-(i / ring.items.length) * Math.PI * 2) * ring.dir;
-    wake();
-  };
+  const onFocus = (ri: number, i: number) => aim(ri, i);
 
   if (!rings.length) return null;
   const ring = rings.find((r) => r.id === front.ring) ?? rings[0]!;
@@ -238,7 +271,7 @@ export function ChannelOrbit({ long, shorts }: { long: OrbitVideo[]; shorts: Orb
         {video && (
           <p className="min-w-0">
             <span className="bl-label block">
-              {ring.id === "long" ? "Video" : "Short"}
+              {ring.id === "long" ? "Video" : "Short"} {front.index + 1} of {ring.items.length}
               {video.meta ? ` · ${video.meta}` : ""}
             </span>
             <Link href={video.href} className="bl-link line-clamp-1 text-[1.0625rem]">

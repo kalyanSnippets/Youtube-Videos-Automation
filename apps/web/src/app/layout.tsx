@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: { default: "AI with Kalyan", template: "%s · AI with Kalyan" },
   icons: { icon: "/api/logo", apple: "/api/logo" },
-  description: "Free AI prompts and templates from AI with Kalyan videos. Copy, paste, create.",
+  description: "Free Resources from AI with Kalyan videos: guides, templates and prompts. Copy, paste, create.",
 };
 
 export const viewport: Viewport = {

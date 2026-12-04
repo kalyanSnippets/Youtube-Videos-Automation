@@ -58,7 +58,7 @@ export function NewsletterForm({ source, title }: { source: string; title?: stri
         </div>
       )}
       <p className={`bl-small min-h-[1lh] ${status === "error" ? "text-[var(--color-bad)]" : "bl-muted"}`} role={status === "error" ? "alert" : undefined}>
-        {status === "error" ? message : status === "done" ? "" : "Optional. One short email per new prompt. Unsubscribe any time."}
+        {status === "error" ? message : status === "done" ? "" : "Optional. One short email per new resource. Unsubscribe any time."}
       </p>
     </form>
   );
