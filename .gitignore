@@ -17,3 +17,6 @@ packages/remotion/out/
 .preview/
 apps/web/.next-new/
 apps/web/.next-old/
+
+# Hallmark design audit notes (local only)
+.hallmark/
