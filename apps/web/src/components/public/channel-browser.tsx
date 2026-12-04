@@ -69,15 +69,9 @@ export function ChannelBrowser({ data }: { data: ChannelData }) {
   }, [term, data]);
 
   const tabButton = (id: TabId, label: string, count?: string | null) => (
-    <button
-      key={id}
-      onClick={() => go(id)}
-      className={`rounded-xl px-4 py-2.5 text-sm font-medium border transition ${
-        tab === id ? "bg-bg-raised border-accent-cyan/40 text-text" : "border-border text-text-dim hover:text-text"
-      }`}
-    >
+    <button key={id} type="button" onClick={() => go(id)} aria-pressed={tab === id}>
       {label}
-      {count && <span className="ml-2 text-xs font-normal text-text-faint">{count}</span>}
+      {count && <span className="bl-count">{count}</span>}
     </button>
   );
 
@@ -85,59 +79,65 @@ export function ChannelBrowser({ data }: { data: ChannelData }) {
   const current = currentSubs.find((s) => s.id === sub) ?? currentSubs[0];
 
   return (
-    <div className="space-y-5">
-      <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-faint" />
+    <div className="space-y-8">
+      <div className="relative max-w-[42rem]">
+        <Search size={18} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" aria-hidden />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search videos, prompts, resources or keywords"
-          className="w-full rounded-xl bg-bg-panel border border-border pl-9 pr-3 py-3 text-sm focus:outline-none focus:border-accent-cyan/50"
+          type="search"
+          name="q"
+          aria-label="Search videos, prompts and resources"
+          placeholder="Search a title or a keyword"
+          autoComplete="off"
+          className="bl-input"
+          style={{ paddingLeft: 48 }}
         />
       </div>
 
       {searchResults ? (
         searchResults.length ? (
           searchResults.map((g) => (
-            <section key={g.label} className="space-y-3">
-              <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">{g.label}</h2>
+            <section key={g.label} className="space-y-5">
+              <h3 className="bl-item">{g.label}</h3>
               <CardGrid items={g.items} shape={g.shape} />
             </section>
           ))
         ) : (
-          <p className="text-center text-sm text-text-dim py-10">Nothing matches that search.</p>
+          <div className="bl-well px-6 py-12 text-center">
+            <p className="font-medium">Nothing matches &ldquo;{q.trim()}&rdquo;.</p>
+            <p className="bl-muted mt-1 text-[0.9375rem]">Try one word from the video title, or the keyword you commented.</p>
+          </div>
         )
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
-            {tabButton("youtube", "YouTube")}
-            {tabButton("instagram", "Instagram")}
-            {data.prompts.length > 0 && tabButton("prompts", "More resources", String(data.prompts.length))}
-          </div>
-
-          {tab !== "prompts" && (
-            <div className="flex flex-wrap items-center gap-2">
-              {currentSubs.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => go(tabOf(s.id), s.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs border transition ${
-                    current?.id === s.id ? "bg-accent-cyan/10 border-accent-cyan/40 text-accent-cyan" : "border-border text-text-dim hover:text-text"
-                  }`}
-                >
-                  {s.label} <span className="opacity-70">{lists[s.id].length}</span>
-                </button>
-              ))}
-
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="bl-seg" role="group" aria-label="Where">
+              {tabButton("youtube", "YouTube")}
+              {tabButton("instagram", "Instagram")}
+              {data.prompts.length > 0 && tabButton("prompts", "More resources", String(data.prompts.length))}
             </div>
-          )}
+            {tab !== "prompts" && (
+              <div className="bl-seg" role="group" aria-label="Format">
+                {currentSubs.map((s) => (
+                  <button key={s.id} type="button" onClick={() => go(tabOf(s.id), s.id)} aria-pressed={current?.id === s.id}>
+                    {s.label}
+                    <span className="bl-count">{lists[s.id].length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {tab === "prompts" ? (
             <CardGrid items={data.prompts} shape="none" />
           ) : current && lists[current.id].length ? (
             <CardGrid items={lists[current.id]} shape={current.shape} />
           ) : (
-            <p className="text-center text-sm text-text-dim py-10">Nothing here yet.</p>
+            <div className="bl-well px-6 py-12 text-center">
+              <p className="font-medium">Nothing here yet.</p>
+              <p className="bl-muted mt-1 text-[0.9375rem]">New videos show up here within the hour after they go live.</p>
+            </div>
           )}
         </>
       )}

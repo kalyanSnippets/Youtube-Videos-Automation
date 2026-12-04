@@ -166,3 +166,26 @@ export const getTextResourceHtml = unstable_cache(
   ["text-resource-html-v1"],
   { tags: [PUBLIC_TAG], revalidate: 86_400 },
 );
+
+export interface PublicStats {
+  /** YouTube subscribers, total channel views and videos, from the daily sync. */
+  youtube: { subscribers: number | null; views: number | null; videos: number | null } | null;
+  instagramFollowers: number | null;
+  /** The day the numbers were last synced (YYYY-MM-DD). */
+  day: string | null;
+}
+
+/** The channel's own live numbers for the home page; null parts are simply not shown. */
+export const getPublicStats = unstable_cache(
+  async (): Promise<PublicStats> => {
+    const { latestStats } = await import("@/lib/channel-stats");
+    const s = await latestStats().catch(() => ({ youtube: null, instagram: null }));
+    return {
+      youtube: s.youtube ? { subscribers: s.youtube.followers, views: s.youtube.views, videos: s.youtube.posts } : null,
+      instagramFollowers: s.instagram?.followers ?? null,
+      day: s.youtube?.day ?? s.instagram?.day ?? null,
+    };
+  },
+  ["public-stats-v1"],
+  { tags: [PUBLIC_TAG], revalidate: REVALIDATE },
+);

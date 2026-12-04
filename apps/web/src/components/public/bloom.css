@@ -1,0 +1,338 @@
+/* Hallmark · theme: bloom · genre: atmospheric · posture: committed · hero: stage · redesign: full · nav: edge-aligned · footer: statement */
+/* The public site (home, /v, /r, /privacy). Everything is scoped under .bloom so the admin keeps its own look. */
+
+:root {
+  --color-paper: oklch(97% 0.010 72); --color-paper-2: oklch(94.6% 0.013 70); --color-paper-3: oklch(91.5% 0.016 66);
+  --color-ink: oklch(21% 0.024 40); --color-ink-2: oklch(31% 0.022 46); --color-muted: oklch(49% 0.02 56);
+  --color-rule: oklch(88% 0.014 64); --color-sheet: oklch(98.7% 0.007 78);
+  --color-accent: oklch(53% 0.145 36); --color-accent-2: oklch(66% 0.10 55); --color-accent-soft: oklch(53% 0.145 36 / 0.11);
+  --color-accent-ink: oklch(98.5% 0.008 72); --color-focus: oklch(53% 0.145 36);
+  --color-ok: oklch(48% 0.09 150); --color-bad: oklch(50% 0.16 28);
+  --lane-1: oklch(50% 0.04 55); --lane-2: oklch(48% 0.105 28); --lane-3: oklch(70% 0.115 72); --lane-4: oklch(65% 0.085 12);
+  --grid-16: oklch(21% 0.024 40 / 0.035); --grid-beat: oklch(21% 0.024 40 / 0.075); --grid-bar: oklch(21% 0.024 40 / 0.15); --grid-row: oklch(21% 0.024 40 / 0.045);
+  --rubber: oklch(55% 0.15 34); --rubber-hi: oklch(66% 0.125 42); --rubber-lo: oklch(43% 0.125 31);
+  --umber: oklch(30% 0.03 45); --bezel: oklch(92.5% 0.014 68); --case: oklch(93.5% 0.012 70);
+  --hi: oklch(99.6% 0.006 80 / 0.75); --shade-1: oklch(21% 0.024 40 / 0.08); --shade-2: oklch(21% 0.024 40 / 0.16); --shade-3: oklch(30% 0.06 40 / 0.28);
+  --font-display: "Ranade", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "Gambarino", Georgia, serif; --font-code: "Geist Mono", ui-monospace, monospace;
+  --radius-card: 18px; --radius-inner: 10px; --radius-clip: 6px; --radius-pill: 999px;
+  --shadow-card: 0 1px 2px oklch(21% 0.024 40 / 0.06), 0 18px 36px -18px oklch(21% 0.024 40 / 0.26);
+  --shadow-lift: 0 2px 4px oklch(21% 0.024 40 / 0.07), 0 36px 72px -32px oklch(45% 0.1 40 / 0.34);
+  --tracking-display: -0.024em; --display-weight: 600;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --gutter: clamp(16px, 4.4vw, 64px);
+  --section-gap-s: clamp(72px, 8vw, 120px); --section-gap: clamp(88px, 10vw, 144px);
+  --bloom-warm: oklch(53% 0.145 36 / 0.08); --bloom-soft: oklch(66% 0.10 55 / 0.05);
+  --umber-lit: oklch(99% 0.01 80 / 0.14); --tone-prompt-ink: oklch(45% 0.13 36); --tone-resource: oklch(50% 0.04 55 / 0.13);
+  --line-edge: oklch(46% 0.025 50); --line-mid: oklch(70% 0.018 60); --line-lo: oklch(84% 0.014 64);
+}
+
+.bloom {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  font-weight: 400;
+  font-synthesis: none;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-paper-3) transparent;
+}
+.bloom * { border-color: var(--color-rule); }
+.bloom ::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+.bloom :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Two quiet blooms, fixed, never animated; and a grain over the paper. */
+.bloom::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(28vmax 24vmax at 92% 6%, var(--bloom-warm), transparent 70%),
+    radial-gradient(26vmax 22vmax at 4% 96%, var(--bloom-soft), transparent 70%);
+}
+.bloom::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.bloom h1, .bloom h2, .bloom h3 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+.bloom p, .bloom li { text-wrap: pretty; }
+
+.bl-container { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter); }
+.bl-narrow { width: 100%; max-width: 820px; margin-inline: auto; padding-inline: var(--gutter); }
+
+.bl-display { font-size: clamp(2.6rem, 5.2vw, 4.75rem); line-height: 1.04; max-width: 15ch; }
+.bl-title { font-size: clamp(2rem, 4.4vw, 3.5rem); line-height: 1.06; max-width: 24ch; }
+.bl-section { font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: 1.06; max-width: 22ch; }
+.bl-item { font-size: clamp(1.25rem, 1.7vw, 1.5625rem); line-height: 1.2; }
+.bl-lead { font-size: clamp(1.125rem, 1.45vw, 1.3125rem); line-height: 1.5; color: var(--color-ink-2); max-width: 46ch; }
+.bl-body { color: var(--color-ink-2); max-width: 68ch; }
+.bl-small { font-size: 0.875rem; line-height: 1.45; }
+.bl-label { font-size: 0.875rem; line-height: 1.3; font-weight: 500; color: var(--color-muted); }
+.bl-muted { color: var(--color-muted); }
+.bl-num { font-variant-numeric: tabular-nums; }
+
+/* Links: terracotta, underlined on hover. */
+.bl-link {
+  color: var(--color-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+.bl-link:hover { text-decoration-color: currentColor; }
+.bl-quiet { color: var(--color-muted); transition: color var(--dur-short) var(--ease-out); }
+.bl-quiet:hover { color: var(--color-ink); }
+
+/* The primary: a rubber cap in a recessed bezel, at the left of a sheet pill with its label. */
+.bl-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 24px 8px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: 0 0 0 1px var(--shade-1), 0 10px 22px -12px var(--shade-2), inset 0 1px 0 var(--hi);
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.bl-rec:hover { box-shadow: 0 0 0 1px var(--shade-2), 0 14px 26px -12px var(--shade-2), inset 0 1px 0 var(--hi); }
+.bl-rec__well {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--bezel), var(--color-paper-3));
+  box-shadow: inset 0 2px 3px var(--shade-2), 0 1px 0 var(--hi);
+}
+.bl-rec__cap {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--color-accent-ink);
+  background: radial-gradient(120% 110% at 50% 18%, var(--rubber-hi), var(--rubber) 48%, var(--rubber-lo));
+  box-shadow: inset 0 1px 0.5px var(--hi), 0 5px 9px -3px var(--shade-3);
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+.bl-rec:active .bl-rec__cap { transform: translateY(1px); box-shadow: inset 0 1px 0.5px var(--hi), 0 2px 4px -2px var(--shade-3); }
+.bl-rec__sub { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--color-muted); }
+
+
+
+/* Waiting on the viewer: the ring breathes slowly, and not at all under reduced motion. */
+.bl-rec[data-waiting="true"] .bl-rec__well { animation: bl-breathe 2.4s var(--ease-out) 3; }
+@keyframes bl-breathe {
+  0%, 100% { box-shadow: inset 0 2px 3px var(--shade-2), 0 1px 0 var(--hi), 0 0 0 0 var(--color-accent-soft); }
+  50% { box-shadow: inset 0 2px 3px var(--shade-2), 0 1px 0 var(--hi), 0 0 0 7px var(--color-accent-soft); }
+}
+
+/* Secondaries: a sheet pill with a shade ring and a lit top edge, or an umber pill. */
+.bl-pill, .bl-umber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.bl-pill { background: var(--color-sheet); color: var(--color-ink); box-shadow: 0 0 0 1px var(--shade-1), 0 8px 18px -10px var(--shade-2), inset 0 1px 0 var(--hi); }
+.bl-pill:hover { box-shadow: 0 0 0 1px var(--shade-2), 0 10px 20px -10px var(--shade-2), inset 0 1px 0 var(--hi); }
+.bl-umber { background: var(--umber); color: var(--color-accent-ink); box-shadow: inset 0 1px 0 var(--umber-lit), 0 8px 18px -10px var(--shade-3); }
+.bl-umber:hover { background: var(--color-ink-2); }
+.bl-pill:active, .bl-umber:active { transform: translateY(1px); }
+.bl-pill:disabled, .bl-umber:disabled { opacity: 0.55; cursor: not-allowed; }
+.bl-icon { min-width: 44px; padding: 0; }
+
+/* Inputs: 52px pills with a 1px muted edge; the focus ring is an outline. */
+.bl-input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.bl-input::placeholder { color: var(--color-muted); opacity: 1; }
+.bl-input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+
+/* Raised warm surfaces, never hairline boxes. */
+.bl-card { background: var(--color-sheet); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.bl-well { background: var(--color-paper-2); border-radius: var(--radius-card); }
+
+/* Small tags: the body face a step smaller, sentence case. */
+.bl-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+}
+.bl-tag[data-tone="prompt"] { background: var(--color-accent-soft); color: var(--tone-prompt-ink); }
+.bl-tag[data-tone="resource"] { background: var(--tone-resource); color: var(--color-ink-2); }
+
+/* A segmented control (the Switcher). */
+.bl-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  box-shadow: inset 0 1px 2px var(--shade-1);
+}
+.bl-seg button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+  transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+}
+.bl-seg button:hover { color: var(--color-ink); }
+.bl-seg button[aria-pressed="true"] { background: var(--color-sheet); color: var(--color-ink); box-shadow: 0 0 0 1px var(--shade-1), 0 4px 10px -6px var(--shade-2), inset 0 1px 0 var(--hi); }
+.bl-seg .bl-count { margin-left: 8px; font-weight: 400; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+/* The stage: a sheet holding the medium's grid (a video timeline), fading out from the centre. */
+.bl-stage { position: relative; border-radius: calc(var(--radius-card) + 6px); background: var(--color-sheet); box-shadow: var(--shadow-lift); overflow: hidden; }
+.bl-roll {
+  --beat: 40px; --row: 14px;
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-bar) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-beat) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-16) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-row) 1px, transparent 1px);
+  background-size: calc(var(--beat) * 4) 100%, var(--beat) 100%, calc(var(--beat) / 4) 100%, 100% var(--row);
+  -webkit-mask-image: radial-gradient(70% 62% at 50% 46%, currentColor 30%, transparent 100%);
+  mask-image: radial-gradient(70% 62% at 50% 46%, currentColor 30%, transparent 100%);
+  pointer-events: none;
+}
+.bl-ruler {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 20px 0;
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bl-hairline {
+  --hairline-plate: var(--color-sheet);
+  --hairline-hi: var(--color-accent);
+  --hairline-edge: var(--line-edge);
+  --hairline-mid: var(--line-mid);
+  --hairline-lo: var(--line-lo);
+  --hairline-stroke: 1;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+}
+.bl-clip {
+  --c: var(--lane-1);
+  border-radius: var(--radius-clip);
+  background: linear-gradient(color-mix(in oklab, var(--c) 18%, var(--color-sheet)), color-mix(in oklab, var(--c) 28%, var(--color-sheet)));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 42%, transparent), inset 0 1px 0 var(--hi);
+}
+
+/* Figures: the one serif moment, and real numbers beside it. */
+.bl-serif { font-family: var(--font-outlier); font-weight: 400; font-style: normal; letter-spacing: -0.02em; }
+.bl-figure-xl { font-size: clamp(6rem, 15vw, 12rem); line-height: 0.9; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.bl-figure { font-size: clamp(2.25rem, 4vw, 3.75rem); line-height: 1; font-weight: var(--display-weight); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+
+/* Video cards. */
+.bl-tile { display: flex; flex-direction: column; border-radius: var(--radius-card); background: var(--color-sheet); box-shadow: var(--shadow-card); overflow: hidden; transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.bl-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.bl-tile:active { transform: translateY(0); }
+.bl-tile:hover .bl-tile__title { color: var(--color-accent); }
+.bl-thumb { position: relative; background: var(--color-paper-3); }
+
+/* One reveal per page: the hero settles once. Content is visible without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .bl-settle > * { animation: bl-settle 0.6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+}
+@keyframes bl-settle { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bloom *, .bloom *::before, .bloom *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* Word / Markdown / text resources shown as a document page. */
+.doc-page {
+  color: var(--color-ink-2);
+  line-height: 1.65;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.doc-page h1 { font-size: 1.6em; font-weight: 600; margin: 0.2em 0 0.6em; line-height: 1.2; color: var(--color-ink); letter-spacing: -0.015em; }
+.doc-page h2 { font-size: 1.3em; font-weight: 600; margin: 1.4em 0 0.5em; line-height: 1.25; color: var(--color-ink); letter-spacing: -0.01em; }
+.doc-page h3, .doc-page h4 { font-size: 1.08em; font-weight: 600; margin: 1.2em 0 0.4em; color: var(--color-ink); }
+.doc-page p { margin: 0.6em 0; }
+.doc-page ul, .doc-page ol { margin: 0.6em 0; padding-left: 1.5em; }
+.doc-page ul { list-style: disc; }
+.doc-page ol { list-style: decimal; }
+.doc-page li { margin: 0.25em 0; }
+.doc-page a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.2em; }
+.doc-page strong, .doc-page b { font-weight: 600; color: var(--color-ink); }
+.doc-page em { font-style: italic; }
+.doc-page table { border-collapse: collapse; margin: 0.8em 0; width: 100%; font-size: 0.95em; }
+.doc-page th, .doc-page td { border-bottom: 1px solid var(--color-rule); padding: 0.5em 0.6em; text-align: left; vertical-align: top; }
+.doc-page th { font-weight: 600; color: var(--color-ink); }
+.doc-page code { font-family: var(--font-code); font-size: 0.88em; background: var(--color-paper-2); border-radius: 4px; padding: 0.1em 0.35em; }
+.doc-page pre { position: relative; background: var(--color-paper-2); border-radius: var(--radius-inner); padding: 0.9em 1em; margin: 0.8em 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.doc-page pre code { background: none; padding: 0; font-size: 0.88em; }
+.doc-page blockquote { background: var(--color-paper-2); border-radius: var(--radius-inner); padding: 0.7em 1em; color: var(--color-ink-2); margin: 0.8em 0; }
+.doc-page hr { border: 0; border-top: 1px solid var(--color-rule); margin: 1.4em 0; }
+.doc-page img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }

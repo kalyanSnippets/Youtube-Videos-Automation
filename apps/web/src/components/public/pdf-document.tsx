@@ -48,7 +48,7 @@ export function PdfDocument({ url, onText }: { url: string; onText?: (text: stri
           const viewport = page.getViewport({ scale: width / base.width });
 
           const sheet = document.createElement("div");
-          sheet.className = "relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black/5";
+          sheet.className = "relative mx-auto mb-4 overflow-hidden rounded-[var(--radius-inner)] bg-white shadow-[var(--shadow-card)]";
           sheet.style.width = `${Math.floor(viewport.width)}px`;
           sheet.style.height = `${Math.floor(viewport.height)}px`;
           sheet.style.setProperty("--scale-factor", String(viewport.scale));
@@ -94,9 +94,9 @@ export function PdfDocument({ url, onText }: { url: string; onText?: (text: stri
 
   return (
     <div>
-      {status === "loading" && <p className="py-10 text-center text-sm text-text-dim">Opening the document…</p>}
+      {status === "loading" && <p className="py-10 text-center text-sm text-[var(--color-muted)]">Opening the document…</p>}
       {status === "error" && (
-        <p className="py-10 text-center text-sm text-text-dim">
+        <p className="py-10 text-center text-sm text-[var(--color-muted)]">
           This document couldn&apos;t be shown here. Use the Download button above to open it.
         </p>
       )}

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-export function NewsletterForm({ source }: { source: string }) {
+/** The optional newsletter sign-up: one field and a button, on the Bloom paper. */
+export function NewsletterForm({ source, title }: { source: string; title?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const input = useRef<HTMLInputElement>(null);
   return (
     <form
-      className="panel p-5 sm:p-6 space-y-3"
+      className="space-y-3"
       onSubmit={async (e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
@@ -21,33 +23,43 @@ export function NewsletterForm({ source }: { source: string }) {
         if (res?.ok) setStatus("done");
         else {
           setStatus("error");
-          setMessage(json?.error ?? "Something went wrong. Try again.");
+          setMessage(json?.error ?? "That didn't go through. Check the address and try again.");
+          input.current?.focus();
         }
       }}
     >
-      <div>
-        <p className="font-semibold">Get new prompts by email</p>
-        <p className="text-sm text-text-dim">Optional. One short email when I post something new. Unsubscribe any time.</p>
-      </div>
+      {title && <p className="bl-item">{title}</p>}
       {status === "done" ? (
-        <p className="text-sm text-status-success">You're in! 🎉</p>
+        <p className="font-medium text-[var(--color-ok)]" role="status">
+          You&rsquo;re on the list. The next one comes to your inbox.
+        </p>
       ) : (
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label htmlFor={`nl-${source}`} className="sr-only">
+            Your email
+          </label>
           <input
+            ref={input}
+            id={`nl-${source}`}
             name="email"
             type="email"
+            inputMode="email"
+            autoComplete="email"
             required
-            placeholder="you@email.com"
-            className="flex-1 min-w-0 rounded-lg bg-bg-raised border border-border px-3 py-2 text-sm focus:outline-none focus:border-accent-cyan/50"
+            placeholder="you@example.com"
+            aria-invalid={status === "error" || undefined}
+            className="bl-input sm:flex-1"
           />
           {/* Honeypot: real people never see or fill this. */}
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-          <button disabled={status === "sending"} className="rounded-lg bg-accent-purple text-white font-medium text-sm px-4 py-2 disabled:opacity-50">
-            {status === "sending" ? "Joining…" : "Join"}
+          <button type="submit" disabled={status === "sending"} className="bl-umber h-[52px] px-6">
+            {status === "sending" ? "Joining…" : "Join the list"}
           </button>
         </div>
       )}
-      {status === "error" && <p className="text-sm text-status-danger">{message}</p>}
+      <p className={`bl-small min-h-[1lh] ${status === "error" ? "text-[var(--color-bad)]" : "bl-muted"}`} role={status === "error" ? "alert" : undefined}>
+        {status === "error" ? message : status === "done" ? "" : "Optional. One short email per new prompt. Unsubscribe any time."}
+      </p>
     </form>
   );
 }

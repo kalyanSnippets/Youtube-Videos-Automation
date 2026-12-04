@@ -18,7 +18,7 @@ export function HtmlDocument({ html }: { html: string }) {
       button.type = "button";
       button.dataset.copy = "";
       button.textContent = "Copy";
-      button.className = "absolute right-2 top-2 rounded-md bg-white/90 border border-black/10 px-2 py-0.5 text-xs font-medium text-[#1f2430] hover:bg-white";
+      button.className = "bl-pill absolute right-2 top-2 !min-h-[32px] !px-3 !text-[0.8125rem]";
       button.addEventListener("click", async () => {
         const copy = pre.cloneNode(true) as HTMLElement;
         copy.querySelector("button[data-copy]")?.remove();
@@ -33,7 +33,7 @@ export function HtmlDocument({ html }: { html: string }) {
           document.execCommand("copy");
           ta.remove();
         }
-        button.textContent = "Copied ✓";
+        button.textContent = "Copied";
         window.setTimeout(() => (button.textContent = "Copy"), 1500);
       });
       pre.style.paddingTop = "2.2em";
@@ -42,7 +42,7 @@ export function HtmlDocument({ html }: { html: string }) {
   }, [html]);
 
   return (
-    <div className="rounded-lg bg-white px-5 py-6 sm:px-10 sm:py-10 shadow-lg ring-1 ring-black/5">
+    <div className="bl-card px-5 py-6 sm:px-12 sm:py-12">
       <div ref={ref} className="doc-page" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );

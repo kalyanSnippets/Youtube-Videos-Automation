@@ -52,33 +52,33 @@ export function ResourceViewer({
   const isPdf = download?.name.toLowerCase().endsWith(".pdf");
 
   return (
-    <section className="space-y-3">
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-b border-border-subtle bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
-        <FileText size={22} className="shrink-0 text-accent-cyan" />
+    <section className="space-y-4">
+      <div className="bl-card sticky top-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+          <FileText size={19} aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-wide text-text-faint">{kind === "prompt" ? "Prompt" : "Resource"}</p>
+          <p className="bl-label">{kind === "prompt" ? "Prompt" : "Resource"}</p>
           <p className="truncate font-medium">{title}</p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           {download && (
-            <a
-              href={download.url}
-              className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-accent-cyan px-4 py-2.5 text-sm font-medium text-bg hover:brightness-110 sm:flex-none"
-            >
-              <Download size={15} /> {isPdf ? "Download PDF" : "Download"}
-              {download.size && <span className="hidden text-xs font-normal opacity-70 sm:inline">{download.size}</span>}
+            <a href={download.url} className="bl-umber flex-1 sm:flex-none">
+              <Download size={16} aria-hidden /> {isPdf ? "Download PDF" : "Download"}
+              {download.size && <span className="hidden font-normal opacity-75 sm:inline">{download.size}</span>}
             </a>
           )}
           <button
             type="button"
             onClick={copyAll}
             disabled={body.type === "pdf" && !pdfText}
-            className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium sm:flex-none disabled:opacity-50 ${
-              download ? "border border-border hover:border-accent-cyan/40" : "bg-accent-cyan text-bg hover:brightness-110"
-            }`}
+            className={`${download ? "bl-pill" : "bl-umber"} flex-1 sm:flex-none`}
           >
-            {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : copyLabel}
+            {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? "Copied" : copyLabel}
           </button>
+          <span className="sr-only" role="status">
+            {copied ? "Copied to the clipboard" : ""}
+          </span>
         </div>
       </div>
 
@@ -86,7 +86,7 @@ export function ResourceViewer({
         {body.type === "pdf" && <PdfDocument url={body.url} onText={onText} />}
         {body.type === "html" && <HtmlDocument html={body.html} />}
         {body.type === "prompt" && (
-          <pre className="panel whitespace-pre-wrap break-words p-4 sm:p-5 font-mono text-[13px] leading-relaxed text-text">{body.text}</pre>
+          <pre className="bl-card whitespace-pre-wrap break-words p-6 font-[inherit] text-[1rem] leading-[1.65] text-[var(--color-ink)] sm:p-8">{body.text}</pre>
         )}
       </div>
     </section>

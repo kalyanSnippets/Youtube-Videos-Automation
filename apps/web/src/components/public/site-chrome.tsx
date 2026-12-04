@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getPublicSettings } from "@/lib/public-data";
 import type { FollowLinks } from "@/lib/site";
+import { FollowCta } from "./follow-cta";
+import { SiteLogo } from "@/components/site-logo";
+import "./bloom.css";
 
 /** The few settings the header and footer need (from getPublicSettings, which is cached). */
 export interface ChromeSettings {
@@ -9,8 +12,21 @@ export interface ChromeSettings {
   instagramUrl: string | null;
   follow?: FollowLinks;
 }
-import { FollowCta } from "./follow-cta";
-import { SiteLogo } from "@/components/site-logo";
+
+/**
+ * Every public page sits in this: the Bloom paper, its two quiet blooms and grain, and the fonts.
+ * Scoped under .bloom so the admin area keeps its own dark look.
+ */
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="bloom">
+      <link rel="preconnect" href="https://api.fontshare.com" />
+      <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@400,500,600&f[]=gambarino@400&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" precedence="default" />
+      {children}
+    </div>
+  );
+}
 
 function YouTubeIcon() {
   return (
@@ -33,12 +49,12 @@ export function SocialLinks({ settings }: { settings: ChromeSettings }) {
   return (
     <div className="flex items-center gap-2">
       {settings.youtubeUrl && (
-        <a href={settings.youtubeUrl} target="_blank" rel="noopener" aria-label="YouTube" className="rounded-lg border border-border p-2 text-text-dim hover:text-text hover:border-accent-cyan/40">
+        <a href={settings.youtubeUrl} target="_blank" rel="noopener" aria-label="YouTube" className="bl-pill bl-icon">
           <YouTubeIcon />
         </a>
       )}
       {settings.instagramUrl && (
-        <a href={settings.instagramUrl} target="_blank" rel="noopener" aria-label="Instagram" className="rounded-lg border border-border p-2 text-text-dim hover:text-text hover:border-accent-cyan/40">
+        <a href={settings.instagramUrl} target="_blank" rel="noopener" aria-label="Instagram" className="bl-pill bl-icon">
           <InstagramIcon />
         </a>
       )}
@@ -49,18 +65,21 @@ export function SocialLinks({ settings }: { settings: ChromeSettings }) {
 export async function PublicHeader({ settings }: { settings: ChromeSettings }) {
   const links = settings.follow ?? (await getPublicSettings()).follow;
   return (
-    <header className="border-b border-border-subtle">
-      <div className="mx-auto max-w-5xl px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <SiteLogo size={32} />
-          <span className="font-semibold">{settings.siteName}</span>
+    <header className="relative z-10">
+      <div className="bl-container flex h-[76px] items-center justify-between gap-4">
+        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`${settings.siteName}, home`}>
+          <SiteLogo size={36} tone="public" />
+          <span className="truncate text-[1.0625rem] font-semibold tracking-[-0.01em]">{settings.siteName}</span>
         </Link>
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:block">
+        <nav className="flex items-center gap-2 sm:gap-3" aria-label="Main">
+          <Link href="/#browse" className="bl-quiet hidden px-2 text-[0.9375rem] font-medium md:inline">
+            Find a prompt
+          </Link>
+          <div className="hidden lg:block">
             <FollowCta links={links} size="sm" />
           </div>
           <SocialLinks settings={settings} />
-        </div>
+        </nav>
       </div>
     </header>
   );
@@ -68,12 +87,38 @@ export async function PublicHeader({ settings }: { settings: ChromeSettings }) {
 
 export function PublicFooter({ settings }: { settings: ChromeSettings }) {
   return (
-    <footer className="border-t border-border-subtle mt-16">
-      <div className="mx-auto max-w-5xl px-4 py-8 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-xs text-text-faint">
-        <p>© {new Date().getFullYear()} {settings.siteName}. Free to use in your own work.</p>
-        <div className="flex gap-4">
-          <Link href="/privacy" className="hover:text-text-dim">Privacy</Link>
-          <Link href="/login" className="hover:text-text-dim">Creator login</Link>
+    <footer className="mt-auto pt-[var(--section-gap-s)]">
+      <div className="bl-container">
+        <div className="grid gap-10 border-t py-14 md:grid-cols-12 md:gap-8">
+          <div className="space-y-3 md:col-span-7">
+            <p className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.1] tracking-[var(--tracking-display)]">
+              Every prompt here is free to use in your own work.
+            </p>
+            <p className="bl-label">
+              © {new Date().getFullYear()} {settings.siteName}
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-[0.9375rem] md:col-span-4 md:col-start-9 md:self-end">
+            <li>
+              <Link href="/#browse" className="bl-quiet">All videos</Link>
+            </li>
+            {settings.youtubeUrl && (
+              <li>
+                <a href={settings.youtubeUrl} target="_blank" rel="noopener" className="bl-quiet">YouTube</a>
+              </li>
+            )}
+            {settings.instagramUrl && (
+              <li>
+                <a href={settings.instagramUrl} target="_blank" rel="noopener" className="bl-quiet">Instagram</a>
+              </li>
+            )}
+            <li>
+              <Link href="/privacy" className="bl-quiet">Privacy</Link>
+            </li>
+            <li>
+              <Link href="/login" className="bl-quiet">Creator login</Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>
