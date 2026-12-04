@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSiteSettings } from "@/lib/site";
+import { loadFaces } from "@/lib/packages/faces";
 import { DriveForm, Uploader } from "./uploader";
 import { FacePhotos } from "../face-photos";
 
@@ -7,8 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "New upload package" };
 
 export default async function NewPackagePage() {
-  const settings = await getSiteSettings().catch(() => null);
-  const faces = settings?.facePhotos ?? [];
+  const faces = await loadFaces().catch(() => []);
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-3xl">
       <div>
@@ -31,7 +30,7 @@ export default async function NewPackagePage() {
         <DriveForm />
       </details>
 
-      <FacePhotos initial={faces} compact={faces.length >= 3} />
+      <FacePhotos initial={faces.map((f) => f.photo)} initialCutouts={faces.map((f) => f.cutout)} compact={faces.length >= 3 && faces.every((f) => f.cutout)} />
     </div>
   );
 }

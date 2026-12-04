@@ -109,7 +109,8 @@ export async function hermesImage(p: {
     model: process.env.HERMES_IMAGE_MODEL || "gpt-6-astra",
   };
   const instructions = [
-    "You make YouTube thumbnails and Instagram covers.",
+    "You make pictures for YouTube thumbnails and Instagram covers.",
+    "Use the OpenAI / ChatGPT (Codex auth) image backend. If your image tool lets you choose a provider or model, choose openai-codex / GPT Image. Never use Krea or FAL.",
     `Call your image_generate tool exactly once with aspect_ratio "${p.aspect}". Pass the attached pictures as reference images when the tool accepts them (they show the creator's face and the video).`,
     "When the image is saved, answer with ONLY one line: MEDIA:<the absolute path or URL the tool returned>. No other text.",
     "If the tool fails, answer with one line starting with ERROR: and the reason.",

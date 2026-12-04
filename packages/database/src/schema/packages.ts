@@ -53,6 +53,14 @@ export interface PackageResource {
   /** The full resource text (Markdown) sent to viewers and shown on the website. */
   content: string;
   link?: string | null;
+  /** Its page on aiwithkalyan.com: /r/<slug> (with a PDF at /r/<slug>/pdf). */
+  slug?: string | null;
+  /** One line under the title. */
+  summary?: string | null;
+  /** Small label on top, e.g. "GITHUB GOLDMINE", "SETUP GUIDE", "PROMPT PACK". */
+  badge?: string | null;
+  /** "Facts checked 4 Dec 2026 against github.com/…". */
+  sourceNote?: string | null;
 }
 
 export interface PackageContent {

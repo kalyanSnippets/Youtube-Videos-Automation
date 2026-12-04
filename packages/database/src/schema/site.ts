@@ -20,6 +20,14 @@ export const resources = pgTable("resources", {
   videoUrl: varchar("video_url", { length: 500 }),
   /** Optional Instagram Reel/post this resource belongs to. */
   instagramUrl: varchar("instagram_url", { length: 500 }),
+  /** "text" (a prompt, shown as-is) or "markdown" (a guide made by an upload package, shown formatted, with a PDF). */
+  format: varchar("format", { length: 20 }).notNull().default("text"),
+  /** Small label on top of a guide, e.g. "GITHUB GOLDMINE" or "SETUP GUIDE". */
+  badge: varchar("badge", { length: 60 }),
+  /** "Facts checked 3 Dec 2026 against …" under the title. */
+  sourceNote: varchar("source_note", { length: 400 }),
+  /** The upload package that made it (null for resources added by hand). */
+  packageId: uuid("package_id"),
   published: boolean("published").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   views: integer("views").notNull().default(0),
@@ -47,6 +55,8 @@ export const siteSettings = pgTable("site_settings", {
   stepRules: jsonb("step_rules"),
   /** Upload Packages: 3-5 photos of Kalyan's face (small data: URLs) the thumbnail maker works from (0021). */
   facePhotos: jsonb("face_photos").$type<string[]>(),
+  /** The face photos with the background removed (made in the browser). key = faceKey(photo). */
+  faceCutouts: jsonb("face_cutouts").$type<{ key: string; data: string }[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -78,17 +78,27 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     reviewed by Hermes:
     1. ElevenLabs transcript.
     2. Hermes analysis, which also finds the "comment WORD" promises.
-    3. Listing plus a resource for each promise.
+    3. Listing plus a resource for each promise. Each resource is a Markdown guide in Kalyan's guide
+       format with its own page `/r/<slug>` on aiwithkalyan.com and a PDF (`/r/<slug>/pdf`, playwright-core
+       Chromium, installed by deploy.sh). Slugs are planned first so the short YouTube description links
+       to them (no steps, commands or prompts in the description). Synced to the `resources` table
+       (hidden until approve) by `lib/packages/site-resources.ts`; rendering in `lib/guide-html.ts`.
     4. The reviewer rewrites any part that fails, once.
-    5. 3 thumbnails plus 2 covers through Hermes image_generate (ChatGPT images), made from his face
-       photos.
+    5. 3 thumbnails plus 2 covers (`makeImages`): study the top videos' thumbnails plus Kalyan's style
+       board (`lib/packages/style-board`), plan scenes with tools, find real logos (`logos.ts`:
+       simple-icons, else the website icon, drawn as 3D tiles), the AI draws Kalyan in the scene
+       (`makeScene`), `checkScene` keeps it only if his face scores ≥ 85. Fallback: AI background plus his
+       real cut-out (MediaPipe in the browser, `site_settings.face_cutouts`) plus logos. Words are
+       always drawn by the site (`thumbnail-art.ts`, Anton font). Picture models: Settings → AI models
+       → Pictures (Hermes, then OpenAI / Gemini images as backups, `generateImageRouted`).
     6. A private YouTube draft.
   - Then "Ready for your OK". On approve: YouTube goes public or scheduled, the Instagram Reel is
-    posted, and the resource is saved as a planned post.
+    posted, the guide pages go live, and the resource is saved as a planned post.
   - Agent side: `packages/agents/src/upload-package.ts`. Table `video_packages` and `package_images`
-    (migration 0021). Docs: `docs/UPLOAD-PACKAGES.md`.
-  - Telegram: `make_upload_package`, `get_upload_package`, `redo_upload_package_part`,
-    `approve_upload_package`, `retry_upload_package`. Hermes skill 1.9.0.
+    (migration 0021); resource guide columns and face cut-outs (migration 0022). Docs:
+    `docs/UPLOAD-PACKAGES.md`.
+  - Telegram: `make_upload_package`, `get_upload_package` (shows each guide's page and PDF),
+    `redo_upload_package_part`, `approve_upload_package`, `retry_upload_package`. Hermes skill 1.10.0.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

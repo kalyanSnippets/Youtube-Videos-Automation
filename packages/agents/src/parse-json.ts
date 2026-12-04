@@ -5,9 +5,23 @@
  * on the literal backtick).
  */
 export function parseJsonLoose(text: string): unknown {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced) return JSON.parse(fenced[1].trim());
-  const openFence = text.match(/^```(?:json)?\s*/i);
-  const candidate = openFence ? text.slice(openFence[0].length) : text;
-  return JSON.parse(candidate.trim());
+  const t = text.trim();
+  // Plain JSON first: its strings may hold ``` code blocks (guides, scripts), so never cut at an inner fence.
+  try {
+    return JSON.parse(t);
+  } catch {
+    /* try the wrapped forms below */
+  }
+  // Wrapped in a ```json fence: take everything up to the LAST fence.
+  const open = t.match(/^```(?:json)?\s*/i);
+  if (open) {
+    const inner = t.slice(open[0].length);
+    const end = inner.lastIndexOf("```");
+    return JSON.parse((end >= 0 ? inner.slice(0, end) : inner).trim());
+  }
+  // Text around the JSON: the outermost { … } or [ … ].
+  const first = t.search(/[{[]/);
+  const last = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+  if (first >= 0 && last > first) return JSON.parse(t.slice(first, last + 1));
+  return JSON.parse(t);
 }

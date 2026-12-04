@@ -1,4 +1,5 @@
 import { afterGate } from "@/lib/autopilot";
+import { resourceUrl } from "@/lib/packages/site-resources";
 import { approvePackageCore, approveValueGateCore } from "@/lib/gates";
 import type { StoredIdeaReport, StoredValueGate, Suggestion } from "@yaos/agents";
 import { desc, eq, ilike, inArray, or } from "drizzle-orm";
@@ -877,7 +878,7 @@ export const TOOLS: Tool[] = [
         reviews: r.reviews,
         youtube: c ? { title: c.youtube.title, other_titles: c.youtube.titles.map((t) => t.title), description: c.youtube.description, tags: c.youtube.tags, hashtags: c.youtube.hashtags, pinned_comment: c.youtube.pinnedComment } : null,
         instagram_post: c ? c.instagram : null,
-        resources: c ? c.resources.map((x) => ({ keyword: x.keyword, name: x.name, kind: x.kind, preview: x.content.slice(0, 600) })) : [],
+        resources: c ? c.resources.map((x) => ({ keyword: x.keyword, name: x.name, kind: x.kind, page: x.slug ? resourceUrl(x.slug) : null, pdf: x.slug ? `${resourceUrl(x.slug)}/pdf` : null, preview: x.content.slice(0, 600) })) : [],
         checks: c?.checks ?? [],
         latest: r.log.slice(-5).map((l) => l.message),
       };

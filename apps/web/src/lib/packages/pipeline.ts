@@ -7,7 +7,9 @@ import type { PackageContent, PackageLogEntry, PackagePart, PackageReview } from
 import {
   analyseVideo,
   announceGate,
-  makeImage,
+  checkScene,
+  makeBackground,
+  makeScene,
   planImages,
   reviewImages,
   reviewPart,
@@ -18,6 +20,11 @@ import {
 import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, toJpeg, transcribe } from "./media";
 import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYouTubeVideo, uploadYouTubeDraft, youtubeConnected } from "./platforms";
 import { applyPlannedPosts } from "@/lib/upload-packages";
+import { loadFaces } from "./faces";
+import { composeArt } from "./thumbnail-art";
+import { gradientBackground, preview, styleBoard, topThumbnails } from "./thumbnail-refs";
+import { findLogo, icon3D, type Logo } from "./logos";
+import { planResourceLinks, resourceUrl, siteUrl, syncSiteResources, withSlugs } from "./site-resources";
 
 /**
  * Upload Packages, step by step. Each step saves its result and moves `status` on, so the work can
@@ -173,11 +180,14 @@ async function stepAnalyse(row: PackageRow) {
 async function stepWrite(row: PackageRow) {
   const transcript = row.transcript!;
   const analysis = row.analysis!;
+  // Each resource's page on aiwithkalyan.com is decided first, so the description can link to it.
+  const links = await planResourceLinks(row.id, analysis, row.content);
   const [{ listing, label }, res] = await Promise.all([
-    writeListing(db, { meta: meta(row), transcript, analysis }),
+    writeListing(db, { meta: meta(row), transcript, analysis, links, siteUrl: siteUrl() }),
     writeResources(db, { meta: meta(row), transcript, analysis }),
   ]);
-  const content: PackageContent = { ...listing, resources: res.resources };
+  const content: PackageContent = withSlugs({ ...listing, resources: res.resources }, links);
+  await syncSiteResources(row.id, content);
   await save(
     row.id,
     { content, title: listing.youtube.title, status: "reviewing" },
@@ -197,7 +207,8 @@ async function stepReview(row: PackageRow) {
   let listingFixed = false;
   if (listingReviews.some((r) => !r.pass)) {
     const feedback = listingParts.flatMap((part, i) => listingReviews[i]!.problems.map((p) => `${part}: ${p}`)).join("\n");
-    const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
+    const links = await planResourceLinks(row.id, analysis, content);
+    const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, links, siteUrl: siteUrl(), feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
     content = { ...content, ...listing };
     listingFixed = true;
   }
@@ -219,35 +230,140 @@ async function stepReview(row: PackageRow) {
     reviews.resources = review(r, fixed);
     notes.push(`resources ${r.score}`);
   }
+  await syncSiteResources(row.id, content);
   await save(row.id, { content, reviews, title: content.youtube.title, status: "thumbnails" }, entry("review", `Reviewer scores: ${notes.join(", ")}`));
 }
 
-async function facePhotos(): Promise<string[]> {
-  const [s] = await db.select({ faces: schema.siteSettings.facePhotos }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1));
-  return (s?.faces ?? []).slice(0, 4);
-}
-
-export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[] }> {
+export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[]; faces: number }> {
   const content = row.content!;
+  const analysis = row.analysis!;
   const file = row.filePath ?? videoPath(row);
   const f = await frames(row.id);
-  const ideas = await planImages(db, { meta: meta(row), analysis: row.analysis!, title: content.youtube.title, coverText: content.instagram.coverText, frames: f, feedback });
-  const faces = await facePhotos();
+  const faces = await loadFaces();
+  // 1. Study what the top videos on this topic put on their thumbnails.
+  const top = await topThumbnails([analysis.topic, content.youtube.title]).catch((e) => ({ refs: [], note: (e as Error).message }));
+  // 2. Plan: hook text, which face photo, layout, background.
+  const { study, tools, ideas } = await planImages(db, {
+    meta: meta(row),
+    analysis,
+    title: content.youtube.title,
+    coverText: content.instagram.coverText,
+    frames: f,
+    faces: await Promise.all(faces.map((x) => preview(x.cutout ?? x.photo))),
+    refs: top.refs,
+    styleBoard: await styleBoard().catch(() => []),
+    feedback,
+  });
+  // The tools' REAL logos (open brand-icon library, else their website icon), as glossy 3D app icons.
+  const logos = new Map<string, Logo>();
+  for (const t of tools) {
+    const l = await findLogo(t).catch(() => null);
+    if (l) logos.set(t.name.toLowerCase(), l);
+  }
+  const iconCache = new Map<string, Buffer>();
+  const iconFor = async (name: string, tilt = 0) => {
+    const l = logos.get(name.toLowerCase());
+    if (!l) return null;
+    const key = `${name}:${tilt}`;
+    if (!iconCache.has(key)) iconCache.set(key, await icon3D(l, 512, tilt));
+    return iconCache.get(key)!;
+  };
+  await addLog(
+    row.id,
+    "thumbnails",
+    `${
+      top.refs.length
+        ? `Studied ${top.refs.length} top thumbnails on “${analysis.topic}” (${top.refs.map((r) => r.channel).join(", ")}): ${study.join("; ")}`
+        : `Couldn't study top thumbnails (${top.note ?? "none found"}), so planned from your style board.`
+    } Logos: ${tools.map((t) => `${t.name} ${logos.has(t.name.toLowerCase()) ? "✓" : "(not found)"}`).join(", ") || "none"}.`,
+  );
+  // Real photos (not cut-outs) are the face references for the scenes and the face check.
+  const facePhotos = await Promise.all(faces.slice(0, 3).map((x) => preview(x.photo, 768)));
   const failed: string[] = [];
   const made: { id: string; kind: string; dataUrl: string }[] = [];
+  let aiDown = false;
   for (const idea of ideas) {
     // A sharp frame from the chosen moment, bigger than the analysis frames.
-    const frame = idea.frameAt != null ? await frameAt(file, idea.frameAt, 1280).catch(() => null) : null;
+    const at = idea.frameAt ?? analysis.thumbnailMoments[0]?.at ?? null;
+    const frame = at != null ? await frameAt(file, at, 1280).catch(() => null) : null;
+    const icons = (await Promise.all(idea.icons.map(async (n, i) => ({ name: n, buf: await iconFor(n, idea.icons.length > 1 ? (i ? 10 : -10) : 8) })))).filter(
+      (x): x is { name: string; buf: Buffer } => Boolean(x.buf),
+    );
+    const iconRefs = icons.map((x) => ({ name: x.name, image: `data:image/png;base64,${x.buf.toString("base64")}` }));
     try {
-      const img = await makeImage(idea, [...faces, ...(frame ? [frame] : [])]);
+      let dataUrl: string | null = null;
+      let how = "";
+      // 1. The creative scene: the AI draws Kalyan doing something with the real logos. Kept only if the strict
+      //    face check says it's clearly him (two tries).
+      if (!aiDown && facePhotos.length) {
+        for (let attempt = 0; attempt < 2 && !dataUrl; attempt++) {
+          let scene: { dataUrl: string; label: string };
+          try {
+            scene = await makeScene(db, idea, { faces: facePhotos, icons: iconRefs, frame });
+          } catch (error) {
+            failed.push((error as Error).message);
+            aiDown = true;
+            break;
+          }
+          const checked = await checkScene(db, { image: scene.dataUrl, faces: facePhotos, icons: iconRefs }).catch((e) => ({ sameFace: 0, logosOk: false, problems: [`the check failed: ${(e as Error).message}`] }));
+          if (checked.sameFace >= 85 && checked.logosOk) {
+            dataUrl = await composeArt({ kind: idea.kind, background: scene.dataUrl, scene: true, textArea: idea.textArea, face: null, layout: idea.layout, bigWord: idea.bigWord, text: idea.text, tag: idea.tag, arrow: idea.arrow, highlight: idea.highlight, accent: idea.accent });
+            how = `AI scene (${scene.label}), face check ${checked.sameFace}/100`;
+          } else {
+            await addLog(row.id, "thumbnails", `Threw away a ${idea.kind} scene: face check ${checked.sameFace}/100${checked.logosOk ? "" : ", a logo was wrong"}${checked.problems.length ? ` (${checked.problems.slice(0, 2).join("; ")})` : ""}`, false);
+          }
+        }
+      }
+      // 2. Otherwise: your real cut-out photo, the real 3D logos and the words on an AI background (or a video frame).
+      if (!dataUrl) {
+        let background: string;
+        let soften = false;
+        let label: string;
+        try {
+          if (aiDown) throw new Error("skipped: the picture models failed");
+          const bg = await makeBackground(db, idea, frame);
+          background = bg.dataUrl;
+          label = bg.label;
+        } catch (error) {
+          if (!aiDown) failed.push((error as Error).message);
+          aiDown = true;
+          background = frame ?? f[0]?.dataUrl ?? (await gradientBackground(idea.accent, idea.kind));
+          soften = Boolean(frame ?? f[0]);
+          label = frame ?? f[0] ? "a frame from your video" : "a plain background";
+        }
+        const face = idea.face != null ? faces[idea.face] : undefined;
+        dataUrl = await composeArt({
+          kind: idea.kind,
+          background,
+          softenBackground: soften,
+          face: face?.cutout ?? null,
+          icons: icons.map((x) => x.buf),
+          bigWord: idea.bigWord,
+          text: idea.text,
+          tag: idea.tag,
+          arrow: idea.arrow,
+          highlight: idea.highlight,
+          layout: idea.layout,
+          accent: idea.accent,
+        });
+        how = !faces.length
+          ? `${label}, without your face (add face photos in Settings)`
+          : face && !face.cutout
+            ? `${label}, without your face (open Settings once so your photos get cut out)`
+            : `your real photo on ${label}`;
+      }
       const [saved] = await db
         .insert(schema.packageImages)
-        .values({ packageId: row.id, kind: idea.kind, data: img.dataUrl, prompt: `${idea.text}\n\n${idea.prompt}` })
+        .values({
+          packageId: row.id,
+          kind: idea.kind,
+          data: dataUrl,
+          prompt: `${[idea.bigWord, idea.text, idea.tag].filter(Boolean).join(" · ")}\n\n${idea.scene}\n${idea.why ? `Idea: ${idea.why}\n` : ""}Made as: ${how}`,
+        })
         .returning({ id: schema.packageImages.id });
-      made.push({ id: saved!.id, kind: idea.kind, dataUrl: img.dataUrl });
+      made.push({ id: saved!.id, kind: idea.kind, dataUrl });
     } catch (error) {
       failed.push((error as Error).message);
-      if (/usage limit|HERMES_API_KEY|image_gen\.provider/.test((error as Error).message)) break;
     }
   }
   if (made.length) {
@@ -269,22 +385,28 @@ export async function makeImages(row: PackageRow, feedback?: string): Promise<{ 
       await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
     }
   }
-  return { made: made.length, failed };
+  return { made: made.length, failed, faces: faces.length };
 }
 
 async function stepThumbnails(row: PackageRow) {
-  const { made, failed } = await makeImages(row);
+  const { made, failed, faces } = await makeImages(row);
   const reviews = { ...row.reviews };
   reviews.thumbnails = {
     verdict: made ? "pass" : "needs_you",
     score: made ? 80 : 0,
-    notes: failed.length ? [`${failed.length} picture${failed.length === 1 ? "" : "s"} failed: ${failed[0]}`] : [],
+    notes: failed.length ? [made ? `The picture models had a problem, so a frame from your video was used as the background: ${failed[0]}` : `No pictures: ${failed[0]}`] : [],
     at: new Date().toISOString(),
   };
   await save(
     row.id,
     { reviews, status: "drafting" },
-    entry("thumbnails", made ? `Made ${made} pictures with Hermes (ChatGPT images)${failed.length ? `; ${failed.length} failed` : ""}` : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`, made > 0),
+    entry(
+      "thumbnails",
+      made
+        ? `Made ${made} pictures${faces ? "" : " (no face photos yet: add some in Settings)"}${failed.length ? `. Note: ${failed[0]}` : ""}`
+        : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`,
+      made > 0,
+    ),
   );
 }
 
@@ -390,12 +512,22 @@ async function stepPublish(row: PackageRow) {
   }
 
   // 3. The resource: the comment bot sends it and the website shows it, once the hourly sync sees the video.
+  // The resource pages on aiwithkalyan.com go public now (with the video links).
+  if (content.resources.length) {
+    const fresh = await load(row.id);
+    await syncSiteResources(row.id, content, {
+      publish: true,
+      videoUrl: fresh?.youtubeVideoId ? `https://youtu.be/${fresh.youtubeVideoId}` : null,
+      instagramUrl: fresh?.instagramPermalink ?? null,
+    });
+  }
+
   if (content.resources.length && !row.plannedPostId) {
     const keywords = content.resources.map((r) => r.keyword);
-    const prompt =
-      content.resources.length === 1
-        ? content.resources[0]!.content
-        : content.resources.map((r) => `## ${r.name} (comment ${r.keyword})\n\n${r.content}`).join("\n\n---\n\n");
+    // The bot's DM points to the page (step-by-step + PDF) instead of pasting the whole guide.
+    const prompt = content.resources
+      .map((r) => (r.slug ? `Here's your free ${r.name}, step by step with a PDF: ${resourceUrl(r.slug)}` : `## ${r.name}\n\n${r.content}`))
+      .join("\n\n");
     const [planned] = await db
       .insert(schema.plannedPosts)
       .values({
@@ -405,7 +537,7 @@ async function stepPublish(row: PackageRow) {
         keywords: keywords.join(", ").slice(0, 300),
         promptName: (content.resources.length === 1 ? content.resources[0]!.name : `Resources for ${content.youtube.title}`).slice(0, 200),
         prompt,
-        extraLink: content.resources.find((r) => r.link)?.link?.slice(0, 500) ?? null,
+        extraLink: (content.resources[0]?.slug ? resourceUrl(content.resources[0].slug) : content.resources.find((r) => r.link)?.link)?.slice(0, 500) ?? null,
       })
       .returning({ id: schema.plannedPosts.id });
     await save(row.id, { plannedPostId: planned!.id }, entry("publish", `Resource saved for keyword${keywords.length > 1 ? "s" : ""} ${keywords.join(", ")}: the comment bot turns on when the video syncs`));

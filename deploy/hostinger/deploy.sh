@@ -22,6 +22,11 @@ sudo -u web git reset -q --hard "origin/$BRANCH"
 # Build into apps/web/.next-new while the live site keeps serving apps/web/.next, so visitors never
 # hit half-replaced files. Then swap the folders and restart (a few seconds).
 sudo -u web bash -lc 'cd /srv/kalyan-os && corepack pnpm install --frozen-lockfile && set -a && . ./.env && set +a && rm -rf apps/web/.next-new && NEXT_BUILD_DIR=.next-new corepack pnpm --filter @yaos/web build'
+# The browser that turns resource guides into PDFs (once; best effort, the page still works without it).
+if ! ls /home/web/.cache/ms-playwright/chromium_headless_shell-* >/dev/null 2>&1; then
+  (cd /srv/kalyan-os/apps/web && npx --yes playwright-core install-deps chromium >/dev/null 2>&1 || true)
+  sudo -u web bash -lc 'cd /srv/kalyan-os/apps/web && npx --yes playwright-core install --only-shell chromium' || echo "PDF browser not installed yet (guides fall back to print view)"
+fi
 cd /srv/kalyan-os/apps/web
 rm -rf .next-old
 [ -d .next ] && mv .next .next-old
