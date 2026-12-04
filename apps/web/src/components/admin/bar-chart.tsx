@@ -12,8 +12,8 @@ export interface BarPoint {
   value: number;
 }
 
-const BAR = "#22a596";
-const BAR_ACTIVE = "#3fe6cf";
+const BAR = "rgb(var(--c-chart))";
+const BAR_ACTIVE = "rgb(var(--c-cyan))";
 const W = 640;
 const H = 200;
 const PAD = { top: 12, right: 8, bottom: 22, left: 40 };

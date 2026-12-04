@@ -2,6 +2,75 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Admin theme. Dark is the default; "light" is picked in the menu, and "Auto" follows the device.
+   The choice is kept in localStorage and set on <html data-theme> before the page paints. */
+:root,
+:root[data-theme="dark"] {
+  --c-bg: 10 12 17;
+  --c-panel: 18 21 29;
+  --c-raised: 23 27 37;
+  --c-border: 35 40 56;
+  --c-border-subtle: 27 31 43;
+  --c-cyan: 63 230 207;
+  --c-cyan-dim: 31 125 112;
+  --c-purple: 139 123 240;
+  --c-purple-dim: 76 68 153;
+  --c-text: 231 236 244;
+  --c-text-dim: 139 147 167;
+  --c-text-faint: 91 98 114;
+  --c-success: 62 201 95;
+  --c-warning: 240 178 59;
+  --c-danger: 240 96 90;
+  --c-info: 74 163 240;
+  --c-chart: 34 165 150;
+  --shadow-panel: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+  --c-bg: 244 246 249;
+  --c-panel: 255 255 255;
+  --c-raised: 238 241 245;
+  --c-border: 216 221 230;
+  --c-border-subtle: 230 233 239;
+  --c-cyan: 13 133 117;
+  --c-cyan-dim: 168 226 217;
+  --c-purple: 99 80 214;
+  --c-purple-dim: 205 199 246;
+  --c-text: 20 24 33;
+  --c-text-dim: 84 92 110;
+  --c-text-faint: 125 132 148;
+  --c-success: 26 135 58;
+  --c-warning: 166 108 12;
+  --c-danger: 204 52 46;
+  --c-info: 31 110 196;
+  --c-chart: 94 196 182;
+  --shadow-panel: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px -14px rgba(16, 24, 40, 0.18);
+  color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --c-bg: 244 246 249;
+  --c-panel: 255 255 255;
+  --c-raised: 238 241 245;
+  --c-border: 216 221 230;
+  --c-border-subtle: 230 233 239;
+  --c-cyan: 13 133 117;
+  --c-cyan-dim: 168 226 217;
+  --c-purple: 99 80 214;
+  --c-purple-dim: 205 199 246;
+  --c-text: 20 24 33;
+  --c-text-dim: 84 92 110;
+  --c-text-faint: 125 132 148;
+  --c-success: 26 135 58;
+  --c-warning: 166 108 12;
+  --c-danger: 204 52 46;
+  --c-info: 31 110 196;
+  --c-chart: 94 196 182;
+  --shadow-panel: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px -14px rgba(16, 24, 40, 0.18);
+  color-scheme: light;
+}
+
 @layer base {
   * {
     @apply border-border;

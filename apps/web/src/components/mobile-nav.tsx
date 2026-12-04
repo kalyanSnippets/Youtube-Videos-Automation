@@ -8,6 +8,7 @@ import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS, navActive } from "./nav-sidebar";
 import { SiteLogo } from "@/components/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const TABS = [
   { href: "/mission", label: "Mission", icon: Radar },
@@ -69,7 +70,10 @@ export function MobileNav() {
           <button aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/60" />
           <div className="absolute bottom-0 inset-x-0 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-border bg-bg-panel p-4 space-y-5" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
             <div className="flex items-center justify-between">
-              <p className="font-semibold">Menu</p>
+              <div className="flex items-center gap-3">
+                <p className="font-semibold">Menu</p>
+                <ThemeToggle />
+              </div>
               <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-2 text-text-dim">
                 <X size={20} />
               </button>

@@ -1,36 +1,26 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  darkMode: "class",
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Every admin colour is a theme token (see globals.css), so light and dark mode share one set of class names.
       colors: {
-        bg: {
-          DEFAULT: "#0a0c11",
-          panel: "#12151d",
-          raised: "#171b25",
-        },
-        border: {
-          DEFAULT: "#232838",
-          subtle: "#1b1f2b",
-        },
+        bg: { DEFAULT: "rgb(var(--c-bg) / <alpha-value>)", panel: "rgb(var(--c-panel) / <alpha-value>)", raised: "rgb(var(--c-raised) / <alpha-value>)" },
+        border: { DEFAULT: "rgb(var(--c-border) / <alpha-value>)", subtle: "rgb(var(--c-border-subtle) / <alpha-value>)" },
         accent: {
-          cyan: "#3fe6cf",
-          cyanDim: "#1f7d70",
-          purple: "#8b7bf0",
-          purpleDim: "#4c4499",
+          cyan: "rgb(var(--c-cyan) / <alpha-value>)",
+          cyanDim: "rgb(var(--c-cyan-dim) / <alpha-value>)",
+          purple: "rgb(var(--c-purple) / <alpha-value>)",
+          purpleDim: "rgb(var(--c-purple-dim) / <alpha-value>)",
         },
-        text: {
-          DEFAULT: "#e7ecf4",
-          dim: "#8b93a7",
-          faint: "#5b6272",
-        },
+        text: { DEFAULT: "rgb(var(--c-text) / <alpha-value>)", dim: "rgb(var(--c-text-dim) / <alpha-value>)", faint: "rgb(var(--c-text-faint) / <alpha-value>)" },
         status: {
-          success: "#3ec95f",
-          warning: "#f0b23b",
-          danger: "#f0605a",
-          info: "#4aa3f0",
+          success: "rgb(var(--c-success) / <alpha-value>)",
+          warning: "rgb(var(--c-warning) / <alpha-value>)",
+          danger: "rgb(var(--c-danger) / <alpha-value>)",
+          info: "rgb(var(--c-info) / <alpha-value>)",
         },
       },
       fontFamily: {
@@ -41,8 +31,8 @@ const config: Config = {
         "2xl": "1.25rem",
       },
       boxShadow: {
-        panel: "0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 24px -12px rgba(0,0,0,0.5)",
-        glow: "0 0 0 1px rgba(63,230,207,0.15), 0 0 24px -4px rgba(63,230,207,0.25)",
+        panel: "var(--shadow-panel)",
+        glow: "0 0 0 1px rgb(var(--c-cyan) / 0.15), 0 0 24px -4px rgb(var(--c-cyan) / 0.25)",
       },
     },
   },
