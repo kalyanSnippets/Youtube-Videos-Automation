@@ -5,7 +5,7 @@ import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/sit
 import { ChannelBrowser } from "@/components/public/channel-browser";
 import type { GridItem } from "@/components/public/resource-grid";
 import { NewsletterForm } from "@/components/public/newsletter-form";
-import { ChannelTimeline, type TimelineVideo } from "@/components/public/channel-timeline";
+import { ChannelOrbit, type OrbitVideo } from "@/components/public/channel-orbit";
 import { descriptionSummary, formatDate, formatDuration, videoDetailParts } from "@/lib/video-details";
 
 export const dynamic = "force-dynamic";
@@ -80,12 +80,11 @@ export default async function HomePage() {
   const [settings, resources, videos, stats] = await Promise.all([getPublicSettings(), getPublicResources(), getPublicVideos(), getPublicStats()]);
   const yt = videos.filter((v) => v.platform === "YOUTUBE");
   const ig = videos.filter((v) => v.platform === "INSTAGRAM");
-  const clip = (v: PublicVideoCard): TimelineVideo => ({
+  const clip = (v: PublicVideoCard): OrbitVideo => ({
     href: `/v/${v.slug}`,
     title: v.title,
     thumb: v.thumb,
-    date: formatDate(v.publishedAt),
-    meta: [formatDuration(v.durationSeconds), v.views != null ? `${compact.format(v.views)} views` : null].filter(Boolean).join(" · ") || null,
+    meta: [formatDate(v.publishedAt), formatDuration(v.durationSeconds), v.views != null ? `${compact.format(v.views)} views` : null].filter(Boolean).join(" · ") || null,
   });
 
   return (
@@ -110,10 +109,10 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="bl-stage flex min-h-[440px] flex-col lg:min-h-[580px]">
+            <div className="bl-stage flex min-h-[500px] flex-col lg:min-h-[620px]">
               <div className="bl-roll" aria-hidden />
               <div className="relative flex flex-1 flex-col">
-                <ChannelTimeline long={yt.filter((v) => v.format !== "SHORT").map(clip)} shorts={yt.filter((v) => v.format === "SHORT").map(clip)} />
+                <ChannelOrbit long={yt.filter((v) => v.format !== "SHORT").map(clip)} shorts={yt.filter((v) => v.format === "SHORT").map(clip)} />
               </div>
             </div>
           </div>
