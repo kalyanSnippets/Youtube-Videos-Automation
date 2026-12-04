@@ -18,6 +18,7 @@ const PUBLIC_PREFIXES = [
   "/api/logo", // site logo / browser tab icon
   "/api/app-icon/", // phone app icons
   "/api/events", // the VPS update script (checks APP_SECRET bearer)
+  "/api/package-media/", // Upload Package video/cover for Instagram (checks a signed link, or the sign-in)
   "/api/mcp", // Hermes / MCP clients (checks its own HERMES_MCP_TOKEN bearer key)
   "/_next/",
 ];

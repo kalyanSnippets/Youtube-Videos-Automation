@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   logoData: null,
   aiRoutes: null,
   stepRules: null,
+  facePhotos: null,
   updatedAt: new Date(0),
 };
 

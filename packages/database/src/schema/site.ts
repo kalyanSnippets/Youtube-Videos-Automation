@@ -45,6 +45,8 @@ export const siteSettings = pgTable("site_settings", {
   aiRoutes: jsonb("ai_routes"),
   /** Settings → Step rules: channel rules, per-step rules and the autopilot switch (0019). */
   stepRules: jsonb("step_rules"),
+  /** Upload Packages: 3-5 photos of Kalyan's face (small data: URLs) the thumbnail maker works from (0021). */
+  facePhotos: jsonb("face_photos").$type<string[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

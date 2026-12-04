@@ -51,7 +51,12 @@ export class HermesProvider implements AIProvider {
         stream: false,
         messages: [
           { role: "system", content: instructions },
-          { role: "user", content: request.userPrompt },
+          {
+            role: "user",
+            content: request.images?.length
+              ? [{ type: "text", text: request.userPrompt }, ...request.images.map((url) => ({ type: "image_url", image_url: { url } }))]
+              : request.userPrompt,
+          },
         ],
       }),
       signal: AbortSignal.timeout(HERMES_TIMEOUT_MS),
@@ -84,4 +89,67 @@ export async function checkHermes(): Promise<{ ok: boolean; message: string }> {
   } catch (error) {
     return { ok: false, message: `Can't reach Hermes at ${hermesBaseUrl()}: ${(error as Error).message}` };
   }
+}
+
+/**
+ * Make one image with Hermes's image tool (Hermes config: image_gen.provider openai-codex, i.e. the
+ * ChatGPT subscription's GPT Image). Hermes saves the picture and, when its answer carries a
+ * MEDIA:<path> tag, its API server swaps that for an inline data: URL, which is what we read back.
+ * Reference pictures (face photos, video frames) go along as image parts.
+ */
+export async function hermesImage(p: {
+  prompt: string;
+  aspect: "landscape" | "portrait" | "square";
+  references?: string[];
+  route?: { provider: string; model: string };
+}): Promise<{ dataUrl: string; label: string }> {
+  if (!process.env.HERMES_API_KEY) throw new Error("HERMES_API_KEY is not set, so Hermes can't make images.");
+  const route = p.route ?? {
+    provider: process.env.HERMES_IMAGE_PROVIDER || "openai-codex",
+    model: process.env.HERMES_IMAGE_MODEL || "gpt-6-astra",
+  };
+  const instructions = [
+    "You make YouTube thumbnails and Instagram covers.",
+    `Call your image_generate tool exactly once with aspect_ratio "${p.aspect}". Pass the attached pictures as reference images when the tool accepts them (they show the creator's face and the video).`,
+    "When the image is saved, answer with ONLY one line: MEDIA:<the absolute path or URL the tool returned>. No other text.",
+    "If the tool fails, answer with one line starting with ERROR: and the reason.",
+  ].join("\n");
+  const res = await fetch(`${hermesBaseUrl()}/v1/chat/completions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.HERMES_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: route.model,
+      provider: route.provider,
+      stream: false,
+      messages: [
+        { role: "system", content: instructions },
+        {
+          role: "user",
+          content: [{ type: "text", text: p.prompt }, ...(p.references ?? []).map((url) => ({ type: "image_url", image_url: { url } }))],
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(HERMES_TIMEOUT_MS),
+  });
+  const text = await res.text();
+  if (res.status === 429 || (!res.ok && LIMIT_RE.test(text))) throw new HermesLimitError(`${route.provider} · ${route.model} hit its usage limit: ${text.slice(0, 200)}`);
+  if (!res.ok) throw new Error(`Hermes image request failed (${res.status}): ${text.slice(0, 300)}`);
+  const json = JSON.parse(text) as { choices?: { message?: { content?: string } }[] };
+  const content = json.choices?.[0]?.message?.content ?? "";
+  const dataUrl = content.match(/data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+/)?.[0];
+  if (dataUrl) return { dataUrl, label: `Hermes · ${route.provider} · ${route.model}` };
+  const remote = content.match(/MEDIA:\s*(https:\/\/\S+)/)?.[1];
+  if (remote) {
+    const img = await fetch(remote, { signal: AbortSignal.timeout(60_000) });
+    if (img.ok) {
+      const type = img.headers.get("content-type") ?? "image/png";
+      return { dataUrl: `data:${type};base64,${Buffer.from(await img.arrayBuffer()).toString("base64")}`, label: `Hermes · ${route.provider} · ${route.model}` };
+    }
+  }
+  if (LIMIT_RE.test(content.slice(0, 400))) throw new HermesLimitError(`${route.provider} · ${route.model} hit its usage limit: “${content.trim().slice(0, 160)}”`);
+  throw new Error(
+    /^\s*ERROR:/m.test(content)
+      ? `Hermes couldn't make the image: ${content.replace(/^[\s\S]*?ERROR:\s*/, "").slice(0, 300)}`
+      : `Hermes answered without an image (is image_gen.provider set to openai-codex on Hermes?): “${content.trim().slice(0, 200)}”`,
+  );
 }

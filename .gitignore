@@ -20,3 +20,7 @@ apps/web/.next-old/
 
 # Hallmark design audit notes (local only)
 .hallmark/
+
+# Upload Package videos on the server
+apps/web/.media/
+.media/

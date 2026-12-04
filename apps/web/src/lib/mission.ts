@@ -217,6 +217,19 @@ export async function getMissionData(): Promise<MissionData> {
   if (stale.length)
     needs.push({ id: "packages-stale", sig: stale.map((p) => p.id).sort().join(","), level: "amber", title: `${stale.length} upload-package video${stale.length === 1 ? " hasn't" : "s haven't"} matched a posted video in a week`, detail: "Posted under a different title? Pick the video by hand.", action: { kind: "link", label: "Fix", href: "/videos/packages" } });
 
+  // --- Upload Packages (video → full package, waits for approval) --------------------------
+  const videoPkgs = await db
+    .select({ id: schema.videoPackages.id, title: schema.videoPackages.title, status: schema.videoPackages.status, error: schema.videoPackages.error })
+    .from(schema.videoPackages)
+    .where(inArray(schema.videoPackages.status, ["ready", "failed"]))
+    .catch(() => []);
+  for (const p of videoPkgs) {
+    if (p.status === "ready")
+      needs.push({ id: `vpkg-ready-${p.id}`, level: "amber", title: `Upload package ready: “${short(p.title)}”`, detail: "Check it and press Publish.", action: { kind: "link", label: "Review", href: `/packages/${p.id}` } });
+    else
+      needs.push({ id: `vpkg-failed-${p.id}`, sig: p.error ?? "", level: "red", title: `Upload package stopped: “${short(p.title)}”`, detail: p.error ? short(p.error, 140) : undefined, action: { kind: "link", label: "Open", href: `/packages/${p.id}` } });
+  }
+
   // --- Studio -----------------------------------------------------------------------------
   const runsByProject = new Map<string, (typeof runs)[number][]>();
   for (const r of runs) runsByProject.set(r.projectId, [...(runsByProject.get(r.projectId) ?? []), r]);

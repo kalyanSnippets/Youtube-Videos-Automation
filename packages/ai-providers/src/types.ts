@@ -23,6 +23,8 @@ export interface AIGenerateRequest {
   maxOutputTokens?: number;
   /** Send this request to Hermes with this model (falls back to the direct providers if Hermes is unreachable). */
   route?: AIRoute;
+  /** Pictures sent with the user message (data: or https URLs). Only Hermes uses them; other providers ignore them. */
+  images?: string[];
 }
 
 export interface AIGenerateResult {

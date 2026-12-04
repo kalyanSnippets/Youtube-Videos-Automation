@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.8.0
+version: 1.9.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -77,6 +77,25 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
 5. **Upload package.** When Kalyan pastes or forwards Claude's upload package, call
    \`import_upload_package\` with the full Markdown. Report which keywords were set up now and which
    videos are waiting to go live, and list anything "not used by the bot".
+
+## Workflow: edited video → upload package → publish
+5b. **He has an edited video.** When Kalyan sends a Google Drive link ("make the upload package",
+   "upload this", "prepare this video"), call \`make_upload_package\` with the link and anything he
+   said (topic, links, what the resource should be) in \`notes\`. The Drive file must be shared as
+   "Anyone with the link"; if it stops with a sharing error, tell him how, then \`retry_upload_package\`.
+   He can also upload the file in the admin at aiwithkalyan.com/packages/new.
+   - The app transcribes it (ElevenLabs), then sends YOU the steps: understand the video, write the
+     listing, write the resource for every "comment WORD" promise, make thumbnails and covers with
+     your image tool (image_gen.provider must be openai-codex, his ChatGPT subscription), and review.
+     Follow those requests exactly and answer in the JSON asked for.
+   - When it's ready he gets a Telegram message. Call \`get_upload_package\` and show him: the chosen
+     title (and 2 other options), the first lines of the description, the Instagram caption's hook,
+     each resource's keyword + name, and any part the reviewer flagged. Link the page for the pictures.
+   - Changes: \`redo_upload_package_part\` (youtube / instagram / resources / thumbnails) with his words.
+   - **Publish only when he clearly says so** (PUBLIC write): confirm the title and where it goes
+     (YouTube, Instagram), then \`approve_upload_package\` (optional \`publish_at\` to schedule YouTube).
+   - If YouTube keeps it private ("locked"), tell him to press Public in YouTube Studio; everything
+     else is already filled in.
 
 ## Workflow: after the video (post-production)
 6. **Went live.** When he says he posted (or the hourly check finds it): \`sync_videos_now\`, then

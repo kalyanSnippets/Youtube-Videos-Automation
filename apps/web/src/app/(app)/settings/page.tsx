@@ -13,6 +13,7 @@ import { LogoForm } from "@/components/admin/logo-form";
 import { getSiteSettings } from "@/lib/site";
 import { getConnection, hasAnalyticsScope } from "@yaos/comment-bot";
 import { analyticsState } from "@/lib/youtube-analytics";
+import { FacePhotos } from "../packages/face-photos";
 
 const INTEGRATION_LABELS: Record<string, string> = {
   OPENAI: "OpenAI",
@@ -71,6 +72,14 @@ export default async function SettingsPage() {
           Edit step rules
         </Link>
       </section>
+
+      <div id="face-photos">
+        <FacePhotos initial={site.facePhotos ?? []} />
+        <p className="mt-2 text-xs text-text-dim">
+          Used by <Link href="/packages" className="text-accent-cyan hover:underline">Upload Packages</Link>. Transcripts need ELEVENLABS_API_KEY in the server settings{" "}
+          {process.env.ELEVENLABS_API_KEY ? <span className="text-status-success">(set ✓)</span> : <span className="text-status-warning">(not set yet)</span>}.
+        </p>
+      </div>
 
       <section id="ai-models" className="panel p-6 space-y-3">
         <h2 className="text-sm font-semibold text-text-dim uppercase tracking-wide">AI models</h2>

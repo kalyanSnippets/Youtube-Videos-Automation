@@ -119,6 +119,61 @@ END $$`,
   `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "step_rules" jsonb`,
   // 0020: Step 2 · Script (the request, the reference study and the script's parts)
   `ALTER TABLE "scripts" ADD COLUMN IF NOT EXISTS "plan" jsonb`,
+  // 0021: Upload Packages (video → full YouTube + Instagram package, reviewed, approve to publish)
+  `CREATE TABLE IF NOT EXISTS "package_images" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"package_id" uuid NOT NULL,
+	"kind" varchar(20) NOT NULL,
+	"data" text NOT NULL,
+	"prompt" text,
+	"at" real,
+	"chosen" boolean DEFAULT false NOT NULL,
+	"review" jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS "video_packages" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"title" varchar(300) NOT NULL,
+	"status" varchar(30) DEFAULT 'waiting_file' NOT NULL,
+	"source" varchar(10) DEFAULT 'upload' NOT NULL,
+	"source_url" varchar(1000),
+	"file_name" varchar(300),
+	"file_path" varchar(500),
+	"size_bytes" bigint,
+	"received_bytes" bigint DEFAULT 0 NOT NULL,
+	"duration_sec" real,
+	"width" integer,
+	"height" integer,
+	"format" varchar(10),
+	"notes" text,
+	"platforms" jsonb DEFAULT '["youtube","instagram"]'::jsonb NOT NULL,
+	"transcript" jsonb,
+	"analysis" jsonb,
+	"content" jsonb,
+	"reviews" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"log" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"error" text,
+	"locked_until" timestamp with time zone,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"youtube_video_id" varchar(40),
+	"youtube_privacy" varchar(20),
+	"instagram_media_id" varchar(60),
+	"instagram_permalink" varchar(300),
+	"publish_at" timestamp with time zone,
+	"planned_post_id" uuid,
+	"approved_at" timestamp with time zone,
+	"published_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+)`,
+  `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "face_photos" jsonb`,
+  `DO $$ BEGIN
+ ALTER TABLE "package_images" ADD CONSTRAINT "package_images_package_id_video_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."video_packages"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$`,
+  `CREATE INDEX IF NOT EXISTS "package_images_package_idx" ON "package_images" USING btree ("package_id","kind")`,
+  `CREATE INDEX IF NOT EXISTS "video_packages_status_idx" ON "video_packages" USING btree ("status")`,
   // Tables added by these patches after the first setup: keep them closed to Supabase's Data API
   // like the rest (the app connects as the table owner, which RLS doesn't restrict).
   `DO $$ DECLARE t record; BEGIN
@@ -130,6 +185,7 @@ END $$`,
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "265364a9ea469b92e8a90fe6df61d81986c809331c61f8b10aac329adeefbc57", createdAt: 1796348996657 },
   { hash: "98a5ec662cf3e2bc152bfd7d7d5e7eb584776c2632816057abd25ba9b0709be7", createdAt: 1796272044677 },
   { hash: "995cfc64ac4bdcc671ba81f588925c556e1cbb90698e41cc0eddadd708c8a701", createdAt: 1796191811157 },
   { hash: "0be817f6a8163f327ee8f06f541919f74f577431bad9e71d9beccddbe1fc2d3d", createdAt: 1796190316735 },

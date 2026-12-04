@@ -38,6 +38,8 @@ import { importUploadPackage, linkPlannedPost, listPlannedPosts } from "@/lib/up
 import { refreshPublicSite } from "@/lib/public-data";
 import { readAttachment, readUpload } from "@/lib/prompt-import";
 import { setAttachment } from "@/lib/video-files";
+import { approvePackage as approveVideoPackage, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, redoPart, retryPackage } from "@/lib/packages/core";
+import { STATUS_LABEL as PACKAGE_STATUS } from "@/lib/packages/pipeline";
 import { runVideoSync } from "@/lib/video-sync";
 import { getMissionData } from "@/lib/mission";
 
@@ -822,6 +824,105 @@ export const TOOLS: Tool[] = [
         .onConflictDoUpdate({ target: schema.siteSettings.id, set: { about, updatedAt: new Date() } });
       changed();
       return { ok: true, length: about.length };
+    },
+  },
+  {
+    name: "make_upload_package",
+    write: true,
+    description:
+      "WRITE: Kalyan's finished, edited video → a full YouTube + Instagram upload package. Use when he sends a Google Drive link and says 'make the upload package', 'upload this', 'prepare this video'. The app downloads the video (the Drive file must be shared as 'Anyone with the link'), transcribes it with ElevenLabs, you (Hermes) understand it, write 5 titles, description, tags, hashtags, pinned comment, Instagram caption and cover text, write the resource for every 'comment WORD' promise in the video, make thumbnails and covers, and a reviewer checks each part. It's saved as a private YouTube draft and waits for his approval. Takes 5-15 minutes; a Telegram message arrives when it's ready. Then use get_upload_package and approve_upload_package.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        drive_url: { type: "string", description: "Google Drive file link" },
+        notes: { type: "string", description: "Anything Kalyan said about it: topic, links to add, what the resource should be" },
+        platforms: { type: "array", items: { type: "string", enum: ["youtube", "instagram"] }, description: "Leave empty to decide from the video (vertical ≤3 min → both; longer → YouTube)" },
+      },
+      required: ["drive_url"],
+    },
+    async run(a) {
+      const p = await createDrivePackage({ url: str(a.drive_url), notes: str(a.notes), platforms: Array.isArray(a.platforms) ? (a.platforms as unknown[]).map(String) : [] });
+      return { ok: true, package_id: p.id, link: `${site()}/packages/${p.id}`, next: "It's downloading. Tell Kalyan it'll be ready in about 5-15 minutes (he gets a Telegram message), then use get_upload_package." };
+    },
+  },
+  {
+    name: "list_upload_packages_v2",
+    write: false,
+    description: "Kalyan's recent video upload packages (made from his edited videos) with their status: working, ready for his OK, published or stopped.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const rows = await listVideoPackages(15);
+      return rows.map((r) => ({ id: r.id, title: r.title, status: PACKAGE_STATUS[r.status] ?? r.status, platforms: r.platforms, created: r.createdAt, link: `${site()}/packages/${r.id}` }));
+    },
+  },
+  {
+    name: "get_upload_package",
+    write: false,
+    description: "Read one video upload package: status, the chosen YouTube title and the other options, description, tags, Instagram caption, resources, the reviewer's verdict per part, and links. Use it to show Kalyan the package before he approves.",
+    inputSchema: { type: "object", properties: { package_id: { type: "string" } }, required: ["package_id"] },
+    async run(a) {
+      const r = await getVideoPackage(str(a.package_id));
+      if (!r) throw new Error("No such upload package");
+      const c = r.content;
+      return {
+        id: r.id,
+        title: r.title,
+        status: PACKAGE_STATUS[r.status] ?? r.status,
+        error: r.error,
+        platforms: r.platforms,
+        link: `${site()}/packages/${r.id}`,
+        youtube_draft: r.youtubeVideoId ? `https://youtu.be/${r.youtubeVideoId} (${r.youtubePrivacy})` : null,
+        instagram: r.instagramPermalink,
+        promises: r.analysis?.promises ?? [],
+        reviews: r.reviews,
+        youtube: c ? { title: c.youtube.title, other_titles: c.youtube.titles.map((t) => t.title), description: c.youtube.description, tags: c.youtube.tags, hashtags: c.youtube.hashtags, pinned_comment: c.youtube.pinnedComment } : null,
+        instagram_post: c ? c.instagram : null,
+        resources: c ? c.resources.map((x) => ({ keyword: x.keyword, name: x.name, kind: x.kind, preview: x.content.slice(0, 600) })) : [],
+        checks: c?.checks ?? [],
+        latest: r.log.slice(-5).map((l) => l.message),
+      };
+    },
+  },
+  {
+    name: "redo_upload_package_part",
+    write: true,
+    description: "WRITE: rewrite one part of a ready upload package with Kalyan's feedback (part: youtube = titles/description/tags, instagram = caption/hashtags, resources = the files viewers get, thumbnails = new thumbnails and covers). The reviewer checks it again. Takes 1-5 minutes.",
+    inputSchema: {
+      type: "object",
+      properties: { package_id: { type: "string" }, part: { type: "string", enum: ["youtube", "instagram", "resources", "thumbnails"] }, feedback: { type: "string" } },
+      required: ["package_id", "part", "feedback"],
+    },
+    async run(a) {
+      const part = str(a.part) as "youtube" | "instagram" | "resources" | "thumbnails";
+      if (!["youtube", "instagram", "resources", "thumbnails"].includes(part)) throw new Error("part must be youtube, instagram, resources or thumbnails");
+      await redoPart(str(a.package_id), part, str(a.feedback));
+      return { ok: true, next: "Redoing in the background. Check get_upload_package in a couple of minutes." };
+    },
+  },
+  {
+    name: "approve_upload_package",
+    write: true,
+    description: "WRITE, PUBLIC: publish a ready upload package. Only when Kalyan clearly says to publish/approve it. Makes the YouTube video public (or schedules it with publish_at), posts the Instagram Reel, and switches on the comment bot resource. Confirm the title and platforms with him first.",
+    inputSchema: {
+      type: "object",
+      properties: { package_id: { type: "string" }, publish_at: { type: "string", description: "Optional ISO time to schedule on YouTube, e.g. 2026-12-05T18:30:00+05:30" } },
+      required: ["package_id"],
+    },
+    async run(a) {
+      const at = str(a.publish_at) ? new Date(str(a.publish_at)) : null;
+      if (at && Number.isNaN(at.getTime())) throw new Error("publish_at isn't a valid time");
+      await approveVideoPackage(str(a.package_id), at);
+      return { ok: true, next: "Publishing. A Telegram message arrives when it's live; get_upload_package shows the links." };
+    },
+  },
+  {
+    name: "retry_upload_package",
+    write: true,
+    description: "WRITE: try a stopped upload package again from the step that failed (after fixing the cause, e.g. sharing the Drive file or connecting YouTube).",
+    inputSchema: { type: "object", properties: { package_id: { type: "string" } }, required: ["package_id"] },
+    async run(a) {
+      await retryPackage(str(a.package_id));
+      return { ok: true };
     },
   },
 ];

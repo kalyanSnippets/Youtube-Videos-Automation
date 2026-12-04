@@ -1,0 +1,513 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import path from "node:path";
+import { mkdir, rm } from "node:fs/promises";
+import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { db, ensureSchemaPatches, schema } from "@yaos/database";
+import type { PackageContent, PackageLogEntry, PackagePart, PackageReview } from "@yaos/database";
+import {
+  analyseVideo,
+  announceGate,
+  makeImage,
+  planImages,
+  reviewImages,
+  reviewPart,
+  writeListing,
+  writeResources,
+  type PackageMeta,
+} from "@yaos/agents";
+import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, toJpeg, transcribe } from "./media";
+import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYouTubeVideo, uploadYouTubeDraft, youtubeConnected } from "./platforms";
+import { applyPlannedPosts } from "@/lib/upload-packages";
+
+/**
+ * Upload Packages, step by step. Each step saves its result and moves `status` on, so the work can
+ * stop anywhere (a deploy, a restart) and carry on: the minute tick (/api/comment-bot/run) picks up
+ * any package that's mid-way and not locked.
+ *
+ *   queued → transcribing → analysing → writing → reviewing → thumbnails → drafting → ready
+ *   (Kalyan approves) → publishing → published
+ */
+
+export type PackageRow = typeof schema.videoPackages.$inferSelect;
+
+/** Statuses the worker moves on by itself. */
+export const WORKING = ["downloading", "queued", "transcribing", "analysing", "writing", "reviewing", "thumbnails", "drafting", "publishing"] as const;
+
+export const STATUS_LABEL: Record<string, string> = {
+  waiting_file: "Waiting for the video",
+  downloading: "Getting the video from Drive",
+  queued: "In line",
+  transcribing: "Transcribing (ElevenLabs)",
+  analysing: "Hermes is watching the video",
+  writing: "Writing titles, description, captions and resources",
+  reviewing: "Reviewer is checking every part",
+  thumbnails: "Making thumbnails and covers",
+  drafting: "Saving a private draft on YouTube",
+  ready: "Ready for your OK",
+  publishing: "Publishing",
+  published: "Published",
+  failed: "Stopped: needs a look",
+};
+
+const LOCK_MS = 25 * 60_000;
+const MAX_ATTEMPTS = 3;
+
+function entry(step: string, message: string, ok = true): PackageLogEntry {
+  return { at: new Date().toISOString(), step, message: message.slice(0, 500), ok };
+}
+
+async function load(id: string): Promise<PackageRow | null> {
+  const [row] = await db.select().from(schema.videoPackages).where(eq(schema.videoPackages.id, id));
+  return row ?? null;
+}
+
+async function save(id: string, patch: Partial<typeof schema.videoPackages.$inferInsert>, log?: PackageLogEntry): Promise<void> {
+  await db
+    .update(schema.videoPackages)
+    .set({
+      ...patch,
+      updatedAt: new Date(),
+      ...(log ? { log: sql`(${schema.videoPackages.log} || ${JSON.stringify([log])}::jsonb)` } : {}),
+    })
+    .where(eq(schema.videoPackages.id, id));
+}
+
+export async function addLog(id: string, step: string, message: string, ok = true) {
+  await save(id, {}, entry(step, message, ok));
+}
+
+function meta(row: PackageRow): PackageMeta {
+  return {
+    fileName: row.fileName ?? row.title,
+    durationSec: row.durationSec ?? 0,
+    format: row.format === "short" ? "short" : "long",
+    platforms: row.platforms,
+    notes: row.notes,
+  };
+}
+
+export function videoPath(row: Pick<PackageRow, "id" | "fileName">): string {
+  return path.join(packageDir(row.id), `video${safeExt(row.fileName ?? "video.mp4")}`);
+}
+
+async function frames(id: string) {
+  return db
+    .select({ at: schema.packageImages.at, dataUrl: schema.packageImages.data })
+    .from(schema.packageImages)
+    .where(and(eq(schema.packageImages.packageId, id), eq(schema.packageImages.kind, "frame")))
+    .orderBy(asc(schema.packageImages.at))
+    .then((r) => r.map((f) => ({ at: f.at ?? 0, dataUrl: f.dataUrl })));
+}
+
+function review(r: { pass: boolean; score: number; problems: string[] }, fixed: boolean): PackageReview {
+  return { verdict: r.pass ? (fixed ? "fixed" : "pass") : "needs_you", score: r.score, notes: r.problems, at: new Date().toISOString() };
+}
+
+// ------------------------------------------------------------------ steps
+
+async function stepDownload(row: PackageRow) {
+  if (!row.sourceUrl) throw new Error("No Drive link was given.");
+  const dest = videoPath({ id: row.id, fileName: row.fileName ?? "video.mp4" });
+  const got = await downloadDrive(row.sourceUrl, dest, async (bytes, total) => {
+    await save(row.id, { receivedBytes: bytes, sizeBytes: total ?? undefined, lockedUntil: new Date(Date.now() + LOCK_MS) });
+  });
+  const name = got.fileName ?? row.fileName ?? "drive-video.mp4";
+  // Keep the file where videoPath() expects it, given the real extension.
+  const final = videoPath({ id: row.id, fileName: name });
+  if (final !== dest) await import("node:fs/promises").then((fs) => fs.rename(dest, final));
+  await save(
+    row.id,
+    { fileName: name, title: row.title === "Drive video" ? name.replace(/\.[^.]+$/, "") : row.title, filePath: final, sizeBytes: got.size, receivedBytes: got.size, status: "queued" },
+    entry("download", `Got the video from Drive (${Math.round(got.size / 1e6)} MB)`),
+  );
+}
+
+async function stepProbe(row: PackageRow) {
+  const file = row.filePath ?? videoPath(row);
+  const p = await probeVideo(file);
+  const platforms = row.platforms.length ? row.platforms : p.format === "short" ? ["youtube", "instagram"] : ["youtube"];
+  await save(
+    row.id,
+    { durationSec: p.durationSec, width: p.width, height: p.height, format: p.format, platforms, status: "transcribing" },
+    entry("check", `${p.format === "short" ? "Short / Reel" : "Long video"}, ${Math.round(p.durationSec)} s, ${p.width}×${p.height}`),
+  );
+}
+
+async function stepTranscribe(row: PackageRow) {
+  const file = row.filePath ?? videoPath(row);
+  const dir = packageDir(row.id);
+  await mkdir(dir, { recursive: true });
+  const audio = path.join(dir, "audio.mp3");
+  await extractAudio(file, audio);
+  const transcript = await transcribe(audio);
+  await rm(audio, { force: true });
+  // Frames for Hermes to look at (and to base thumbnails on).
+  await db.delete(schema.packageImages).where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, "frame")));
+  const shots = await sampleFrames(file, row.durationSec ?? 60, row.format === "short" ? 6 : 10);
+  if (shots.length) await db.insert(schema.packageImages).values(shots.map((f) => ({ packageId: row.id, kind: "frame", data: f.dataUrl, at: f.at })));
+  const words = transcript.text.split(/\s+/).length;
+  await save(row.id, { transcript, status: "analysing" }, entry("transcript", `Transcribed ${words} words (${transcript.language ?? "language auto"}), took ${shots.length} frames`));
+}
+
+async function stepAnalyse(row: PackageRow) {
+  const transcript = row.transcript!;
+  const f = await frames(row.id);
+  let { analysis, label } = await analyseVideo(db, { meta: meta(row), transcript, frames: f });
+  let r = await reviewPart(db, { part: "analysis", data: analysis, transcript });
+  let fixed = false;
+  if (!r.pass) {
+    const again = await analyseVideo(db, { meta: { ...meta(row), notes: `${row.notes ?? ""}\nReviewer's notes on your last try: ${r.problems.join("; ")}` }, transcript, frames: f });
+    analysis = again.analysis;
+    label = again.label;
+    r = await reviewPart(db, { part: "analysis", data: analysis, transcript });
+    fixed = true;
+  }
+  const promises = analysis.promises.map((p) => p.keyword).join(", ");
+  await save(
+    row.id,
+    { analysis, reviews: { ...row.reviews, analysis: review(r, fixed) }, status: "writing" },
+    entry("analysis", `Understood the video (${label}). Promises found: ${promises || "none"}. Review ${r.score}/100`),
+  );
+}
+
+async function stepWrite(row: PackageRow) {
+  const transcript = row.transcript!;
+  const analysis = row.analysis!;
+  const [{ listing, label }, res] = await Promise.all([
+    writeListing(db, { meta: meta(row), transcript, analysis }),
+    writeResources(db, { meta: meta(row), transcript, analysis }),
+  ]);
+  const content: PackageContent = { ...listing, resources: res.resources };
+  await save(
+    row.id,
+    { content, title: listing.youtube.title, status: "reviewing" },
+    entry("writing", `Wrote the listing (${label}) and ${res.resources.length} resource${res.resources.length === 1 ? "" : "s"} (${res.label})`),
+  );
+}
+
+async function stepReview(row: PackageRow) {
+  const transcript = row.transcript!;
+  const analysis = row.analysis!;
+  let content = row.content!;
+  const reviews = { ...row.reviews };
+  const notes: string[] = [];
+
+  const listingParts = ["youtube", "instagram"] as const;
+  const listingReviews = await Promise.all(listingParts.map((part) => reviewPart(db, { part, data: content[part], transcript, analysis })));
+  let listingFixed = false;
+  if (listingReviews.some((r) => !r.pass)) {
+    const feedback = listingParts.flatMap((part, i) => listingReviews[i]!.problems.map((p) => `${part}: ${p}`)).join("\n");
+    const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
+    content = { ...content, ...listing };
+    listingFixed = true;
+  }
+  for (const [i, part] of listingParts.entries()) {
+    const r = listingFixed && !listingReviews[i]!.pass ? await reviewPart(db, { part, data: content[part], transcript, analysis }) : listingReviews[i]!;
+    reviews[part] = review(r, listingFixed && !listingReviews[i]!.pass);
+    notes.push(`${part} ${r.score}`);
+  }
+
+  if (content.resources.length) {
+    let r = await reviewPart(db, { part: "resources", data: content.resources, transcript, analysis });
+    let fixed = false;
+    if (!r.pass) {
+      const { resources } = await writeResources(db, { meta: meta(row), transcript, analysis, feedback: r.problems.join("\n"), current: content.resources });
+      content = { ...content, resources };
+      r = await reviewPart(db, { part: "resources", data: content.resources, transcript, analysis });
+      fixed = true;
+    }
+    reviews.resources = review(r, fixed);
+    notes.push(`resources ${r.score}`);
+  }
+  await save(row.id, { content, reviews, title: content.youtube.title, status: "thumbnails" }, entry("review", `Reviewer scores: ${notes.join(", ")}`));
+}
+
+async function facePhotos(): Promise<string[]> {
+  const [s] = await db.select({ faces: schema.siteSettings.facePhotos }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1));
+  return (s?.faces ?? []).slice(0, 4);
+}
+
+export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[] }> {
+  const content = row.content!;
+  const file = row.filePath ?? videoPath(row);
+  const f = await frames(row.id);
+  const ideas = await planImages(db, { meta: meta(row), analysis: row.analysis!, title: content.youtube.title, coverText: content.instagram.coverText, frames: f, feedback });
+  const faces = await facePhotos();
+  const failed: string[] = [];
+  const made: { id: string; kind: string; dataUrl: string }[] = [];
+  for (const idea of ideas) {
+    // A sharp frame from the chosen moment, bigger than the analysis frames.
+    const frame = idea.frameAt != null ? await frameAt(file, idea.frameAt, 1280).catch(() => null) : null;
+    try {
+      const img = await makeImage(idea, [...faces, ...(frame ? [frame] : [])]);
+      const [saved] = await db
+        .insert(schema.packageImages)
+        .values({ packageId: row.id, kind: idea.kind, data: img.dataUrl, prompt: `${idea.text}\n\n${idea.prompt}` })
+        .returning({ id: schema.packageImages.id });
+      made.push({ id: saved!.id, kind: idea.kind, dataUrl: img.dataUrl });
+    } catch (error) {
+      failed.push((error as Error).message);
+      if (/usage limit|HERMES_API_KEY|image_gen\.provider/.test((error as Error).message)) break;
+    }
+  }
+  if (made.length) {
+    const r = await reviewImages(db, { title: content.youtube.title, images: made }).catch(() => null);
+    if (r) {
+      for (const s of r.scores) {
+        const m = made[s.index];
+        if (m) await db.update(schema.packageImages).set({ review: { score: s.score, notes: s.notes ?? [] } }).where(eq(schema.packageImages.id, m.id));
+      }
+    }
+    for (const kind of ["thumbnail", "cover"] as const) {
+      const pick = kind === "thumbnail" ? r?.best.thumbnail : r?.best.cover;
+      const chosen = (pick != null && made[pick]?.kind === kind ? made[pick] : made.find((m) => m.kind === kind)) ?? null;
+      if (!chosen) continue;
+      await db
+        .update(schema.packageImages)
+        .set({ chosen: false })
+        .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
+      await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
+    }
+  }
+  return { made: made.length, failed };
+}
+
+async function stepThumbnails(row: PackageRow) {
+  const { made, failed } = await makeImages(row);
+  const reviews = { ...row.reviews };
+  reviews.thumbnails = {
+    verdict: made ? "pass" : "needs_you",
+    score: made ? 80 : 0,
+    notes: failed.length ? [`${failed.length} picture${failed.length === 1 ? "" : "s"} failed: ${failed[0]}`] : [],
+    at: new Date().toISOString(),
+  };
+  await save(
+    row.id,
+    { reviews, status: "drafting" },
+    entry("thumbnails", made ? `Made ${made} pictures with Hermes (ChatGPT images)${failed.length ? `; ${failed.length} failed` : ""}` : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`, made > 0),
+  );
+}
+
+async function chosenImage(id: string, kind: "thumbnail" | "cover") {
+  const [img] = await db
+    .select()
+    .from(schema.packageImages)
+    .where(and(eq(schema.packageImages.packageId, id), eq(schema.packageImages.kind, kind), eq(schema.packageImages.chosen, true)));
+  return img ?? null;
+}
+
+function ytMeta(content: PackageContent) {
+  return { title: content.youtube.title, description: content.youtube.description, tags: content.youtube.tags };
+}
+
+async function stepDraft(row: PackageRow) {
+  if (!row.platforms.includes("youtube")) {
+    await save(row.id, { status: "ready" }, entry("draft", "Not posting to YouTube, nothing to draft"));
+    return notifyReady(row);
+  }
+  if (!(await youtubeConnected())) {
+    await save(row.id, { status: "ready" }, entry("draft", "YouTube isn't connected, so there's no draft yet. It will upload when you approve (connect YouTube first).", false));
+    return notifyReady(row);
+  }
+  const file = row.filePath ?? videoPath(row);
+  const size = (await fileSize(file)) || row.sizeBytes || 0;
+  let videoId = row.youtubeVideoId;
+  if (!videoId) {
+    let last = 0;
+    videoId = await uploadYouTubeDraft(file, size, ytMeta(row.content!), async (sent) => {
+      if (Date.now() - last < 10_000) return;
+      last = Date.now();
+      await save(row.id, { lockedUntil: new Date(Date.now() + LOCK_MS) }, entry("draft", `Uploading to YouTube: ${Math.round((sent / size) * 100)}%`));
+    });
+    await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" });
+  }
+  const thumb = await chosenImage(row.id, "thumbnail");
+  let thumbNote = "";
+  if (thumb) {
+    await setYouTubeThumbnail(videoId, await toJpeg(thumb.data, 1280, 720, packageDir(row.id))).catch((e) => {
+      thumbNote = ` Thumbnail not set: ${(e as Error).message}`;
+    });
+  }
+  await save(row.id, { status: "ready" }, entry("draft", `Private draft saved on YouTube (youtu.be/${videoId}).${thumbNote}`, !thumbNote));
+  await notifyReady(row);
+}
+
+async function notifyReady(row: PackageRow) {
+  const fresh = (await load(row.id)) ?? row;
+  await announceGate(db, { title: `📦 Upload package ready for your OK: “${fresh.title}”`, path: `${process.env.SITE_URL ?? ""}/packages/${row.id}` }).catch(() => undefined);
+}
+
+// ------------------------------------------------------------------ publish (after approval)
+
+export function signedMediaUrl(id: string, kind: "video" | "cover", ttlSec = 6 * 3600): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSec;
+  const sig = createHmac("sha256", process.env.APP_SECRET ?? "").update(`${id}:${kind}:${exp}`).digest("hex").slice(0, 40);
+  return `${(process.env.SITE_URL ?? "").replace(/\/$/, "")}/api/package-media/${id}?kind=${kind}&exp=${exp}&sig=${sig}`;
+}
+
+export function checkMediaSignature(id: string, kind: string, exp: string, sig: string): boolean {
+  if (!process.env.APP_SECRET || Number(exp) * 1000 < Date.now()) return false;
+  const want = createHmac("sha256", process.env.APP_SECRET).update(`${id}:${kind}:${exp}`).digest("hex").slice(0, 40);
+  return want.length === sig.length && timingSafeEqual(Buffer.from(want), Buffer.from(sig));
+}
+
+function instagramCaption(content: PackageContent): string {
+  const tags = content.instagram.hashtags.filter((h) => !content.instagram.caption.includes(h)).join(" ");
+  return tags ? `${content.instagram.caption}\n\n${tags}` : content.instagram.caption;
+}
+
+async function stepPublish(row: PackageRow) {
+  const content = row.content!;
+  const done: string[] = [];
+
+  // 1. YouTube: upload now if there's no draft yet, then go public.
+  if (row.platforms.includes("youtube") && row.youtubePrivacy !== "public") {
+    let videoId = row.youtubeVideoId;
+    if (!videoId) {
+      const file = row.filePath ?? videoPath(row);
+      videoId = await uploadYouTubeDraft(file, (await fileSize(file)) || row.sizeBytes || 0, ytMeta(content));
+      await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" });
+    }
+    // Set the thumbnail again: Kalyan may have picked another one since the draft.
+    const thumb = await chosenImage(row.id, "thumbnail");
+    if (thumb) {
+      await setYouTubeThumbnail(videoId, await toJpeg(thumb.data, 1280, 720, packageDir(row.id))).catch((e) =>
+        addLog(row.id, "publish", `Thumbnail not set: ${(e as Error).message}`, false),
+      );
+    }
+    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content), "public", row.publishAt);
+    await save(row.id, { youtubePrivacy: privacy }, entry("publish", privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt?.toISOString()}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, privacy !== "private"));
+    done.push("YouTube");
+  }
+
+  // 2. Instagram Reel (no drafts there, so it's created now).
+  if (row.platforms.includes("instagram") && !row.instagramMediaId) {
+    if (!(await instagramConnected())) throw new Error("Instagram isn't connected. Connect it on Comment Bot → Setup, then press Publish again.");
+    const cover = await chosenImage(row.id, "cover");
+    const reel = await publishInstagramReel({ videoUrl: signedMediaUrl(row.id, "video"), coverUrl: cover ? signedMediaUrl(row.id, "cover") : null, caption: instagramCaption(content) });
+    await save(row.id, { instagramMediaId: reel.id, instagramPermalink: reel.permalink }, entry("publish", `Live on Instagram${reel.permalink ? `: ${reel.permalink}` : ""}`));
+    done.push("Instagram");
+  }
+
+  // 3. The resource: the comment bot sends it and the website shows it, once the hourly sync sees the video.
+  if (content.resources.length && !row.plannedPostId) {
+    const keywords = content.resources.map((r) => r.keyword);
+    const prompt =
+      content.resources.length === 1
+        ? content.resources[0]!.content
+        : content.resources.map((r) => `## ${r.name} (comment ${r.keyword})\n\n${r.content}`).join("\n\n---\n\n");
+    const [planned] = await db
+      .insert(schema.plannedPosts)
+      .values({
+        label: content.youtube.title.slice(0, 300),
+        youtubeTitle: content.youtube.title.slice(0, 300),
+        instagramCaption: content.instagram.caption,
+        keywords: keywords.join(", ").slice(0, 300),
+        promptName: (content.resources.length === 1 ? content.resources[0]!.name : `Resources for ${content.youtube.title}`).slice(0, 200),
+        prompt,
+        extraLink: content.resources.find((r) => r.link)?.link?.slice(0, 500) ?? null,
+      })
+      .returning({ id: schema.plannedPosts.id });
+    await save(row.id, { plannedPostId: planned!.id }, entry("publish", `Resource saved for keyword${keywords.length > 1 ? "s" : ""} ${keywords.join(", ")}: the comment bot turns on when the video syncs`));
+    await applyPlannedPosts().catch(() => undefined);
+  }
+
+  await save(row.id, { status: "published", publishedAt: new Date(), lockedUntil: null }, entry("publish", `Published: ${done.join(" + ") || "resource only"}`));
+  await announceGate(db, { title: `✅ Published “${content.youtube.title}”`, path: `${process.env.SITE_URL ?? ""}/packages/${row.id}` }).catch(() => undefined);
+}
+
+// ------------------------------------------------------------------ the worker
+
+const STEPS: Record<string, (row: PackageRow) => Promise<void>> = {
+  downloading: stepDownload,
+  queued: stepProbe,
+  transcribing: stepTranscribe,
+  analysing: stepAnalyse,
+  writing: stepWrite,
+  reviewing: stepReview,
+  thumbnails: stepThumbnails,
+  drafting: stepDraft,
+  publishing: stepPublish,
+};
+
+/** Take the package's lock if nobody holds it. */
+async function claim(id: string): Promise<boolean> {
+  const res = await db
+    .update(schema.videoPackages)
+    .set({ lockedUntil: new Date(Date.now() + LOCK_MS) })
+    .where(and(eq(schema.videoPackages.id, id), or(isNull(schema.videoPackages.lockedUntil), lt(schema.videoPackages.lockedUntil, new Date()))))
+    .returning({ id: schema.videoPackages.id });
+  return res.length > 0;
+}
+
+/** Run the package's steps until it waits for Kalyan, finishes, or a step fails. */
+export async function advancePackage(id: string): Promise<void> {
+  await ensureSchemaPatches();
+  if (!(await claim(id))) return;
+  try {
+    for (let guard = 0; guard < 12; guard++) {
+      const row = await load(id);
+      if (!row) return;
+      const step = STEPS[row.status];
+      if (!step) break;
+      try {
+        await step(row);
+        await save(id, { attempts: 0, error: null, lockedUntil: new Date(Date.now() + LOCK_MS) });
+      } catch (error) {
+        const msg = (error as Error).message;
+        const attempts = row.attempts + 1;
+        const stop = attempts >= MAX_ATTEMPTS || /isn't set|isn't installed|isn't connected|doesn't look like|didn't give the file|no video track|reconnect|isn't valid|credits left/i.test(msg);
+        await save(
+          id,
+          stop ? { status: "failed", error: `${STATUS_LABEL[row.status] ?? row.status}: ${msg}`, attempts, lockedUntil: null } : { attempts, error: msg, lockedUntil: new Date(Date.now() + 2 * 60_000) },
+          entry(row.status, stop ? `Stopped: ${msg}` : `Failed (try ${attempts} of ${MAX_ATTEMPTS}), retrying in 2 minutes: ${msg}`, false),
+        );
+        if (stop) {
+          await announceGate(db, { title: `⚠️ Upload package stopped: “${row.title}”. ${msg.slice(0, 200)}`, path: `${process.env.SITE_URL ?? ""}/packages/${id}` }).catch(() => undefined);
+        }
+        return; // the tick retries after the 2-minute lock
+      }
+    }
+  } finally {
+    await db
+      .update(schema.videoPackages)
+      .set({ lockedUntil: null })
+      .where(and(eq(schema.videoPackages.id, id), inArray(schema.videoPackages.status, ["ready", "published", "failed", "waiting_file"])));
+  }
+}
+
+/** Called every minute: carry on any package that's mid-way and not locked; tidy up old video files. */
+export async function runDuePackages(budgetMs = 50_000): Promise<{ started: number }> {
+  await ensureSchemaPatches();
+  const due = await db
+    .select({ id: schema.videoPackages.id })
+    .from(schema.videoPackages)
+    .where(and(inArray(schema.videoPackages.status, [...WORKING]), or(isNull(schema.videoPackages.lockedUntil), lt(schema.videoPackages.lockedUntil, new Date()))))
+    .orderBy(asc(schema.videoPackages.updatedAt))
+    .limit(2);
+  // Don't hold the tick: the steps run in the background of this server.
+  for (const p of due) void advancePackage(p.id).catch((e) => console.error("[packages]", e));
+  void cleanupOldFiles().catch(() => undefined);
+  void budgetMs;
+  return { started: due.length };
+}
+
+/** Videos are deleted from the server 7 days after publishing (YouTube and Instagram have them). */
+async function cleanupOldFiles() {
+  const old = await db
+    .select({ id: schema.videoPackages.id })
+    .from(schema.videoPackages)
+    .where(and(eq(schema.videoPackages.status, "published"), lt(schema.videoPackages.publishedAt, new Date(Date.now() - 7 * 86_400_000)), sql`${schema.videoPackages.filePath} IS NOT NULL`));
+  for (const p of old) {
+    await removePackageFiles(p.id);
+    await save(p.id, { filePath: null }, entry("cleanup", "Deleted the video file from the server (7 days after publishing)"));
+  }
+}
+
+/** Start working on a package now, without making the click wait. */
+export function kickPackage(id: string): void {
+  void advancePackage(id).catch((e) => console.error("[packages]", e));
+}
+
+export { load as loadPackage, save as savePackage, entry as logEntry };
+export type { PackagePart };

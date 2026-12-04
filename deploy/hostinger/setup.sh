@@ -16,7 +16,7 @@ say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 say "1/8 Updating the server and installing basics"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl git ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https
+apt-get install -y curl git ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https ffmpeg
 
 say "2/8 Installing Node.js 22"
 if ! node -v 2>/dev/null | grep -q '^v22\.'; then

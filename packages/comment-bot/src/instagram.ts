@@ -80,6 +80,8 @@ export const INSTAGRAM_SCOPES = [
   "instagram_business_basic",
   "instagram_business_manage_comments",
   "instagram_business_manage_messages",
+  // Upload Packages post Reels on approval.
+  "instagram_business_content_publish",
 ];
 
 export function instagramAuthUrl(p: { appId: string; redirectUri: string; state: string }): string {

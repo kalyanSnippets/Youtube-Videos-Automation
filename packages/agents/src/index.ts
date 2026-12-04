@@ -17,3 +17,4 @@ export * from "./autopilot";
 export * from "./runners/methodology";
 export * from "./steps";
 export * from "./routes";
+export * from "./upload-package";

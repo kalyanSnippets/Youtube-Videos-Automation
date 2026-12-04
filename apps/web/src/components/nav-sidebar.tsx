@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderKanban, Sparkles, MessagesSquare, Settings, Mail, Film, BarChart3, Radar } from "lucide-react";
+import { FolderKanban, Package, Sparkles, MessagesSquare, Settings, Mail, Film, BarChart3, Radar } from "lucide-react";
 import { NeedsBadge, useNeedsCount } from "@/components/needs-badge";
 import { cn } from "@/lib/utils";
 import { SiteLogo } from "@/components/site-logo";
@@ -24,6 +24,7 @@ export const NAV_GROUPS: { title: string; items: { href: string; label: string; 
     items: [
       { href: "/projects/new", label: "Start New Video", icon: Sparkles },
       { href: "/projects", label: "Projects", icon: FolderKanban },
+      { href: "/packages", label: "Upload Packages", icon: Package },
     ],
   },
   { title: "", items: [{ href: "/settings", label: "Settings", icon: Settings }] },
