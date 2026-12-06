@@ -158,7 +158,7 @@ const Hook: React.FC = () => { // "you know those reels where someone says..."
   const a = 0;
   return (
     <>
-      <Phone clip="p_reel" x={170} y={-5} at={0} />
+      <Phone clip="p_reel" x={215} y={40} w={990} h={917} at={0} />
       <Side a={a} y={260} items={[[0.6, "📱 those reels…"], [1.9, "💬 \"comment a word\"", CY]]} />
     </>
   );
@@ -196,7 +196,7 @@ const Repo: React.FC = () => { // full: the real GitHub repo
     <Stage>
       <Title at={L(16.78, a)} y={150} size={124}><Grad>OpenReply</Grad></Title>
       <Browser x={60} y={340} w={960} h={700} url="github.com/diwenne/openreply" at={2}>
-        <Img src={staticFile("b/r22/gh_top.png")} style={{ position: "absolute", width: 1750 * sc, left: -250 * sc, top: -20 }} />
+        <Img src={staticFile("b/r22/gh_top.png")} style={{ position: "absolute", width: 1500 * sc, left: -10, top: -6 }} />
       </Browser>
       <Row y={1090} gap={16}><Tag at={L(15.4, a)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={L(15.8, a)}>MIT · free</Tag><Tag at={L(16.2, a)} size={30}>self-hosted</Tag></Row>
     </Stage>
@@ -206,7 +206,7 @@ const Immich: React.FC = () => { // "last week I posted a video about Immich. So
   const a = 17.56;
   return (
     <>
-      <Phone clip="p_immich" x={170} y={-5} at={0} />
+      <Phone clip="p_immich" x={215} y={40} w={990} h={917} at={0} />
       <Side a={a} y={200} items={[[18.1, "📸 my Immich reel"], [21.7, "💬 \"PHOTO\"", CY], [23.66, "⚡ keyword match", "#FFD76A"], [25.06, "📩 link in DM", "#7CF5C8"]]} />
     </>
   );
@@ -215,7 +215,7 @@ const Reply: React.FC = () => { // "it can reply publicly too"
   const a = 27.1;
   return (
     <>
-      <Phone clip="p_reply" x={170} y={-5} at={0} />
+      <Phone clip="p_reply" x={215} y={40} w={990} h={917} at={0} />
       <Side a={a} y={300} items={[[27.3, "＋ public reply", CY], [27.7, "\"Sent you a DM 📩\""]]} />
     </>
   );
@@ -297,7 +297,7 @@ const Outro: React.FC = () => {
   return (
     <Stage>
       <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Phone clip="p_spin" x={0} y={-70} at={0} />
+        <Phone clip="p_spin" x={95} y={20} w={890} h={824} at={0} />
         <Row y={880}><Tag at={2} color="#FFD76A">⛏ GITHUB GOLDMINE</Tag></Row>
         <Title at={6} y={980} size={120}><Grad>OpenReply</Grad></Title>
         <Row y={1160}><Tag at={10} size={44}>💬 comment REPLY</Tag></Row>
