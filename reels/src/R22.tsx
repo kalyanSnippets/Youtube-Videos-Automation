@@ -126,7 +126,7 @@ const Title: React.FC<{ at: number; y: number; size?: number; children: React.Re
 };
 const Grad: React.FC<{ children: React.ReactNode }> = ({ children }) => <span style={{ background: `linear-gradient(90deg, ${CY}, #A78BFA)`, WebkitBackgroundClip: "text", color: "transparent" }}>{children}</span>;
 /* the pre-rendered 3D Android phone (portrait, transparent clip) showing an Instagram screen */
-const Phone: React.FC<{ clip: string; x: number; y: number; w?: number; h?: number; at?: number }> = ({ clip, x, y, w = 1000, h = 907, at = 0 }) => {
+const Phone: React.FC<{ clip: string; x: number; y: number; w?: number; h?: number; at?: number }> = ({ clip, x, y, w = 1080, h = 1000, at = 0 }) => {
   const frame = useCurrentFrame(); if (frame < at) return null;
   return <Sequence from={at} layout="none"><OffthreadVideo src={staticFile(`b/r22/${clip}.webm`)} transparent muted style={{ position: "absolute", left: x, top: y, width: w, height: h }} /></Sequence>;
 };
@@ -158,7 +158,7 @@ const Hook: React.FC = () => { // "you know those reels where someone says..."
   const a = 0;
   return (
     <>
-      <Phone clip="p_reel" x={180} y={-40} at={0} />
+      <Phone clip="p_reel" x={170} y={-5} at={0} />
       <Side a={a} y={260} items={[[0.6, "📱 those reels…"], [1.9, "💬 \"comment a word\"", CY]]} />
     </>
   );
@@ -183,8 +183,8 @@ const Flood: React.FC = () => { // full: "what happens when 300 people comment w
     <Stage>
       <Title at={2} y={150} size={150}><Grad>{n}</Grad></Title>
       <Title at={4} y={320} size={56}>comments 💬</Title>
-      <Phone clip="p_flood" x={40} y={420} w={1000} h={907} at={0} />
-      <Row y={1380}><Tag at={L(11.06, a)} size={44}>🌙 while you're asleep</Tag></Row>
+      <Phone clip="p_flood" x={0} y={400} at={0} />
+      <Row y={1440}><Tag at={L(11.06, a)} size={44}>🌙 while you're asleep</Tag></Row>
     </Stage>
   );
 };
@@ -196,7 +196,7 @@ const Repo: React.FC = () => { // full: the real GitHub repo
     <Stage>
       <Title at={L(16.78, a)} y={150} size={124}><Grad>OpenReply</Grad></Title>
       <Browser x={60} y={340} w={960} h={700} url="github.com/diwenne/openreply" at={2}>
-        <Img src={staticFile("b/r22/gh_top.png")} style={{ width: 960 * sc, transformOrigin: "0 0" }} />
+        <Img src={staticFile("b/r22/gh_top.png")} style={{ position: "absolute", width: 1750 * sc, left: -250 * sc, top: -20 }} />
       </Browser>
       <Row y={1090} gap={16}><Tag at={L(15.4, a)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={L(15.8, a)}>MIT · free</Tag><Tag at={L(16.2, a)} size={30}>self-hosted</Tag></Row>
     </Stage>
@@ -206,7 +206,7 @@ const Immich: React.FC = () => { // "last week I posted a video about Immich. So
   const a = 17.56;
   return (
     <>
-      <Phone clip="p_immich" x={180} y={-40} at={0} />
+      <Phone clip="p_immich" x={170} y={-5} at={0} />
       <Side a={a} y={200} items={[[18.1, "📸 my Immich reel"], [21.7, "💬 \"PHOTO\"", CY], [23.66, "⚡ keyword match", "#FFD76A"], [25.06, "📩 link in DM", "#7CF5C8"]]} />
     </>
   );
@@ -215,7 +215,7 @@ const Reply: React.FC = () => { // "it can reply publicly too"
   const a = 27.1;
   return (
     <>
-      <Phone clip="p_reply" x={180} y={-40} at={0} />
+      <Phone clip="p_reply" x={170} y={-5} at={0} />
       <Side a={a} y={300} items={[[27.3, "＋ public reply", CY], [27.7, "\"Sent you a DM 📩\""]]} />
     </>
   );
@@ -242,8 +242,8 @@ const Clicks: React.FC = () => { // "do people actually click the guide? ... tra
         <Browser x={50} y={70} w={980} h={640} url="openreply.dev" at={L(34.1, a)}>
           <Img src={staticFile("b/r22/c_logs.png")} style={{ position: "absolute", width: 980 * (1 + 0.95 * z), left: -z * 980 * 0.86, top: -z * 60 }} />
         </Browser>
-        {t >= 35.9 && <div style={{ position: "absolute", right: 70, top: 330, ...glass, borderRadius: 26, padding: "18px 28px", fontFamily: INTER, color: TXT, textAlign: "right", opacity: fadeIn(frame, L(35.9, a), 5) }}><div style={{ fontSize: 64, fontWeight: 900, color: "#7CF5C8" }}>{clicks} clicks</div><div style={{ fontSize: 30, fontWeight: 700, color: DIM }}>9.4% CTR · per campaign</div></div>}
-        <Row y={760} gap={16}><Tag at={L(34.82, a)} color={CY}>🔗 tracked links</Tag><Tag at={L(36.76, a)}>📊 campaigns</Tag><Tag at={L(37.84, a)} size={30}>one dashboard</Tag></Row>
+        
+        <Row y={740} gap={14}><Tag at={L(34.82, a)} color={CY}>🔗 tracked links</Tag><Tag at={L(35.9, a)} color="#7CF5C8">{clicks} clicks</Tag><Tag at={L(36.76, a)}>📊 campaigns</Tag></Row>
       </>}
     </>
   );
@@ -297,7 +297,7 @@ const Outro: React.FC = () => {
   return (
     <Stage>
       <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Phone clip="p_spin" x={40} y={-10} at={0} />
+        <Phone clip="p_spin" x={0} y={-70} at={0} />
         <Row y={880}><Tag at={2} color="#FFD76A">⛏ GITHUB GOLDMINE</Tag></Row>
         <Title at={6} y={980} size={120}><Grad>OpenReply</Grad></Title>
         <Row y={1160}><Tag at={10} size={44}>💬 comment REPLY</Tag></Row>
