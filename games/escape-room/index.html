@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Room: Escape Game</title>
+<!--
+  "The Room": a 60-second first-person escape room in three.js r187.
+  Built by AI with Kalyan with Claude Code, following the router of
+  github.com/gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0), which picked:
+  threejs-scene-setup, threejs-materials-lighting, camera-systems, input-systems, game-ui-ux, game-feel.
+  Everything (textures, sounds) is generated in code; no outside assets.
+-->
+<style>
+  :root { --hud: #F3EDE2; --red: #FF4D4D; --gold: #F2C14E; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--hud); touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hud { position: fixed; pointer-events: none; }
+  #timer { top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font: 800 clamp(28px, 6vh, 56px)/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 2px; padding: 8px 22px; border-radius: 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.15); }
+  #timer.low { color: var(--red); border-color: rgba(255,77,77,0.6); }
+  #cross { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: 0 0 6px rgba(0,0,0,0.8); transition: transform .12s; }
+  #cross.on { transform: scale(2.2); background: var(--gold); }
+  #prompt { left: 50%; bottom: max(14vh, 90px); transform: translateX(-50%); font-weight: 700; font-size: clamp(15px, 2.6vh, 22px); padding: 10px 18px; border-radius: 12px; background: rgba(0,0,0,0.55); white-space: nowrap; opacity: 0; transition: opacity .15s; }
+  #prompt b { color: var(--gold); }
+  #inv { left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 16px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 34px; opacity: .35; }
+  #inv.has { opacity: 1; border-color: var(--gold); box-shadow: 0 0 18px rgba(242,193,78,0.5); }
+  #toast { left: 50%; top: 22%; transform: translateX(-50%); font-weight: 800; font-size: clamp(16px, 3vh, 26px); padding: 12px 22px; border-radius: 14px; background: rgba(20,0,0,0.7); border: 1px solid rgba(255,77,77,0.5); opacity: 0; transition: opacity .2s; white-space: nowrap; }
+  #flash { inset: 0; background: #fff; opacity: 0; }
+  #vign { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%); }
+  #red { inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(160,0,0,0.55) 100%); opacity: 0; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(20,12,8,0.82), rgba(0,0,0,0.95)); padding: 24px; box-sizing: border-box; }
+  .screen h1 { margin: 0; font: italic 800 clamp(44px, 11vw, 96px)/1 Georgia, "Times New Roman", serif; letter-spacing: -1px; }
+  .screen h1 span { color: var(--gold); }
+  .screen p { margin: 14px 0 0; font-size: clamp(15px, 2.4vh, 20px); opacity: .85; max-width: 560px; line-height: 1.45; }
+  .screen button { margin-top: 26px; font: 800 20px/1 system-ui, sans-serif; color: #120c06; background: var(--gold); border: 0; border-radius: 999px; padding: 16px 36px; cursor: pointer; }
+  .screen small { margin-top: 18px; opacity: .55; font-size: 13px; }
+  .hide { display: none !important; }
+  #touch { position: fixed; inset: 0; pointer-events: none; }
+  #stick { position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: max(96px, env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); pointer-events: auto; }
+  #knob { position: absolute; left: 41px; top: 41px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+  #use { position: fixed; right: max(22px, env(safe-area-inset-right)); bottom: max(110px, env(safe-area-inset-bottom)); width: 92px; height: 92px; border-radius: 50%; background: rgba(242,193,78,0.85); color: #120c06; font: 900 20px/92px system-ui, sans-serif; text-align: center; pointer-events: auto; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vign" class="hud"></div>
+<div id="red" class="hud"></div>
+<div id="flash" class="hud"></div>
+<div id="timer" class="hud">1:00</div>
+<div id="cross" class="hud"></div>
+<div id="prompt" class="hud"></div>
+<div id="toast" class="hud"></div>
+<div id="inv" class="hud">🗝️</div>
+<div id="touch" class="hide"><div id="stick"><div id="knob"></div></div><div id="use">USE</div></div>
+
+<div id="start" class="screen">
+  <h1>The <span>Room</span></h1>
+  <p>You wake up in a creepy little room. There's a key hidden somewhere, a locked door, and <b>60 seconds</b> on the clock.</p>
+  <p style="font-weight:700">Find the key. Escape the room.</p>
+  <button id="go">Start</button>
+  <small id="help">WASD / arrows to move · mouse (or drag) to look · E or click to interact</small>
+</div>
+<div id="pause" class="screen hide"><h1>Paused</h1><button id="resume">Resume</button></div>
+<div id="end" class="screen hide">
+  <h1 id="endT">You <span>escaped</span></h1>
+  <p id="endP"></p>
+  <button id="again">Play again</button>
+  <small>Built with Claude Code + Awesome Game Dev Agent Skills · aiwithkalyan.com</small>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- query options (used to record the reel; normal play needs none) ---------- */
+const Q = new URLSearchParams(location.search);
+const REC = Q.get('rec');                    // 'tour' | 'win' | 'lose' : scripted camera, stepped by window.__step
+const START_T = Number(Q.get('t') || 60);    // seconds on the clock
+
+/* ---------- game state: plain data, the meshes are only a view of it (threejs-scene-setup, step 5) ---------- */
+const ROOM = { x0: -3, x1: 3, z0: -3.5, z1: 3.5, h: 2.8 };
+const S = {
+  phase: 'menu',                 // menu | play | paused | won | lost
+  t: START_T, clock: 0,          // countdown, total game time
+  hasKey: false, painting: 0, paintingTarget: 0, door: 0, doorTarget: 0, keyFly: -1,
+  p: { x: 0, z: 2.3, yaw: 0, pitch: -0.04 }, bob: 0, shake: 0, locked: 0,
+};
+const keys = new Set();
+
+/* ---------- renderer, scene, camera ---------- */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!REC });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.4;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030202);
+scene.fog = new THREE.FogExp2(0x050302, 0.07);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 40);
+camera.rotation.order = 'YXZ';
+Object.assign(window, { renderer, scene, S });
+
+/* ---------- procedural textures ---------- */
+function tex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+  return t;
+}
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const wallpaper = (ctx, w, h, text) => {
+  ctx.fillStyle = '#2d3324'; ctx.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 64) { ctx.fillStyle = 'rgba(70,80,52,0.55)'; ctx.fillRect(x, 0, 26, h); ctx.fillStyle = 'rgba(15,18,10,0.35)'; ctx.fillRect(x + 30, 0, 4, h); }
+  for (let y = 24; y < h; y += 96) for (let x = 13; x < w; x += 64) { ctx.fillStyle = 'rgba(160,150,110,0.12)'; ctx.beginPath(); ctx.ellipse(x, y, 9, 16, 0, 0, Math.PI * 2); ctx.fill(); }
+  for (let i = 0; i < 26; i++) { const g = ctx.createRadialGradient(rnd() * w, rnd() * h, 0, rnd() * w, rnd() * h, 40 + rnd() * 120); g.addColorStop(0, 'rgba(40,28,10,0.45)'); g.addColorStop(1, 'rgba(40,28,10,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+  for (let i = 0; i < 6; i++) { const x = rnd() * w, y = rnd() * h; ctx.fillStyle = '#5a4b36'; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 7; k++) ctx.lineTo(x + (rnd() - 0.3) * 90, y + (rnd() - 0.3) * 70); ctx.fill(); }
+  const g2 = ctx.createLinearGradient(0, h * 0.75, 0, h); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(20,12,4,0.7)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, w, h);
+  if (text) { ctx.save(); ctx.translate(w * 0.62, h * 0.33); ctx.rotate(-0.05); ctx.fillStyle = 'rgba(150,20,14,0.85)'; ctx.font = 'bold 54px Georgia, serif'; ctx.fillText(text[0], 0, 0); ctx.fillText(text[1], 18, 66); ctx.restore(); }
+};
+const wallTex = tex(512, 512, (c, w, h) => wallpaper(c, w, h), [3, 1]);
+const northTex = tex(1024, 512, (c, w, h) => wallpaper(c, w, h, ['LOOK BEHIND', 'THE EYES']));
+const floorTex = tex(512, 512, (c, w, h) => {
+  for (let i = 0; i < 8; i++) { const l = 28 + rnd() * 16; c.fillStyle = `rgb(${l + 26},${l + 12},${l})`; c.fillRect(0, i * 64, w, 64); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, i * 64, w, 3); c.fillRect(((i * 197) % w), i * 64, 3, 64); }
+  for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(0,0,0,${rnd() * 0.18})`; c.fillRect(rnd() * w, rnd() * h, 40 + rnd() * 80, 1); }
+}, [4, 5]);
+const ceilTex = tex(256, 256, (c, w, h) => { c.fillStyle = '#1c1a16'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(60,50,35,${rnd() * 0.25})`; c.fillRect(rnd() * w, rnd() * h, rnd() * 60, rnd() * 60); } }, [3, 3]);
+const woodTex = tex(256, 512, (c, w, h) => { c.fillStyle = '#3b2414'; c.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { c.strokeStyle = `rgba(${rnd() < 0.5 ? '20,10,4' : '90,55,30'},${0.2 + rnd() * 0.3})`; c.lineWidth = 1 + rnd() * 2; c.beginPath(); const x = rnd() * w; c.moveTo(x, 0); c.bezierCurveTo(x + 10, h * 0.3, x - 10, h * 0.6, x + 4, h); c.stroke(); } c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(20, 30, w - 40, 6); c.fillRect(20, h - 36, w - 40, 6); c.fillRect(20, 30, 6, h - 60); c.fillRect(w - 26, 30, 6, h - 60); c.fillRect(20, h / 2, w - 40, 6); });
+const portraitTex = tex(384, 512, (c, w, h) => {
+  const g = c.createRadialGradient(w / 2, h * 0.42, 10, w / 2, h * 0.5, h * 0.7); g.addColorStop(0, '#4a3a26'); g.addColorStop(1, '#0d0805'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#120c08'; c.beginPath(); c.ellipse(w / 2, h * 0.86, w * 0.42, h * 0.3, 0, 0, Math.PI * 2); c.fill();
+  const f = c.createRadialGradient(w / 2 - 20, h * 0.36, 10, w / 2, h * 0.4, 120); f.addColorStop(0, '#d8cdb2'); f.addColorStop(1, '#6d6050'); c.fillStyle = f; c.beginPath(); c.ellipse(w / 2, h * 0.4, 92, 122, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#050302'; [[-36, 0], [36, 0]].forEach(([dx]) => { c.beginPath(); c.ellipse(w / 2 + dx, h * 0.37, 20, 14, 0, 0, Math.PI * 2); c.fill(); });
+  c.fillStyle = 'rgba(255,40,30,0.9)'; [[-36], [36]].forEach(([dx]) => { c.beginPath(); c.arc(w / 2 + dx, h * 0.37, 4, 0, Math.PI * 2); c.fill(); });
+  c.strokeStyle = '#2a1d14'; c.lineWidth = 4; c.beginPath(); c.moveTo(w / 2 - 30, h * 0.5); c.quadraticCurveTo(w / 2, h * 0.47, w / 2 + 30, h * 0.5); c.stroke();
+  for (let i = 0; i < 2200; i++) { c.fillStyle = `rgba(0,0,0,${rnd() * 0.25})`; c.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  c.strokeStyle = 'rgba(255,240,200,0.08)'; for (let i = 0; i < 30; i++) { c.beginPath(); const x = rnd() * w, y = rnd() * h; c.moveTo(x, y); c.lineTo(x + rnd() * 40 - 20, y + rnd() * 40 - 20); c.stroke(); }
+});
+
+/* ---------- materials & lights (threejs-materials-lighting) ---------- */
+const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
+const mWall = M({ map: wallTex }), mNorth = M({ map: northTex }), mFloor = M({ map: floorTex, roughness: 0.7 }), mCeil = M({ map: ceilTex });
+const mWood = M({ map: woodTex, roughness: 0.6 }), mDark = M({ color: 0x1a120c }), mGold = M({ color: 0xd4a23a, metalness: 1, roughness: 0.28, emissive: 0x3a2400, emissiveIntensity: 0.6 });
+const mFrame = M({ color: 0x6b4a1c, metalness: 0.6, roughness: 0.4 });
+
+function box(w, h, d, mat, x, y, z, cast = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m;
+}
+function plane(w, h, mat, pos, rotY = 0, rotX = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...pos); m.rotation.set(rotX, rotY, 0); m.receiveShadow = true; scene.add(m); return m;
+}
+const W = ROOM.x1 - ROOM.x0, D = ROOM.z1 - ROOM.z0, H = ROOM.h;
+plane(W, D, mFloor, [0, 0, 0], 0, -Math.PI / 2);
+plane(W, D, mCeil, [0, H, 0], 0, Math.PI / 2);
+plane(W, H, mNorth, [0, H / 2, ROOM.z0], 0);
+plane(W, H, mWall, [0, H / 2, ROOM.z1], Math.PI);
+plane(D, H, mWall, [ROOM.x0, H / 2, 0], Math.PI / 2);
+// east wall with a door opening (door spans z 0..1, height 2.1)
+const DZ0 = 0, DZ1 = 1, DH = 2.1;
+plane(DZ0 - ROOM.z0, H, mWall, [ROOM.x1, H / 2, (ROOM.z0 + DZ0) / 2], -Math.PI / 2);
+plane(ROOM.z1 - DZ1, H, mWall, [ROOM.x1, H / 2, (DZ1 + ROOM.z1) / 2], -Math.PI / 2);
+plane(DZ1 - DZ0, H - DH, mWall, [ROOM.x1, DH + (H - DH) / 2, (DZ0 + DZ1) / 2], -Math.PI / 2);
+// skirting
+box(W, 0.12, 0.03, mDark, 0, 0.06, ROOM.z0 + 0.015, false); box(W, 0.12, 0.03, mDark, 0, 0.06, ROOM.z1 - 0.015, false);
+box(0.03, 0.12, D, mDark, ROOM.x0 + 0.015, 0.06, 0, false);
+// door frame + the light beyond
+box(0.08, DH + 0.08, 0.08, mDark, ROOM.x1, DH / 2, DZ0 - 0.04); box(0.08, DH + 0.08, 0.08, mDark, ROOM.x1, DH / 2, DZ1 + 0.04); box(0.08, 0.08, 1.16, mDark, ROOM.x1, DH + 0.04, 0.5);
+const beyondMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
+plane(3, 3, beyondMat, [ROOM.x1 + 1.2, 1.4, 0.5], -Math.PI / 2);
+box(1.4, 0.02, 1.4, new THREE.MeshBasicMaterial({ color: 0xe8dcc0 }), ROOM.x1 + 0.7, 0.0, 0.5, false);
+const doorPivot = new THREE.Group(); doorPivot.position.set(ROOM.x1 - 0.02, 0, DZ0); scene.add(doorPivot);
+const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, DH, DZ1 - DZ0), mWood); door.position.set(0, DH / 2, (DZ1 - DZ0) / 2); door.castShadow = door.receiveShadow = true; doorPivot.add(door);
+const handle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mGold); handle.position.set(-0.07, 1.02, 0.85); doorPivot.add(handle);
+const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.08), mGold); lockPlate.position.set(-0.04, 0.88, 0.85); doorPivot.add(lockPlate);
+door.userData.act = 'door';
+
+// furniture (also the collision list)
+const SOLIDS = [];
+const solid = (x0, z0, x1, z1) => SOLIDS.push({ x0, z0, x1, z1 });
+box(1.3, 0.06, 0.75, mWood, 1.45, 0.78, -2.6); [[0.88, -2.9], [2.02, -2.9], [0.88, -2.3], [2.02, -2.3]].forEach(([x, z]) => box(0.06, 0.78, 0.06, mDark, x, 0.39, z)); solid(0.8, -2.98, 2.1, -2.22);
+const candle = box(0.05, 0.16, 0.05, M({ color: 0xe8dfc8 }), 1.2, 0.89, -2.55);
+box(0.24, 0.03, 0.18, M({ color: 0x5e5240 }), 1.7, 0.82, -2.6); // old book
+box(0.45, 0.04, 0.45, mWood, 0.55, 0.46, -2.1); box(0.45, 0.5, 0.04, mWood, 0.55, 0.71, -1.9); [[0.35, -2.3], [0.75, -2.3], [0.35, -1.9], [0.75, -1.9]].forEach(([x, z]) => box(0.04, 0.46, 0.04, mDark, x, 0.23, z)); solid(0.3, -2.35, 0.8, -1.86);
+// bookshelf on the west wall
+box(0.36, 2.0, 1.4, mWood, ROOM.x0 + 0.2, 1.0, 0.9); for (let i = 0; i < 4; i++) { box(0.32, 0.03, 1.32, mDark, ROOM.x0 + 0.22, 0.35 + i * 0.45, 0.9); for (let b = 0; b < 9; b++) { if (rnd() < 0.25) continue; const bh = 0.24 + rnd() * 0.14; box(0.22, bh, 0.09, M({ color: new THREE.Color().setHSL(rnd() * 0.12, 0.35, 0.12 + rnd() * 0.12) }), ROOM.x0 + 0.24, 0.37 + i * 0.45 + bh / 2, 0.3 + b * 0.13, false); } } solid(ROOM.x0, 0.18, ROOM.x0 + 0.42, 1.62);
+// crates in the south-east corner
+box(0.7, 0.7, 0.7, mWood, 2.5, 0.35, 2.9); box(0.5, 0.5, 0.5, mWood, 2.55, 0.95, 2.85); box(0.6, 0.6, 0.6, mWood, 1.8, 0.3, 3.1); solid(1.48, 2.5, 3, 3.5);
+// old armchair-ish lump in the south-west
+box(0.9, 0.45, 0.8, M({ color: 0x3a1414 }), -2.3, 0.23, 2.8); box(0.9, 0.6, 0.18, M({ color: 0x3a1414 }), -2.3, 0.75, 3.15); solid(-2.8, 2.38, -1.82, 3.5);
+
+// the painting (hinged on its left edge) and the hidden niche + key behind it
+const PX = -1.0, PY = 1.55, PW = 0.84, PH = 1.08;
+const niche = box(0.62, 0.5, 0.02, new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 1 }), PX, PY, ROOM.z0 + 0.012, false);
+box(0.66, 0.03, 0.08, mDark, PX, PY - 0.26, ROOM.z0 + 0.04, false);
+const paintPivot = new THREE.Group(); paintPivot.position.set(PX - PW / 2, PY, ROOM.z0 + 0.09); scene.add(paintPivot);
+const pFrame = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.06), mFrame); pFrame.position.set(PW / 2, 0, 0); pFrame.castShadow = true; paintPivot.add(pFrame);
+const pCanvas = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.12, PH - 0.12), M({ map: portraitTex, roughness: 0.55 })); pCanvas.position.set(PW / 2, 0, 0.031); paintPivot.add(pCanvas);
+pFrame.userData.act = pCanvas.userData.act = 'painting';
+const key = new THREE.Group();
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 10, 24), mGold); key.add(ring);
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 10), mGold); shaft.rotation.z = Math.PI / 2; shaft.position.x = 0.12; key.add(shaft);
+[0.17, 0.2].forEach((x) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.01), mGold); t.position.set(x, -0.02, 0); key.add(t); });
+key.position.set(PX, PY - 0.05, ROOM.z0 + 0.05); scene.add(key);
+key.children.forEach((c) => (c.userData.act = 'key'));
+const keyGlow = new THREE.PointLight(0xffb84a, 0, 1.2, 2); keyGlow.position.set(PX, PY, ROOM.z0 + 0.25); scene.add(keyGlow);
+
+// the bulb: one flickering point light with shadows, plus a very dim fill
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); bulb.position.set(0, H - 0.45, -0.2); scene.add(bulb);
+box(0.01, 0.4, 0.01, mDark, 0, H - 0.22, -0.2, false);
+const light = new THREE.PointLight(0xffc27a, 9, 12, 1.6); light.position.copy(bulb.position); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.002; scene.add(light);
+const fill = new THREE.HemisphereLight(0x3a4466, 0x120a04, 0.18); scene.add(fill);
+const candleL = new THREE.PointLight(0xff8a3a, 0.6, 2.2, 2); candleL.position.set(1.2, 1.05, -2.55); scene.add(candleL);
+const flame = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb060 })); flame.scale.y = 1.8; flame.position.set(1.2, 0.99, -2.55); scene.add(flame);
+const doorLight = new THREE.SpotLight(0xfff1d6, 0, 9, 0.7, 0.6, 1.2); doorLight.position.set(ROOM.x1 + 0.6, 1.6, 0.5); doorLight.target.position.set(-1, 0.6, 0.5); scene.add(doorLight, doorLight.target);
+
+/* ---------- audio (made in code; starts on the first click) ---------- */
+let AC = null, drone = null;
+function audioStart() {
+  if (AC || REC) return; AC = new (window.AudioContext || window.webkitAudioContext)();
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = 55; o2.type = 'sine'; o2.frequency.value = 82.4; g.gain.value = 0.025;
+  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination); o.start(); o2.start(); drone = g;
+}
+function blip(freq, dur = 0.12, type = 'square', vol = 0.06, slide = 0) {
+  if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = freq; if (slide) o.frequency.exponentialRampToValueAtTime(slide, AC.currentTime + dur);
+  g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+
+/* ---------- HUD (game-ui-ux: driven by state changes) ---------- */
+const $ = (id) => document.getElementById(id);
+let toastT = 0;
+function toast(msg) { $('toast').textContent = msg; $('toast').style.opacity = 1; toastT = 1.6; }
+function setPrompt(html) { $('prompt').innerHTML = html || ''; $('prompt').style.opacity = html ? 1 : 0; $('cross').classList.toggle('on', !!html); }
+const fmt = (t) => { const s = Math.max(0, Math.ceil(t)); return `0:${String(Math.min(59, s)).padStart(2, '0')}`.replace('0:60', '1:00') + (s >= 60 ? '' : ''); };
+function showEnd(won) {
+  $('end').classList.remove('hide');
+  $('endT').innerHTML = won ? 'You <span>escaped</span>' : 'Game <span style="color:var(--red)">over</span>';
+  $('endP').textContent = won ? `with ${S.t.toFixed(1)} seconds to spare.` : 'The lights went out. The key was right there…';
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+/* ---------- interaction (raycast from the screen centre) ---------- */
+const ray = new THREE.Raycaster(); ray.far = 2.3;
+const centre = new THREE.Vector2(0, 0);
+let target = null;
+function look() {
+  ray.setFromCamera(centre, camera);
+  const hit = ray.intersectObjects([pFrame, pCanvas, door, ...key.children], false)[0];
+  let a = hit?.object.userData.act || null;
+  if (a === 'key' && (S.hasKey || S.painting < 0.8)) a = null;
+  if (a === 'painting' && S.paintingTarget > 0) a = null;
+  if (a === 'door' && S.doorTarget > 0) a = null;
+  return a;
+}
+function act(a = target) {
+  if (S.phase !== 'play' || !a) return;
+  if (a === 'painting') { S.paintingTarget = 1; blip(140, 0.35, 'sawtooth', 0.05, 70); }
+  if (a === 'key') { S.hasKey = true; S.keyFly = 0; $('inv').classList.add('has'); blip(880, 0.12, 'triangle', 0.07); setTimeout(() => blip(1320, 0.18, 'triangle', 0.07), 90); }
+  if (a === 'door') {
+    if (!S.hasKey) { toast('🔒 Locked. Find the key.'); S.locked = 0.35; S.shake = 0.25; blip(90, 0.2, 'square', 0.06); }
+    else { S.doorTarget = 1; blip(220, 0.25, 'square', 0.05, 440); }
+  }
+}
+
+/* ---------- input (input-systems: actions by intent, keyboard + mouse + touch) ---------- */
+const BIND = { fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], use: ['KeyE', 'Space', 'Enter'] };
+const held = (a) => BIND[a].some((k) => keys.has(k));
+addEventListener('keydown', (e) => { keys.add(e.code); if (BIND.use.includes(e.code) && !e.repeat) act(); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+const SENS = 0.0022;
+let wasLocked = false;
+addEventListener('mousemove', (e) => { if (S.phase !== 'play' || touch) return; if (document.pointerLockElement !== canvas && !(e.buttons & 1)) return; S.p.yaw -= e.movementX * SENS; S.p.pitch = THREE.MathUtils.clamp(S.p.pitch - e.movementY * SENS, -1.3, 1.3); });
+let downAt = 0, moved = 0;
+canvas.addEventListener('mousedown', () => { downAt = performance.now(); moved = 0; });
+addEventListener('mousemove', (e) => { if (e.buttons & 1) moved += Math.abs(e.movementX) + Math.abs(e.movementY); });
+canvas.addEventListener('click', () => { if (S.phase !== 'play' || touch) return; if (moved < 6) act(); if (document.pointerLockElement !== canvas) lock(); });
+function lock() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { wasLocked = true; return; } if (wasLocked && S.phase === 'play' && !touch) { wasLocked = false; S.phase = 'paused'; $('pause').classList.remove('hide'); } });
+const touch = matchMedia('(pointer: coarse)').matches;
+const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, lookT = { id: null, x: 0, y: 0 };
+if (touch) {
+  $('touch').classList.remove('hide'); $('help').textContent = 'Left stick to move · drag to look · USE to interact';
+  $('stick').addEventListener('pointerdown', (e) => { const r = $('stick').getBoundingClientRect(); stick.id = e.pointerId; stick.cx = r.left + r.width / 2; stick.cy = r.top + r.height / 2; e.stopPropagation(); });
+  $('use').addEventListener('pointerdown', (e) => { act(); e.stopPropagation(); });
+  canvas.addEventListener('pointerdown', (e) => { if (lookT.id === null) { lookT.id = e.pointerId; lookT.x = e.clientX; lookT.y = e.clientY; } });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerId === stick.id) { let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy; const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx *= m / l; dy *= m / l; } stick.x = dx / m; stick.y = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; }
+    if (e.pointerId === lookT.id && S.phase === 'play') { S.p.yaw -= (e.clientX - lookT.x) * 0.005; S.p.pitch = THREE.MathUtils.clamp(S.p.pitch - (e.clientY - lookT.y) * 0.005, -1.3, 1.3); lookT.x = e.clientX; lookT.y = e.clientY; }
+  });
+  const up = (e) => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; } if (e.pointerId === lookT.id) lookT.id = null; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function begin() {
+  audioStart(); $('start').classList.add('hide'); $('end').classList.add('hide'); $('pause').classList.add('hide');
+  Object.assign(S, { endAt: 0, lostAt: undefined, phase: 'play', t: START_T, clock: 0, hasKey: false, painting: 0, paintingTarget: 0, door: 0, doorTarget: 0, keyFly: -1, shake: 0, locked: 0 });
+  Object.assign(S.p, { x: 0, z: 2.3, yaw: 0, pitch: -0.04 }); key.visible = true; $('inv').classList.remove('has'); $('red').style.opacity = 0; $('flash').style.opacity = 0;
+  if (!touch && !REC) lock();
+}
+$('go').onclick = begin; $('again').onclick = begin;
+$('resume').onclick = () => { $('pause').classList.add('hide'); S.phase = 'play'; if (!touch) lock(); };
+
+/* ---------- movement with wall + furniture collision (circle vs boxes, axis by axis) ---------- */
+const R = 0.28;
+function blocked(x, z) {
+  if (x < ROOM.x0 + R || z < ROOM.z0 + R || z > ROOM.z1 - R) return true;
+  const inDoor = z > DZ0 + 0.12 && z < DZ1 - 0.12 && S.door > 0.85;
+  if (x > ROOM.x1 - R && !inDoor) return true;
+  return SOLIDS.some((b) => x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R);
+}
+function move(dt, f, s) {
+  const sp = 2.1, yaw = S.p.yaw;
+  const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp * dt, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp * dt;
+  if (!blocked(S.p.x + dx, S.p.z)) S.p.x += dx;
+  if (!blocked(S.p.x, S.p.z + dz)) S.p.z += dz;
+  S.bob += Math.hypot(dx, dz) * 9;
+}
+
+/* ---------- scripted runs for recording the reel (?rec=tour|win|lose) ---------- */
+const PATHS = {
+  // each key: [time, x, z, yaw, pitch, action?]
+  tour: [[0, 0, 2.3, 0.35, 0.05], [1.6, 0, 2.3, -0.35, 0.1], [3.0, 0, 2.0, 0.05, 0.02], [4.6, -0.6, 0.2, 0.18, 0.06], [5.6, -0.6, 0.2, -0.9, 0.0], [7.4, 1.9, 0.5, -1.57, -0.02], [7.6, 1.9, 0.5, -1.57, -0.02, 'door'], [9.6, 1.7, 0.5, -1.45, 0.06]],
+  win: [[0, 0, 2.3, 0, 0.0], [1.2, -0.4, 0.4, 0.12, 0.05], [2.4, -0.85, -1.95, 0.0, 0.08], [2.6, -0.85, -1.95, 0.0, 0.08, 'painting'], [3.8, -0.95, -2.2, 0.0, 0.02], [4.0, -0.95, -2.2, 0.0, 0.02, 'key'], [4.9, -0.7, -2.0, -0.6, 0.0], [6.6, 1.9, 0.5, -1.57, -0.02], [6.8, 1.9, 0.5, -1.57, -0.02, 'door'], [8.2, 2.1, 0.5, -1.57, 0.0], [9.6, 4.2, 0.5, -1.57, 0.05]],
+  lose: [[0, 1.2, 1.0, -0.8, 0.0], [1.5, 0.4, -0.4, 0.6, 0.08], [3.0, -1.6, -0.6, 1.3, 0.0], [4.4, -1.2, 0.8, 2.6, -0.05], [6.0, -0.4, 1.6, 0.2, 0.04], [9.0, -0.4, 1.6, 0.1, 0.0]],
+};
+const sm = (k) => k * k * (3 - 2 * k);
+let recFired = new Set();
+function autopilot(path, time) {
+  let i = path.findIndex((p) => p[0] > time); if (i < 0) i = path.length; const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i)];
+  const k = b[0] === a[0] ? 1 : sm(THREE.MathUtils.clamp((time - a[0]) / (b[0] - a[0]), 0, 1));
+  const px = S.p.x, pz = S.p.z;
+  S.p.x = a[1] + (b[1] - a[1]) * k; S.p.z = a[2] + (b[2] - a[2]) * k; S.p.yaw = a[3] + (b[3] - a[3]) * k; S.p.pitch = a[4] + (b[4] - a[4]) * k;
+  S.bob += Math.hypot(S.p.x - px, S.p.z - pz) * 9;
+  path.forEach((p, j) => { if (p[5] && time >= p[0] && !recFired.has(j)) { recFired.add(j); act(p[5]); } });
+}
+
+/* ---------- update (all game logic) ---------- */
+const tmp = new THREE.Vector3();
+function update(dt) {
+  if (S.phase === 'play') {
+    S.clock += dt;
+    if (REC) autopilot(PATHS[REC], S.clock);
+    else move(dt, (held('fwd') ? 1 : 0) - (held('back') ? 1 : 0) - stick.y, (held('right') ? 1 : 0) - (held('left') ? 1 : 0) + stick.x);
+    const before = Math.ceil(S.t); S.t -= dt; const after = Math.ceil(S.t);
+    if (after !== before && after <= 10 && after > 0) blip(after <= 3 ? 1200 : 900, 0.06, 'square', 0.05);
+    if (S.t <= 0) { S.t = 0; S.phase = 'lost'; blip(110, 1.2, 'sawtooth', 0.09, 40); S.endAt = S.clock + 1.0; }
+    if (S.p.x > ROOM.x1 + 0.6) { S.phase = 'won'; blip(523, 0.2, 'triangle', 0.07); setTimeout(() => blip(784, 0.4, 'triangle', 0.07), 160); S.endAt = S.clock + 0.8; }
+  }
+  if (S.endAt && S.clock >= S.endAt) { const won = S.phase === 'won'; S.endAt = 0; showEnd(won); }
+  if (S.phase === 'won' || S.phase === 'lost') S.clock += dt;
+  // animate the world from state
+  S.painting += (S.paintingTarget - S.painting) * (1 - Math.exp(-5 * dt));
+  S.door += (S.doorTarget - S.door) * (1 - Math.exp(-3.2 * dt));
+  paintPivot.rotation.y = -1.55 * S.painting;
+  doorPivot.rotation.y = 1.55 * S.door;
+  keyGlow.intensity = 0; mGold.emissiveIntensity = S.painting > 0.3 && !S.hasKey ? 1.4 + Math.sin(S.clock * 6) * 0.5 : 0.6;
+  key.rotation.z = Math.sin(S.clock * 3) * 0.15;
+  if (S.keyFly >= 0) { S.keyFly += dt * 2.6; camera.getWorldDirection(tmp); const goal = camera.position.clone().add(tmp.multiplyScalar(0.35)).add(new THREE.Vector3(0, -0.12, 0)); key.position.lerp(goal, Math.min(1, S.keyFly)); key.scale.setScalar(Math.max(0.01, 1 - S.keyFly * 0.8)); if (S.keyFly > 1) { key.visible = false; S.keyFly = -2; } }
+  // flicker (game-feel), deterministic so recordings match
+  const tt = S.clock, n = Math.sin(tt * 23.1) * Math.sin(tt * 7.3) * Math.sin(tt * 3.1 + 1);
+  let li = 9 * (n > 0.72 ? 0.25 : 1 - Math.abs(n) * 0.25);
+  const low = S.t <= 10 && S.phase === 'play';
+  light.color.setHex(low ? 0xff5a3a : 0xffc27a);
+  if (low) li *= 0.8 + 0.2 * Math.sin(tt * 10);
+  if (S.phase === 'lost') li = Math.max(0, 9 * (1 - (S.clock - (S.lostAt ??= S.clock)) * 3));
+  light.intensity = li; bulb.material.color.setScalar(Math.min(1, li / 9) * 0.9 + 0.1).multiply(new THREE.Color(low ? 0xff7a5a : 0xffd9a0));
+  candleL.intensity = 0.5 + Math.sin(tt * 17) * 0.12 + Math.sin(tt * 5.3) * 0.08; flame.scale.y = 1.6 + Math.sin(tt * 19) * 0.3;
+  doorLight.intensity = S.door * 40 + (S.phase === 'won' ? 60 : 0);
+  $('red').style.opacity = S.phase === 'lost' ? 1 : low ? 0.25 + 0.25 * Math.sin(tt * 6) : 0;
+  $('flash').style.opacity = S.phase === 'won' ? Math.min(1, (S.p.x - ROOM.x1 - 0.6) * 2 + 0.6) : 0;
+  // camera (camera-systems: first-person look; game-feel: head bob + shake)
+  S.shake = Math.max(0, S.shake - dt); S.locked = Math.max(0, S.locked - dt);
+  const sh = S.shake * 0.12, bobY = Math.sin(S.bob) * 0.025;
+  camera.position.set(S.p.x + Math.sin(tt * 61) * sh, 1.6 + bobY + Math.sin(tt * 47) * sh * 0.5, S.p.z);
+  camera.rotation.set(S.p.pitch, S.p.yaw + Math.sin(tt * 53) * sh * 0.3, 0);
+  if (S.locked > 0) doorPivot.rotation.y = Math.sin(S.locked * 60) * 0.012;
+  // HUD
+  $('timer').textContent = S.t >= 59.95 ? '1:00' : fmt(S.t); $('timer').classList.toggle('low', S.t <= 10);
+  target = S.phase === 'play' ? look() : null;
+  setPrompt(target === 'painting' ? '<b>E</b>  Move the painting' : target === 'key' ? '<b>E</b>  Take the key' : target === 'door' ? (S.hasKey ? '<b>E</b>  Unlock the door' : '<b>E</b>  Open the door') : '');
+  if (touch) $('prompt').innerHTML = $('prompt').innerHTML.replace('<b>E</b>', '<b>USE</b>');
+  toastT = Math.max(0, toastT - dt); if (toastT <= 0) $('toast').style.opacity = 0;
+}
+
+/* ---------- loop (threejs-scene-setup: setAnimationLoop + Timer + clamped delta) ---------- */
+const timer = new THREE.Timer(); timer.connect(document);
+function frame(dt) { update(dt); renderer.render(scene, camera); }
+if (REC) {
+  window.__start = () => { begin(); recFired = new Set(); };
+  window.__step = (dt = 1 / 30) => frame(dt);
+  frame(0);
+} else {
+  renderer.setAnimationLoop(() => { timer.update(); frame(Math.min(Math.max(timer.getDelta(), 0), 0.1)); });
+}
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
