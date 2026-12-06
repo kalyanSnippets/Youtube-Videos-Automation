@@ -73,3 +73,13 @@ Notes: the Pexels site blocked direct page fetches from this session, so the Pex
 | p_*.webm | 3D Android phone renders (our own unbranded model in src/Phone3D.tsx) showing the PhoneBox screens above | AI with Kalyan | own work | Not required | USE |
 | ai_bin2.mp4 | Higgsfield Seedance 2.5 720p 4 s photoreal (28 credits), 2 Dec 2026, v2 | Higgsfield | user-owned generation | Not required | USE |
 | ai_fan2.mp4, ai_allow2.mp4 | Higgsfield Seedance 2.5 480p 4 s photoreal (12 credits each; one filtered attempt refunded), 2 Dec 2026; Reel 21 v2 total 52 credits | Higgsfield | user-owned generation | Not required | USE |
+
+## Reel 24 — AI Websites (6 Dec 2026)
+No AI clips, no stock video. Both websites were built for this reel (`demo/r24-sites/`; "Nexora" and "Wattle & Crumb" are made up) and recorded frame by frame with Playwright.
+| File | Source | Licence | Use |
+|---|---|---|---|
+| espresso.jpg | https://commons.wikimedia.org/wiki/File:Barista_prepares_espresso_at_coffee_shop.jpg | CC BY 2.0 (credit the author named on the file page) | USE |
+| pastry.jpg | https://commons.wikimedia.org/wiki/File:Coffee_Caramel_Croissant,_Nutella_Cookie,_Flat_White,_Latte_-_Bee_May_Bakery_2026-09-29.jpg | CC0 | USE |
+| steam.jpg | https://commons.wikimedia.org/wiki/File:Barista_prepares_coffee_in_modern_café_with_steam_rising_during_busy_morning_hours.jpg | CC BY 2.0 (credit the author named on the file page) | USE |
+| gh_*.jpg | Screenshots of the public GitHub pages pbakaus/impeccable, emilkowalski/skills, Leonxlnx/taste-skill, figma/mcp-server-guide, microsoft/playwright-mcp | Screenshots for commentary | USE |
+Notes: Wikimedia rate-limited the author lookup; put the author names from the two CC BY file pages in the post caption credits.

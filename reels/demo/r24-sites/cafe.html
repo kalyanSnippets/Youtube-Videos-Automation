@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wattle & Crumb — coffee in Surry Hills</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#F5EBDC;--paper:#FBF5EC;--bean:#2A1810;--clay:#C2502A;--wattle:#E4A72E;--leaf:#4E5B3A;--ink2:#6B4A3A}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font-family:"Instrument Sans",sans-serif;background:var(--cream);color:var(--bean);-webkit-font-smoothing:antialiased}
+::selection{background:var(--wattle);color:var(--bean)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:rgba(245,235,220,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(42,24,16,.08)}
+.brand{font-family:Fraunces;font-weight:900;font-size:22px;letter-spacing:-.02em}.brand em{font-style:normal;color:var(--clay)}
+header nav{display:flex;gap:18px;font-weight:600;font-size:15px}header nav a{color:inherit;text-decoration:none}.x{display:none}.v1 header nav a.x{display:inline}
+.hero{position:relative;height:560px;overflow:hidden;color:var(--paper)}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:kb 9s ease-out forwards}
+@keyframes kb{to{transform:scale(1)}}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,24,16,.05) 30%,rgba(42,24,16,.82))}
+.hero .t{position:absolute;left:20px;right:20px;bottom:28px;z-index:2}
+.hero h1{font-family:Fraunces;font-weight:900;font-size:54px;line-height:.95;letter-spacing:-.035em}.hero h1 span{color:var(--wattle)}
+.hero p{margin-top:12px;font-size:17px;opacity:.92}
+.btns{display:flex;gap:10px;margin-top:20px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .2s}
+.b:active,.b.press{transform:scale(.96)}.b1{background:var(--wattle);color:var(--bean);box-shadow:0 8px 20px rgba(228,167,46,.35)}.b2{background:var(--paper);color:var(--bean)}
+section{padding:44px 20px}h2{font-family:Fraunces;font-weight:900;font-size:40px;letter-spacing:-.03em;line-height:1}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.strip img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.menu{background:var(--paper)}.menu h2 span{color:var(--clay)}
+.cat{margin-top:26px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--leaf)}
+.row{display:flex;align-items:baseline;gap:10px;padding:14px 0;border-bottom:1px dashed rgba(42,24,16,.18);font-size:18px}
+.row b{font-weight:600}.row i{flex:1;border-bottom:2px dotted rgba(42,24,16,.25);transform:translateY(-4px)}.row s{text-decoration:none;font-variant-numeric:tabular-nums;font-weight:700}
+.row small{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
+.find{background:var(--bean);color:var(--paper)}.find h2{color:var(--paper)}.find h2 span{color:var(--wattle)}
+.find .addr{font-family:Fraunces;font-size:30px;font-weight:700;margin-top:18px;line-height:1.1}
+.hours{margin-top:16px;line-height:1.7;opacity:.85}.find .b{margin-top:24px;width:100%;min-height:60px;font-size:19px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--paper);color:var(--bean);border-radius:22px 22px 0 0;padding:14px 20px 28px;box-shadow:0 -20px 50px rgba(0,0,0,.3);transform:translateY(105%);visibility:hidden;transition:visibility 0s .42s,transform .42s cubic-bezier(.32,.72,0,1)}
+.sheet.on{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.32,.72,0,1)}.sheet .g{width:40px;height:5px;border-radius:9px;background:rgba(42,24,16,.2);margin:0 auto 16px}.sheet h3{font-family:Fraunces;font-size:24px}
+.sheet a{display:flex;align-items:center;gap:12px;margin-top:12px;padding:16px;border-radius:14px;background:var(--cream);color:var(--bean);font-weight:700;text-decoration:none}
+footer{padding:20px;font-size:12px;color:var(--ink2);background:var(--cream)}
+/* v1: the first draft, before the mobile check */
+.v1 header nav{gap:26px;font-size:17px;white-space:nowrap}.v1 header nav a:nth-child(n){display:inline}
+.v1 .hero h1{font-size:88px;white-space:nowrap}
+.v1 .menu .rows{display:grid;grid-template-columns:repeat(2,330px);gap:0 40px}
+.v1 .find .b{min-height:0;width:auto;padding:6px 10px;font-size:13px;border-radius:6px;box-shadow:none}
+.v1 .hero .btns .b{min-height:40px;font-size:14px;padding:0 14px}
+</style></head>
+<body>
+<header><div class="brand">Wattle <em>&</em> Crumb</div><nav><a href="#menu">Menu</a><a href="#find">Find us</a><a class="x" href="#menu">Catering</a><a class="x" href="#find">Jobs</a></nav></header>
+<div class="hero"><img src="pastry.jpg" alt=""><div class="t"><h1>Small cafe.<br><span>Big</span> flat whites.</h1><p>Coffee, pastries and toasties in Surry Hills. Open 7 to 3.</p>
+<div class="btns"><a class="b b1" href="#menu">See the menu</a><a class="b b2" href="#find">Find us</a></div></div></div>
+<section><h2>Made fresh at 6am.</h2><div class="strip"><img src="espresso.jpg" alt=""><img src="steam.jpg" alt=""></div></section>
+<section class="menu" id="menu"><h2>The <span>menu</span></h2>
+<div class="rows">
+<div><div class="cat">Coffee</div>
+<div class="row"><div><b>Flat white</b><small>House blend, whole or oat</small></div><i></i><s>$5.50</s></div>
+<div class="row"><div><b>Magic</b><small>Double ristretto, a little milk</small></div><i></i><s>$5.80</s></div>
+<div class="row"><div><b>Long black</b><small>Bright and fruity</small></div><i></i><s>$5.00</s></div>
+<div class="row"><div><b>Batch brew</b><small>Changes every week</small></div><i></i><s>$4.50</s></div></div>
+<div><div class="cat">To eat</div>
+<div class="row"><div><b>Almond croissant</b><small>Baked this morning</small></div><i></i><s>$7.50</s></div>
+<div class="row"><div><b>Banana bread</b><small>Toasted, with butter</small></div><i></i><s>$6.50</s></div>
+<div class="row"><div><b>Ham & cheese toastie</b><small>Sourdough, mustard</small></div><i></i><s>$14.00</s></div></div>
+</div></section>
+<section class="find" id="find"><h2>Come <span>say hi.</span></h2><div class="addr">Crown Street,<br>Surry Hills</div>
+<div class="hours">Mon–Fri 7am – 3pm<br>Sat–Sun 8am – 2pm</div>
+<a class="b b1" id="findus" href="https://www.google.com/maps/search/?api=1&query=Surry+Hills+NSW">📍 Find us</a></section>
+<footer>A made-up cafe for a demo. Photos: Wikimedia Commons (CC BY 2.0 / CC0), credits in the video notes.</footer>
+<div class="sheet" id="sheet"><div class="g"></div><h3>Open in</h3><a href="https://www.google.com/maps/search/?api=1&query=Surry+Hills+NSW">🗺 Google Maps</a><a href="https://maps.apple.com/?q=Surry+Hills+NSW">🧭 Apple Maps</a></div>
+<script>
+if(new URLSearchParams(location.search).get('v')==='1')document.body.classList.add('v1');
+document.getElementById('findus').addEventListener('click',e=>{if(matchMedia('(pointer:coarse)').matches||window.__demo){e.preventDefault();document.getElementById('sheet').classList.add('on')}});
+</script></body></html>
