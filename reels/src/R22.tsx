@@ -180,7 +180,7 @@ const Top: React.FC = () => {
   const dots = "•".repeat(Math.max(0, Math.min(10, Math.floor((t - 40.5) * 12))));
   return (
     <>
-      <OffthreadVideo src={staticFile("b/r22/p_story.webm")} transparent muted style={{ position: "absolute", left: ph.x, top: ph.y, width: ph.w, height: ph.h }} />
+      {[0, 1, 2, 3, 4, 5].map((i) => <Sequence key={i} from={i * 228} durationInFrames={228} layout="none"><OffthreadVideo src={staticFile(`b/r22/p_story_${i}.webm`)} transparent muted style={{ position: "absolute", left: ph.x, top: ph.y, width: ph.w, height: ph.h }} /></Sequence>)}
       {/* hook */}
       <STag x={30} y={150} a={0.3} b={2.6}>📱 my real reels</STag>
       <STag x={1050} y={330} a={3.26} b={4.9} right color={CY} size={34}>💬 "PHOTO"</STag>
