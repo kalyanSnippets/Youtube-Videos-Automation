@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Better AI Websites – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>Stop AI Websites Looking<br>the Same: 5 Free GitHub Tools</h1>
+  <p class="sub">Give your coding agent design taste, real design files and a browser it can check its own work in.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 6 Dec 2026 against each project's GitHub README</div>
+</div>
+<main>
+<h2>1. The problem</h2>
+<p>Ask an AI to "build a website" and you usually get the same page: a purple gradient, floating cards and a "Get Started" button. The fix isn't a magic prompt. It's giving your agent better rules, a clear brief, and a way to <b>look at what it built</b> and fix it.</p>
+<table>
+<tr><th>Tool</th><th>What it adds</th><th>Stars · licence</th></tr>
+<tr><td><b>Impeccable</b> (pbakaus/impeccable)</td><td>Design skills + a detector that flags AI-slop patterns as your agent edits</td><td>122.7K · Apache-2.0</td></tr>
+<tr><td><b>Emil Kowalski's skills</b> (emilkowalski/skills)</td><td>Details and motion: animations and UI polish from a design engineer</td><td>63.1K · MIT</td></tr>
+<tr><td><b>Taste Skill</b> (Leonxlnx/taste-skill)</td><td>Visual direction: layout, type, colour and photography choices</td><td>126.1K · MIT</td></tr>
+<tr><td><b>Figma MCP</b> (figma/mcp-server-guide)</td><td>Lets your agent read your Figma designs and build from them</td><td>2.5K · official Figma guide</td></tr>
+<tr><td><b>Playwright MCP</b> (microsoft/playwright-mcp)</td><td>A real browser: your agent opens the page, takes screenshots and clicks around</td><td>40.6K · Apache-2.0</td></tr>
+</table>
+
+<h2>2. What you need</h2>
+<ul>
+  <li>A coding agent: <b>Claude Code</b> is used below (most tools also support Cursor, Codex and others).</li>
+  <li><b>Node.js</b> (for <code>npx</code>). Taste Skill needs Node 22+ and Chrome, Edge or Chromium installed.</li>
+  <li>A free Figma account, only if you want to build from Figma designs.</li>
+</ul>
+
+<h2>3. Install the design skills</h2>
+<p><b>Impeccable</b> (accept the design hook when the installer offers it, then reload your tool):</p>
+<pre>npx impeccable install</pre>
+<p>Or inside Claude Code: <code>/plugin marketplace add pbakaus/impeccable</code>, then open <code>/plugin</code> and install Impeccable.</p>
+<p><b>Emil Kowalski's skills:</b></p>
+<pre>npx skills@latest add emilkowalski/skills</pre>
+<p>Or in Claude Code: <code>/plugin marketplace add emilkowalski/skills</code> then <code>/plugin install emil@emilkowalski</code></p>
+<p><b>Taste Skill:</b></p>
+<pre>npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"</pre>
+<p>Or in Claude Code: <code>/plugin marketplace add Leonxlnx/taste-skill</code> then <code>/plugin install taste-skill@taste-skill</code></p>
+
+<h2>4. Connect Figma and a browser (MCP)</h2>
+<p><b>Figma MCP</b> (remote server; sign in to Figma when Claude Code asks):</p>
+<pre>claude mcp add --transport http figma https://mcp.figma.com/mcp</pre>
+<p><b>Playwright MCP:</b></p>
+<pre>claude mcp add playwright npx @playwright/mcp@latest</pre>
+<p>Check both are there with <code>claude mcp list</code>.</p>
+
+<h2>5. Write a real brief</h2>
+<p>"Make it beautiful" is too vague. Say who it's for, the mood, the content and what must work on a phone. The brief from the video:</p>
+<pre>Build a website for a tiny coffee shop in Sydney: warm colours, a proper menu,
+and a Find us button that works on your phone. Use the Impeccable and Taste
+skills. No purple gradients, no generic "Get Started" hero.</pre>
+
+<h2>6. The feedback loop (the best bit)</h2>
+<p>Once a first draft exists, ask your agent to check its own work in a real browser:</p>
+<pre>Use Playwright to open the site at phone size (390×844). Take screenshots of
+the top, the menu and the Find us section. List everything that looks awkward:
+crowded menus, cut-off text, tiny buttons, low contrast. Fix them, then take
+new screenshots and check again until it looks right.</pre>
+<div class="box tip"><b>Extra check:</b> run <code>npx impeccable detect http://localhost:5173</code> (your dev server's address) to scan the rendered page for slop patterns, low contrast and tiny text.</div>
+
+<h2>7. Your checklist</h2>
+<ul class="check">
+  <li>Impeccable installed (with the design hook)</li>
+  <li>Emil Kowalski's skills and Taste Skill installed</li>
+  <li>Figma MCP and Playwright MCP show in <code>claude mcp list</code></li>
+  <li>Wrote a specific brief (audience, mood, content, phone)</li>
+  <li>Ran the open → screenshot → critique → fix loop at least once</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li><a href="https://github.com/pbakaus/impeccable">github.com/pbakaus/impeccable</a> · <a href="https://impeccable.style">impeccable.style</a></li>
+  <li><a href="https://github.com/emilkowalski/skills">github.com/emilkowalski/skills</a></li>
+  <li><a href="https://github.com/Leonxlnx/taste-skill">github.com/Leonxlnx/taste-skill</a></li>
+  <li><a href="https://github.com/figma/mcp-server-guide">github.com/figma/mcp-server-guide</a></li>
+  <li><a href="https://github.com/microsoft/playwright-mcp">github.com/microsoft/playwright-mcp</a></li>
+  <li>More free resources: <a href="https://aiwithkalyan.com">aiwithkalyan.com</a></li>
+</ul>
+</main>
+<footer>Made by AI with Kalyan · aiwithkalyan.com · Follow @ai_with_kalyan on Instagram and AI with Kalyan on YouTube. These are independent open-source projects; this guide is not affiliated with them. The café in the video ("Wattle &amp; Crumb") is made up. Always check each official README for the latest steps.</footer>
+</body></html>

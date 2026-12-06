@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Sellbird – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>Sellbird: Find Your First Customers<br>with an Open-Source AI Sales Workflow</h1>
+  <p class="sub">Describe your ideal customer. Sellbird finds businesses, reads their sites, finds who decides and drafts personal emails. You approve every one.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 6 Dec 2026 against github.com/ethanplusai/sellbird (README, v0.5)</div>
+</div>
+<main>
+<h2>1. What is Sellbird?</h2>
+<p>Sellbird (formerly <b>Harvey</b>, same project with a new name) is an open-source outreach app (AGPL-3.0, 8.6K+ ⭐) that runs on your own computer. It thinks through the <b>Claude Code CLI on your Claude Pro/Max plan</b> or <b>Codex on a ChatGPT plan</b>, so there's no separate model API bill.</p>
+<table>
+<tr><th>Step</th><th>What happens</th></tr>
+<tr><td>1. Find companies</td><td>Searches for matching businesses, free on OpenStreetMap (paid sources optional, cost shown first)</td></tr>
+<tr><td>2. Learn why they'd buy</td><td>Reads each company's website for buying signals, e.g. no online booking</td></tr>
+<tr><td>3. Find who decides</td><td>Finds the owner or manager named on the company's own pages</td></tr>
+<tr><td>4. Check the address</td><td>Verifies the email; only deliverable addresses are ever sent to</td></tr>
+<tr><td>5. Write and send</td><td>Writes a short personal sequence, sends from your mailbox inside daily limits</td></tr>
+<tr><td>6. Handle replies</td><td>Reads replies, drafts answers, honours opt-outs, hands you anything tricky</td></tr>
+</table>
+<div class="box info"><b>Nothing sends without you.</b> Every email waits in the Outbox for your <b>Approve</b> click unless you turn on autopilot yourself.</div>
+
+<h2>2. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Python</td><td>3.11 or newer (on macOS: <code>brew install python@3.13</code>)</td></tr>
+<tr><td>AI plan</td><td>Claude Pro or Max with the CLI signed in (<code>claude login</code>), or ChatGPT + Codex CLI</td></tr>
+<tr><td>Mailbox</td><td>Ideally Google Workspace on a <b>separate sending domain</b>; Microsoft 365 or SMTP work too</td></tr>
+<tr><td>Warmup</td><td>Warm a new mailbox before cold email (the README suggests TrulyInbox)</td></tr>
+<tr><td>Address checker</td><td>Needed before anything sends; e.g. Reoon (free tier) or ZeroBounce</td></tr>
+</table>
+
+<h2>3. Easiest: let Claude set it up</h2>
+<pre>git clone https://github.com/ethanplusai/sellbird.git
+cd sellbird
+claude</pre>
+<p>Then say <b>"set up Sellbird for me"</b>. The repo's <code>CLAUDE.md</code> walks you through everything.</p>
+
+<h2>4. Or do it yourself</h2>
+<pre>python3.13 -m venv .venv && source .venv/bin/activate && pip install -e .
+cp .env.example .env          # add your credentials, every variable is documented
+sellbird train https://your-company.com   # learns your product
+sellbird signals --confirm free           # confirm what makes a good prospect
+sellbird discover                         # find businesses (free source)
+sellbird dashboard                        # private link to http://127.0.0.1:5555
+sellbird run                              # start the loop</pre>
+<p>Optional: <code>sellbird connect</code> adds Sellbird to Claude Code, Claude desktop and Codex, so you can ask "What needs me?"</p>
+
+<h2>5. Starter campaign prompt</h2>
+<p>Paste this into Claude Code inside the Sellbird folder and fill in the brackets:</p>
+<pre>Set up a Sellbird campaign for me.
+I sell: [what you sell, e.g. fast mobile-first websites with online booking]
+Price / offer: [e.g. from $1,200, live in two weeks]
+Ideal customer: [industry, e.g. cafés and hair salons], [size, e.g. 1-20 staff],
+in [city/region]. I want to reach the [owner / manager].
+Good buying signals: [e.g. no online booking, menu is a PDF, site not mobile-friendly]
+Tone: warm, local, plain-spoken. Short emails, one clear question, no hype.
+Keep approval mode ON. Show me the first 5 drafts and explain why each person
+was picked before anything is scheduled.</pre>
+
+<h2>6. Stay legal and keep your domain healthy</h2>
+<ul>
+  <li>Follow cold-email and spam laws where you and your prospects are (e.g. CAN-SPAM, Australia's Spam Act, GDPR). Include a real postal address and an easy opt-out.</li>
+  <li>Use a separate sending domain, warm it up and start with small daily limits.</li>
+  <li>Read every draft before approving. It's a helper, not a magic machine: it won't guarantee customers.</li>
+</ul>
+
+<h2>7. Your checklist</h2>
+<ul class="check">
+  <li>Python 3.11+ and Claude (or Codex) CLI signed in</li>
+  <li>Sellbird installed and <code>.env</code> filled in</li>
+  <li>Sending mailbox on a separate domain, warmed up, with an address checker</li>
+  <li>Product trained and signals confirmed</li>
+  <li>Dashboard open, first drafts reviewed and approved by you</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li>GitHub: <a href="https://github.com/ethanplusai/sellbird">github.com/ethanplusai/sellbird</a></li>
+  <li>Website: <a href="https://sellbird.ai">sellbird.ai</a></li>
+  <li>More free resources: <a href="https://aiwithkalyan.com">aiwithkalyan.com</a></li>
+</ul>
+</main>
+<footer>Made by AI with Kalyan · aiwithkalyan.com · Follow @ai_with_kalyan on Instagram and AI with Kalyan on YouTube. Sellbird is an independent open-source project; this guide is not affiliated with it. The studio and businesses in the video are made-up demo data. Always check the official README for the latest steps.</footer>
+</body></html>

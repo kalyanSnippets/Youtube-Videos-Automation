@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8"><title>OpenReply – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>OpenReply: Free, Open-Source<br>Comment-to-DM for Instagram</h1>
+  <p class="sub">Someone comments a keyword on your reel, and they get your link in their DMs, through Meta's official API.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 6 Dec 2026 against github.com/diwenne/openreply (README)</div>
+</div>
+<main>
+<h2>1. What is OpenReply?</h2>
+<p>OpenReply is free, MIT-licensed software (3.7K+ ⭐) that you <b>host yourself</b>. It watches comments on your posts and reels, and when one matches your keyword it sends a private reply through the <b>official Meta API</b>. It doesn't scrape, doesn't automate a browser and <b>never asks for your Instagram password</b>.</p>
+<table>
+<tr><th>Feature</th><th>What it does</th></tr>
+<tr><td>Keyword → DM</td><td>One or many keywords per post, whole-word or partial</td></tr>
+<tr><td>Public reply</td><td>Optional visible reply under the comment too</td></tr>
+<tr><td>Story &amp; DM triggers</td><td>The same keyword can fire on a DM or a Story reply</td></tr>
+<tr><td>Tracked links</td><td>Clicks and CTR per campaign; up to two link buttons per DM</td></tr>
+<tr><td>Follow gate</td><td>Optionally ask people to follow before the link is sent</td></tr>
+<tr><td>Rate limiting</td><td>Stays under Meta's 750 private replies per hour and queues the rest</td></tr>
+</table>
+<div class="box info"><b>Self-hosted:</b> the openreply.diwen.dev site is only a demo of the dashboard. You need to deploy your own copy to send real DMs.</div>
+
+<h2>2. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Instagram</td><td>A <b>Business or Creator</b> account</td></tr>
+<tr><td>Connection</td><td>Your own <b>Meta app</b> (free, needs Meta's review) or <b>Zernio</b> (optional paid provider, skips the Meta app)</td></tr>
+<tr><td>Hosting</td><td>A public HTTPS URL for the web app (e.g. Vercel) + an always-on worker</td></tr>
+<tr><td>Services</td><td>PostgreSQL, Redis, and email delivery for sign-in links (Resend). Free tiers exist for all (see docs/stack.md)</td></tr>
+</table>
+
+<h2>3. Easiest: set it up with your AI assistant</h2>
+<p>Clone the repo, open Claude Code (or Cursor) inside it, and paste the ready-made prompt from the <b>"Set it up with an AI assistant"</b> section of <code>docs/setup.md</code>. It walks you through either connection path.</p>
+
+<h2>4. Run it locally first</h2>
+<pre>git clone https://github.com/diwenne/openreply.git
+cd openreply
+npm install
+cp .env.example .env      # fill in the values, see docs/setup.md
+docker-compose up -d      # starts Postgres and Redis
+npm run db:generate
+npm run db:migrate
+npm run dev               # web app on http://localhost:3000
+npm run worker            # second terminal: this sends the DMs</pre>
+<div class="box tip"><b>No DM arriving?</b> Check the worker first. You need both <code>npm run dev</code> and <code>npm run worker</code> running.</div>
+
+<h2>5. Go live</h2>
+<ol>
+  <li>Deploy the web app (the README has a <b>Deploy with Vercel</b> button) and a separate always-on worker.</li>
+  <li>Connect your Instagram account in <b>Settings</b> (direct Meta app or Zernio).</li>
+  <li>Create a campaign: pick the post, the keyword (e.g. <code>GUIDE</code>), and the DM. Use <code>{username}</code> to greet people by name.</li>
+  <li>Test by commenting the keyword from <b>another</b> account (your own comments never trigger).</li>
+</ol>
+<div class="box info"><b>Moving from ManyChat?</b> Disconnect it first and give OpenReply control of conversations in Meta Business Suite, or DM button taps will fail.</div>
+
+<h2>6. Your checklist</h2>
+<ul class="check">
+  <li>Instagram Business/Creator account ready</li>
+  <li>Connection chosen: own Meta app or Zernio</li>
+  <li>Postgres, Redis and Resend set up; <code>.env</code> filled in</li>
+  <li>Web app deployed on HTTPS and worker running</li>
+  <li>First campaign created and tested from a second account</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li>GitHub: <a href="https://github.com/diwenne/openreply">github.com/diwenne/openreply</a></li>
+  <li>Setup walkthrough: <a href="https://github.com/diwenne/openreply/blob/main/docs/setup.md">docs/setup.md</a></li>
+  <li>More free resources: <a href="https://aiwithkalyan.com">aiwithkalyan.com</a></li>
+</ul>
+</main>
+<footer>Made by AI with Kalyan · aiwithkalyan.com · Follow @ai_with_kalyan on Instagram and AI with Kalyan on YouTube. OpenReply is an independent open-source project; this guide is not affiliated with it. Instagram's policies, permissions and rate limits still apply. Always check the official README for the latest steps.</footer>
+</body></html>
