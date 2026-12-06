@@ -29,7 +29,9 @@ import { Reel18, R18_FRAMES } from "./R18";
 import { Reel19, R19_FRAMES } from "./R19";
 import { Reel20, R20_FRAMES } from "./R20";
 import { Reel21, R21_FRAMES } from "./R21";
+import { Reel22, R22_FRAMES } from "./R22";
 import { Phone3D, phoneMeta } from "./Phone3D";
+import { IGScreen, igMeta } from "./IGScreen";
 import { Cover } from "./Cover";
 import { Cover2 } from "./Cover2";
 import { Cover3 } from "./Cover3";
@@ -68,6 +70,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Reel19-SecurityAudit" component={Reel19} durationInFrames={R19_FRAMES} {...common} />
     <Composition id="Reel20-KimiSwarm" component={Reel20} durationInFrames={R20_FRAMES} {...common} />
     <Composition id="Reel21-PhoneBox" component={Reel21} durationInFrames={R21_FRAMES} {...common} />
+    <Composition id="Reel22-OpenReply" component={Reel22} durationInFrames={R22_FRAMES} {...common} />
+    <Composition id="IGScreen" component={IGScreen} calculateMetadata={igMeta} durationInFrames={60} fps={30} width={720} height={1632} defaultProps={{ mode: "reel", secs: 2 }} />
     <Composition id="Phone3D" component={Phone3D} calculateMetadata={phoneMeta} durationInFrames={60} fps={30} width={1080} height={900} defaultProps={{ src: "b/r21/home.png", motion: "float", secs: 2 }} />
     <Composition id="Cover1" component={Cover} durationInFrames={1} {...common} defaultProps={{ top: "img/cf_top1.png", topPos: "60% 40%", topZoom: 1.25, face: "img/cf_face1.png", faceY: 380, tag: "REA + CLAUDE CODE", line1: "I let AI rebuild", line2: "a real app", accent: "#CC785C" }} />
     <Composition id="Cover2" component={Cover} durationInFrames={1} {...common} defaultProps={{ top: "img/cf_top2.png", face: "img/cf_face2.png", faceY: 380, tag: "GOOGLE GENIE 4", line1: "Type a prompt.", line2: "Walk inside it.", accent: "#3B82F6" }} />
