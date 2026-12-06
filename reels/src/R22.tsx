@@ -7,12 +7,12 @@ import { clamp } from "./split";
 
 /* Reel 22: OpenReply (AI with Kalyan, GitHub Goldmine). Same glass product-film look as Reel 21: deep navy stage, frosted cards,
    a 3D Android phone (portrait) showing a faithful Instagram recreation, real GitHub + openreply.dev screenshots, cyan-violet accent,
-   speaker in a glass card with a clean head pop-out, hard cuts. Facts checked 6 Dec 2026 on github.com/diwenne/openreply and openreply.dev:
+   speaker in a glass card with a clean head pop-out. v2: one persistent phone carries the whole story, your real reels play on it. Facts checked 6 Dec 2026 on github.com/diwenne/openreply and openreply.dev:
    3.7k stars, MIT, self-hosted, official Meta private-reply API (never asks for an Instagram password), optional public reply,
-   tracked links with clicks/CTR per campaign. Times = seconds on the 50.4 s cut. */
+   tracked links with clicks/CTR per campaign. Times = seconds on the 45.5 s v2 cut. The PHOTO/REPLY comments on screen are labelled examples. */
 const D = data as unknown as ReelData;
 const FT = face as { t: number[]; cx: number[]; cy: number[]; h: number[] };
-const BASE = "r/r22fx_aroll.mp4";
+const BASE = "r/r22_aroll.mp4";
 const MATTE = "r/r22_matte.webm";
 const OUTRO = 3.5;
 const END = D.duration + OUTRO;
@@ -154,119 +154,81 @@ const Browser: React.FC<{ x: number; y: number; w: number; h: number; url: strin
 };
 const Cursor: React.FC<{ x: number; y: number }> = ({ x, y }) => <svg style={{ position: "absolute", left: x, top: y, filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.6))" }} width={38} height={50} viewBox="0 0 19 25"><path d="M1 1 L1 20 L6 15 L9.5 23 L12.5 21.8 L9 14 L16 14 Z" fill="#fff" stroke="#111" strokeWidth={1.4} strokeLinejoin="round" /></svg>;
 
-const Hook: React.FC = () => { // "you know those reels where someone says..."
-  const a = 0;
+
+/* ---------- v2: ONE persistent 3D phone carries the whole story (screen = ig_story.mp4, rendered from IGScreen "story").
+   The phone glides to the right when a side panel (GitHub, dashboard, API) comes in, then back to centre. No hard cuts. ---------- */
+const SIDE: [number, number][] = [[11.45, 14.1], [30.75, 36.7], [37.3, 42.05]];
+const sideK = (t: number) => Math.max(...SIDE.map(([a, b]) => Math.min(interpolate(t, [a, a + 0.4], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) }), interpolate(t, [b, b + 0.4], [1, 0], { ...clamp, easing: Easing.inOut(Easing.cubic) }))));
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const STag: React.FC<{ x: number; y: number; a: number; b: number; children: React.ReactNode; size?: number; color?: string; right?: boolean }> = ({ x, y, a, b, children, size = 30, color = TXT, right }) => {
+  const frame = useCurrentFrame(); const t = frame / FPS; if (t < a || t > b + 0.3) return null;
+  const out = interpolate(t, [b, b + 0.25], [1, 0], clamp);
+  return <div style={{ position: "absolute", top: y, ...(right ? { right: 1080 - x } : { left: x }), opacity: out, transform: `translateY(${(1 - out) * -16}px)` }}><Tag at={f(a)} size={size} color={color}>{children}</Tag></div>;
+};
+const Panel: React.FC<{ a: number; b: number; children: React.ReactNode }> = ({ a, b, children }) => {
+  const t = useCurrentFrame() / FPS; if (t < a || t > b + 0.4) return null;
+  const k = Math.min(interpolate(t, [a, a + 0.4], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) }), interpolate(t, [b, b + 0.4], [1, 0], { ...clamp, easing: Easing.in(Easing.cubic) }));
+  return <div style={{ position: "absolute", inset: 0, opacity: k, transform: `translateX(${(1 - k) * -120}px)` }}>{children}</div>;
+};
+const Top: React.FC = () => {
+  const frame = useCurrentFrame(); const t = frame / FPS; const k = sideK(t);
+  const ph = { x: lerp(45, 400, k), y: lerp(30, 90, k), w: lerp(990, 860, k), h: lerp(917, 796, k) };
+  const stars = Math.round(interpolate(t, [12.2, 13.0], [0, 3.7], { ...clamp, easing: Easing.out(Easing.cubic) }) * 10) / 10;
+  const z = interpolate(t, [33.2, 34.2], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const clicks = Math.round(interpolate(t, [33.9, 34.9], [0, 128], { ...clamp, easing: Easing.out(Easing.cubic) }));
+  const cross = interpolate(t, [41.6, 41.95], [0, 1], clamp);
+  const dots = "•".repeat(Math.max(0, Math.min(10, Math.floor((t - 40.5) * 12))));
   return (
     <>
-      <Phone clip="p_reel" x={215} y={40} w={990} h={917} at={0} />
-      <Side a={a} y={260} items={[[0.6, "📱 those reels…"], [1.9, "💬 \"comment a word\"", CY]]} />
-    </>
-  );
-};
-const Covers: React.FC = () => { // "in all my videos... comment PHOTO and I'll send you the guide" — Kalyan's real covers
-  const a = 3.2; const frame = useCurrentFrame();
-  const cov: [string, number, number][] = [["cov15", 3.3, -12], ["cov17", 3.6, 0], ["cov21", 3.9, 12]];
-  return (
-    <>
-      {cov.map(([c, at, rot], i) => {
-        const k = pop(frame, L(at, a), 10); if (frame < L(at, a)) return null;
-        return <Img key={c} src={staticFile(`b/r22/${c}.jpg`)} style={{ position: "absolute", left: 120 + i * 290 - 10, top: 90 + Math.abs(rot) * 3, width: 300, height: 533, objectFit: "cover", borderRadius: 26, boxShadow: "0 24px 60px rgba(0,0,0,0.6)", border: "3px solid rgba(255,255,255,0.5)", transform: `rotate(${rot * k}deg) scale(${0.7 + 0.3 * k}) translateY(${(1 - k) * 80}px)`, opacity: Math.min(1, k * 1.4) }} />;
-      })}
-      <Row y={690} gap={18}><Tag at={L(6.5, a)} size={44} color={CY}>💬 comment PHOTO</Tag><Tag at={L(7.7, a)} size={40}>→ 📘 guide</Tag></Row>
-    </>
-  );
-};
-const Flood: React.FC = () => { // full: "what happens when 300 people comment while you are asleep?"
-  const a = 8.54; const frame = useCurrentFrame();
-  const n = Math.round(interpolate(frame, [0, 80], [3, 300], { ...clamp, easing: Easing.in(Easing.quad) }));
-  return (
-    <Stage>
-      <Title at={2} y={150} size={150}><Grad>{n}</Grad></Title>
-      <Title at={4} y={320} size={56}>comments 💬</Title>
-      <Phone clip="p_flood" x={0} y={400} at={0} />
-      <Row y={1440}><Tag at={L(11.06, a)} size={44}>🌙 while you're asleep</Tag></Row>
-    </Stage>
-  );
-};
-const Repo: React.FC = () => { // full: the real GitHub repo
-  const a = 15.0; const frame = useCurrentFrame();
-  const stars = Math.round(interpolate(frame, [L(15.4, a), L(16.4, a)], [0, 3.7], { ...clamp, easing: Easing.out(Easing.cubic) }) * 10) / 10;
-  const sc = interpolate(frame, [0, f(2.6)], [1, 1.06], clamp);
-  return (
-    <Stage>
-      <Title at={L(16.78, a)} y={150} size={124}><Grad>OpenReply</Grad></Title>
-      <Browser x={60} y={340} w={960} h={700} url="github.com/diwenne/openreply" at={2}>
-        <Img src={staticFile("b/r22/gh_top.png")} style={{ position: "absolute", width: 1500 * sc, left: -10, top: -6 }} />
-      </Browser>
-      <Row y={1090} gap={16}><Tag at={L(15.4, a)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={L(15.8, a)}>MIT · free</Tag><Tag at={L(16.2, a)} size={30}>self-hosted</Tag></Row>
-    </Stage>
-  );
-};
-const Immich: React.FC = () => { // "last week I posted a video about Immich. Someone comments PHOTO, which matches the keyword and sends them the setup link in a DM"
-  const a = 17.56;
-  return (
-    <>
-      <Phone clip="p_immich" x={215} y={40} w={990} h={917} at={0} />
-      <Side a={a} y={200} items={[[18.1, "📸 my Immich reel"], [21.7, "💬 \"PHOTO\"", CY], [23.66, "⚡ keyword match", "#FFD76A"], [25.06, "📩 link in DM", "#7CF5C8"]]} />
-    </>
-  );
-};
-const Reply: React.FC = () => { // "it can reply publicly too"
-  const a = 27.1;
-  return (
-    <>
-      <Phone clip="p_reply" x={215} y={40} w={990} h={917} at={0} />
-      <Side a={a} y={300} items={[[27.3, "＋ public reply", CY], [27.7, "\"Sent you a DM 📩\""]]} />
-    </>
-  );
-};
-const Useful: React.FC = () => <Row y={210}><Tag at={L(29.0, 28.6)} size={52}>💡 the really useful part</Tag></Row>;
-const Clicks: React.FC = () => { // "do people actually click the guide? ... track those links and manage campaigns from one dashboard"
-  const a = 30.7; const frame = useCurrentFrame(); const t = useAbs(a);
-  const dash = t >= 34.1;
-  const z = interpolate(t, [35.3, 36.1], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const clicks = Math.round(interpolate(t, [35.9, 37.0], [0, 128], { ...clamp, easing: Easing.out(Easing.cubic) }));
-  const tap = interpolate(t, [32.6, 32.85, 33.0], [1, 0.92, 1], clamp);
-  return (
-    <>
-      {!dash && <>
-        <Title at={2} y={90} size={84}>did they <Grad>click?</Grad> 🤔</Title>
-        <div style={{ position: "absolute", left: 190, top: 300, width: 700, borderRadius: 30, overflow: "hidden", background: "#262626", fontFamily: INTER, color: "#fff", boxShadow: "0 30px 70px rgba(0,0,0,0.55)", opacity: fadeIn(frame, 2, 6) }}>
-          <div style={{ padding: "26px 30px", fontSize: 34, lineHeight: 1.35 }}>Hey @maya.creates! 👋 Here's the Immich setup guide you asked for 👇</div>
-          <div style={{ borderTop: "1px solid #3a3a3a", padding: "26px 30px", textAlign: "center", color: "#0095F6", fontWeight: 800, fontSize: 36, transform: `scale(${tap})` }}>📘 Open the setup guide</div>
-        </div>
-        <Cursor x={interpolate(t, [31.0, 32.6], [820, 560], { ...clamp, easing: Easing.inOut(Easing.cubic) })} y={interpolate(t, [31.0, 32.6], [760, 520], { ...clamp, easing: Easing.inOut(Easing.cubic) })} />
-        <Row y={700}><Tag at={L(33.0, a)} size={40}>👆 clicks: ???</Tag></Row>
-      </>}
-      {dash && <>
-        <Browser x={50} y={70} w={980} h={640} url="openreply.dev" at={L(34.1, a)}>
-          <Img src={staticFile("b/r22/c_logs.png")} style={{ position: "absolute", width: 980 * (1 + 0.95 * z), left: -z * 980 * 0.86, top: -z * 60 }} />
+      <OffthreadVideo src={staticFile("b/r22/p_story.webm")} transparent muted style={{ position: "absolute", left: ph.x, top: ph.y, width: ph.w, height: ph.h }} />
+      {/* hook */}
+      <STag x={30} y={150} a={0.3} b={2.6}>📱 my real reels</STag>
+      <STag x={1050} y={330} a={3.26} b={4.9} right color={CY} size={34}>💬 "PHOTO"</STag>
+      <STag x={1050} y={250} a={6.1} b={8.4} right color="#FFD76A" size={34}>300 comments 😳</STag>
+      <STag x={30} y={470} a={7.34} b={8.4}>while you sleep 😴</STag>
+      {/* GitHub */}
+      <Panel a={11.45} b={14.1}>
+        <div style={{ position: "absolute", left: 40, top: 60, fontFamily: INTER, fontWeight: 900, fontSize: 86, letterSpacing: -3, color: TXT, opacity: fadeIn(frame, f(13.0), 6) }}><Grad>OpenReply</Grad></div>
+        <Browser x={40} y={190} w={600} h={500} url="github.com/diwenne/openreply" at={f(11.6)}>
+          <Img src={staticFile("b/r22/gh_top.png")} style={{ position: "absolute", width: 1150, left: -8, top: -4 }} />
         </Browser>
-        
-        <Row y={740} gap={14}><Tag at={L(34.82, a)} color={CY}>🔗 tracked links</Tag><Tag at={L(35.9, a)} color="#7CF5C8">{clicks} clicks</Tag><Tag at={L(36.76, a)}>📊 campaigns</Tag></Row>
-      </>}
-    </>
-  );
-};
-const Safe: React.FC = () => { // "it uses Instagram's official API, not a sketchy bot asking for your password"
-  const a = 38.6; const frame = useCurrentFrame(); const t = useAbs(a);
-  const cross = interpolate(t, [42.0, 42.35], [0, 1], clamp);
-  const dots = "•".repeat(Math.max(0, Math.min(10, Math.floor((t - 41.9) * 14))));
-  return (
-    <>
-      <div style={{ position: "absolute", left: 60, top: 90, width: 450, height: 560, borderRadius: 34, ...glass, padding: 34, fontFamily: INTER, color: TXT, opacity: fadeIn(frame, L(38.9, a), 6) }}>
-        <div style={{ fontSize: 96 }}>✅</div>
-        <div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1, marginTop: 14 }}>Instagram's<br /><Grad>official API</Grad></div>
-        <div style={{ fontSize: 28, fontWeight: 600, color: DIM, marginTop: 22, lineHeight: 1.4 }}>Meta private replies<br />no scraping<br />no browser bots</div>
-      </div>
-      {t >= 41.1 && <div style={{ position: "absolute", left: 560, top: 90, width: 460, height: 560, borderRadius: 34, background: "#1A0F14", border: "2px solid rgba(255,107,107,0.5)", padding: 34, fontFamily: INTER, color: TXT, opacity: fadeIn(frame, L(41.1, a), 6) }}>
-        <div style={{ fontSize: 96 }}>🤖</div>
-        <div style={{ fontSize: 44, fontWeight: 900, lineHeight: 1.1, marginTop: 14 }}>sketchy bot</div>
-        <div style={{ marginTop: 26, fontSize: 24, color: DIM, fontWeight: 700 }}>Instagram password</div>
-        <div style={{ marginTop: 10, height: 70, borderRadius: 14, background: "#2A2A2E", border: "1.5px solid #444", display: "flex", alignItems: "center", padding: "0 20px", fontSize: 40, letterSpacing: 4 }}>{dots}<span style={{ opacity: frame % 20 < 10 ? 1 : 0 }}>|</span></div>
-        {cross > 0 && <svg style={{ position: "absolute", left: 20, top: 20 }} width={420} height={520}><line x1={20} y1={20} x2={20 + 380 * cross} y2={20 + 480 * cross} stroke="#FF6B6B" strokeWidth={20} strokeLinecap="round" /><line x1={400} y1={20} x2={400 - 380 * cross} y2={20 + 480 * cross} stroke="#FF6B6B" strokeWidth={20} strokeLinecap="round" /></svg>}
-      </div>}
-      <Row y={710}><Tag at={L(42.6, a)} size={36} color="#7CF5C8">🔒 never asks for your password</Tag></Row>
+        <div style={{ position: "absolute", left: 40, top: 720, display: "flex", gap: 14 }}><Tag at={f(12.2)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={f(12.6)}>MIT · free</Tag></div>
+      </Panel>
+      {/* the Immich example */}
+      <STag x={30} y={150} a={14.36} b={17.9}>🗓 my reel, last week</STag>
+      <STag x={30} y={420} a={19.96} b={21.3} color={CY}>⚡ keyword match</STag>
+      <STag x={1050} y={520} a={21.38} b={23.6} right color="#7CF5C8">📩 auto DM</STag>
+      <STag x={30} y={600} a={24.2} b={25.5}>💬 + public reply</STag>
+      <STag x={1050} y={150} a={25.6} b={27.3} right color="#FFD76A" size={32}>💡 the useful part</STag>
+      <STag x={30} y={380} a={28.9} b={30.7} size={34}>did they click? 🤔</STag>
+      {/* dashboard */}
+      <Panel a={30.75} b={36.7}>
+        <Browser x={30} y={80} w={620} h={520} url="openreply.dev" at={f(31.0)}>
+          <Img src={staticFile("b/r22/c_logs.png")} style={{ position: "absolute", width: 620 * (1 + 0.95 * z), left: -z * 620 * 0.86, top: -z * 40 }} />
+        </Browser>
+        <div style={{ position: "absolute", left: 30, top: 630, display: "flex", flexDirection: "column", gap: 16, alignItems: "flex-start" }}>
+          <Tag at={f(33.36)} color={CY}>🔗 tracked links</Tag>
+          <Tag at={f(33.96)} color="#7CF5C8">{clicks} clicks · 9.4% CTR</Tag>
+          <Tag at={f(35.32)}>📊 campaigns, one dashboard</Tag>
+        </div>
+      </Panel>
+      {/* official API vs sketchy bot */}
+      <Panel a={37.3} b={42.05}>
+        <div style={{ position: "absolute", left: 40, top: 60, width: 560, height: 360, borderRadius: 30, ...glass, padding: 30, fontFamily: INTER, color: TXT }}>
+          <div style={{ fontSize: 64 }}>✅</div>
+          <div style={{ fontSize: 44, fontWeight: 900, lineHeight: 1.1, marginTop: 8 }}>Instagram's <Grad>official API</Grad></div>
+          <div style={{ fontSize: 26, fontWeight: 600, color: DIM, marginTop: 14 }}>Meta private replies · no scraping</div>
+        </div>
+        {t >= 39.9 && <div style={{ position: "absolute", left: 40, top: 450, width: 560, height: 330, borderRadius: 30, background: "#1A0F14", border: "2px solid rgba(255,107,107,0.5)", padding: 30, fontFamily: INTER, color: TXT, opacity: fadeIn(frame, f(39.9), 6) }}>
+          <div style={{ fontSize: 40, fontWeight: 900 }}>🤖 sketchy bot</div>
+          <div style={{ marginTop: 20, fontSize: 24, color: DIM, fontWeight: 700 }}>Instagram password</div>
+          <div style={{ marginTop: 10, height: 70, borderRadius: 14, background: "#2A2A2E", border: "1.5px solid #444", display: "flex", alignItems: "center", padding: "0 20px", fontSize: 40, letterSpacing: 4 }}>{dots}<span style={{ opacity: frame % 20 < 10 ? 1 : 0 }}>|</span></div>
+          {cross > 0 && <svg style={{ position: "absolute", left: 20, top: 20 }} width={520} height={290}><line x1={20} y1={20} x2={20 + 480 * cross} y2={20 + 250 * cross} stroke="#FF6B6B" strokeWidth={18} strokeLinecap="round" /><line x1={500} y1={20} x2={500 - 480 * cross} y2={20 + 250 * cross} stroke="#FF6B6B" strokeWidth={18} strokeLinecap="round" /></svg>}
+        </div>}
+      </Panel>
+      {/* CTA on this reel */}
+      <STag x={1050} y={250} a={42.86} b={D.duration} right color={CY} size={40}>💬 comment REPLY</STag>
+      <STag x={30} y={470} a={43.9} b={D.duration}>GitHub + setup checklist 📩</STag>
     </>
   );
 };
@@ -279,16 +241,6 @@ const FollowBtn: React.FC<{ tap: number; size?: number }> = ({ tap, size = 60 })
         <div style={{ padding: `${size * 0.35}px ${size * 0.9}px`, borderRadius: 999, ...(on ? glass : { background: `linear-gradient(90deg, ${CY}, #A78BFA)` }), color: on ? TXT : "#06101A", fontFamily: INTER, fontWeight: 900, fontSize: size }}>{on ? "✓ Following" : "Follow"}</div>
       </div>
       <div style={{ position: "absolute", right: -40, top: interpolate(frame, [0, tap], [120, 30], clamp), fontSize: size * 1.1, opacity: frame < tap + 20 ? 1 : 0 }}>👆</div>
-    </>
-  );
-};
-const Follow: React.FC = () => {
-  const a = 47.0;
-  return (
-    <>
-      <Title at={2} y={90} size={96}>AI with Kalyan</Title>
-      <Row y={260}><div style={{ position: "relative" }}><FollowBtn tap={L(47.3, a)} /></div></Row>
-      <Title at={L(48.6, a)} y={470} size={60}><Grad>genuinely useful<br />open-source tools</Grad></Title>
     </>
   );
 };
@@ -335,9 +287,8 @@ const CutShot: React.FC<{ c: Cut }> = ({ c }) => {
 };
 const _OE = 0; // the AI shot now lands on the "tokens wasted" line, not the opening
 type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [ // Higgsfield photoreal clips (seedance 2.5, 720p, 4 s): 28 + 28 = 56 credits
-  { a: 12.1, b: 15.0, src: "b/r22/ai_tired.mp4", from: 0.6, tag: "😩 300 DMs… by hand?" },
-  { a: 26.0, b: 27.1, src: "b/r22/ai_send.mp4", from: 1.4, tag: "📩 sent automatically" },
+const AI: AiClip[] = [ // Higgsfield photoreal clip (seedance 2.5, 720p, 4 s), reused from v1
+  { a: 8.45, b: 11.0, src: "b/r22/ai_tired.mp4", from: 0.6, tag: "😩 300 DMs… by hand?" },
 ];
 const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
   const frame = useCurrentFrame(); const dur = f(c.b - c.a);
@@ -355,19 +306,7 @@ const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
 type Kind = "split" | "face" | "full";
 type Seg = { a: number; b: number; kind: Kind; C?: React.FC };
 const SEGS: Seg[] = [
-  { a: 0, b: 3.2, kind: "split", C: Hook },
-  { a: 3.2, b: 8.54, kind: "split", C: Covers },
-  { a: 8.54, b: 12.1, kind: "full", C: Flood },
-  { a: 12.1, b: 15.0, kind: "face" },
-  { a: 15.0, b: 17.56, kind: "full", C: Repo },
-  { a: 17.56, b: 26.0, kind: "split", C: Immich },
-  { a: 26.0, b: 27.1, kind: "face" },
-  { a: 27.1, b: 28.6, kind: "split", C: Reply },
-  { a: 28.6, b: 30.7, kind: "face", C: Useful },
-  { a: 30.7, b: 38.6, kind: "split", C: Clicks },
-  { a: 38.6, b: 43.5, kind: "split", C: Safe },
-  { a: 43.5, b: 47.0, kind: "face" },
-  { a: 47.0, b: D.duration, kind: "split", C: Follow },
+  { a: 0, b: D.duration, kind: "split", C: Top },
   { a: D.duration, b: END, kind: "full", C: Outro },
 ];
 const segAt = (t: number) => SEGS.find((s) => t >= s.a && t < s.b) ?? SEGS[SEGS.length - 1];
@@ -406,7 +345,7 @@ const chunks = chunkWords(D.words, 3, 16);
 const KEY = /^(OpenReply|Open|Reply|REPLY|PHOTO|GitHub|DMs?|300|Immich|API|password|dashboard|campaigns|links|keyword|bot)/;
 const Captions: React.FC = () => {
   const t = useCurrentFrame() / FPS;
-  if ((t >= 43.55 && t < 47.0) || t >= D.duration) return null;
+  if (t >= D.duration) return null;
   const c = activeChunk(chunks, t); if (!c) return null;
   const s = segAt(t); const inCut = CUTS.some((c) => t >= c.a && t < c.b) || AI.some((c) => t >= c.a && t < c.b);
   const top = inCut ? 1500 : s.kind === "split" ? 1640 : s.kind === "face" ? 1450 : 1700;
@@ -430,12 +369,12 @@ export const Reel22: React.FC = () => {
   const zf = since < 10 ? interpolate(since, [0, 9], [1.06, 1.0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
   const punch = 1;
   const sfx: [number, string, number][] = [
-    [0.05, "swish", 0.07], [0.6, "pop", 0.08], [1.9, "ding", 0.06], [3.3, "pop", 0.08], [3.6, "pop", 0.08], [3.9, "pop", 0.08], [6.5, "ding", 0.08], [7.7, "swish", 0.06],
-    [8.54, "whoosh", 0.07], [9.2, "click", 0.05], [9.6, "click", 0.05], [10.0, "click", 0.05], [10.3, "click", 0.05], [10.6, "click", 0.05], [11.06, "pop", 0.09],
-    [12.1, "whoosh", 0.06], [15.0, "swish", 0.07], [15.4, "8bit_coin", 0.06], [16.78, "ding", 0.08], [17.56, "swish", 0.06], [18.1, "pop", 0.08],
-    [21.7, "pop", 0.1], [23.66, "ding", 0.1], [25.06, "swish", 0.07], [25.5, "pop", 0.09], [26.0, "whoosh", 0.05], [27.1, "swish", 0.06], [27.3, "pop", 0.08],
-    [29.0, "pop", 0.1], [30.7, "swish", 0.06], [32.85, "click", 0.12], [33.0, "glitch", 0.06], [34.1, "swish", 0.07], [34.82, "ding", 0.08], [35.9, "8bit_coin", 0.06], [36.76, "pop", 0.07],
-    [38.6, "swish", 0.06], [38.9, "ding", 0.08], [41.1, "glitch", 0.07], [42.0, "impact", 0.07], [42.6, "ding", 0.08], [47.3, "pop", 0.12], [D.duration + 1.2, "8bit_levelup", 0.08],
+    [0.05, "swish", 0.06], [0.9, "swish", 0.05], [1.7, "swish", 0.05], [2.4, "swish", 0.05], [3.26, "pop", 0.08], [5.0, "swish", 0.05],
+    [5.6, "click", 0.04], [6.1, "click", 0.04], [6.6, "click", 0.04], [7.1, "click", 0.04], [7.6, "ding", 0.06], [8.45, "whoosh", 0.06],
+    [11.45, "swish", 0.06], [12.2, "8bit_coin", 0.05], [13.08, "ding", 0.07], [14.1, "swish", 0.05], [17.6, "swish", 0.05], [18.44, "pop", 0.08],
+    [19.96, "ding", 0.08], [21.38, "whoosh", 0.05], [22.1, "pop", 0.08], [23.8, "pop", 0.08], [25.6, "pop", 0.07], [30.0, "click", 0.1],
+    [30.75, "swish", 0.06], [33.36, "pop", 0.07], [33.96, "8bit_coin", 0.05], [35.32, "pop", 0.07], [37.3, "swish", 0.06], [39.9, "glitch", 0.06],
+    [41.6, "impact", 0.06], [42.05, "swish", 0.05], [42.95, "pop", 0.09], [43.75, "ding", 0.08], [D.duration + 1.2, "8bit_levelup", 0.08],
   ];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
