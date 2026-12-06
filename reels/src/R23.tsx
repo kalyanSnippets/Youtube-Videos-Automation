@@ -183,19 +183,19 @@ const Chip: React.FC<{ at: number; children: React.ReactNode; color?: string; si
 
 const Hook: React.FC = () => (
   <>
-    <Phone clip="p_hook" x={0} y={50} w={1080} h={760} />
+    <Phone clip="p_hook" x={-280} y={-110} w={1640} h={1154} />
     <div style={{ position: "absolute", left: 40, top: 820 }}><Chip at={0.4}>🎮 my game idea</Chip></div>
     <div style={{ position: "absolute", right: 40, top: 820 }}><Chip at={2.9} color={CY}>🤖 Claude Code?</Chip></div>
   </>
 );
 const Picture: React.FC = () => { // full: inside the room
   const frame = useCurrentFrame(); const t = frame / FPS;
-  const x = interpolate(t, [4.75, 8.3], [-1650, -2050]);
+  const x = interpolate(t, [4.75, 8.3], [-1380, -1480]);
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
-      <OffthreadVideo src={staticFile("b/r23/game_tour.mp4")} muted startFrom={6} style={{ position: "absolute", left: x, top: 0, width: 4352, height: 1920 }} />
+      <Sequence from={f(4.75)} layout="none"><OffthreadVideo src={staticFile("b/r23/game_win.mp4")} muted startFrom={0} style={{ position: "absolute", left: x, top: 0, width: 4352, height: 1920 }} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.75) 100%)" }} />
-      <Row y={300}><Tag at={f(6.1)} size={44}>🕯 a creepy little room</Tag></Row>
+      <Row y={300}><Tag at={f(6.1)} size={44}>a creepy little room</Tag></Row>
     </AbsoluteFill>
   );
 };
@@ -213,7 +213,7 @@ const Task: React.FC = () => (
     <Row y={712}><Chip at={17.64} color="#FF6B6B" size={40}>💀 game over</Chip></Row>
   </>
 );
-const Simple: React.FC = () => <Row y={260}><Tag at={f(18.95)} size={48}>🤔 simple…?</Tag></Row>;
+const Simple: React.FC = () => <Row y={130}><Pill at={f(18.95)} bg={INK} color="#fff" size={48}>🤔 simple…?</Pill></Row>;
 const Hard: React.FC = () => {
   const frame = useCurrentFrame(); const t = frame / FPS;
   const items: [number, string, string][] = [[21.26, "🏃", "movement"], [22.32, "🔎", "clues"], [22.68, "💥", "collision detection"], [23.98, "⏱", "a timer"]];
@@ -259,7 +259,7 @@ const Repo: React.FC = () => {
     </>
   );
 };
-const Clever: React.FC = () => <Row y={260}><Tag at={f(35.4)} size={50} color="#FFD76A">💡 the clever part</Tag></Row>;
+const Clever: React.FC = () => <Row y={130}><Pill at={f(35.4)} bg={INK} color="#FFD76A" size={50}>💡 the clever part</Pill></Row>;
 const SKILLS = "ai-behavior-trees-utility-ai audio-design bevy-ecs camera-systems card-game create-game-assets defold-core dialogue-systems ebitengine-game fps-shooter game-ai game-docs game-feel game-jam game-ui-ux godot-2d-movement godot-3d-essentials godot-animation godot-audio godot-csharp godot-export godot-gdscript godot-gdscript-headless-testing godot-multiplayer godot-nodes-scenes godot-physics godot-resources godot-shaders godot-signals-groups godot-tilemap godot-ui-control input-systems itch-publish level-design love2d-core performance-optimization phaser-arcade-physics phaser-core physics-tuning pixijs-rendering platformer procedural-gen prototype-fast puzzle pygame-core roblox-characters roblox-datastores roblox-luau roblox-networking roblox-physics roblox-simulator-economy roblox-studio-workflow roblox-ui roguelike rpg save-systems shader-programming steam-publish survival-crafting threejs-gltf-loading threejs-materials-lighting threejs-scene-setup tower-defense unity-animation unity-build-pipeline unity-build-size unity-csharp-scripting unity-input-system unity-navmesh unity-physics unity-scriptableobjects unity-tilemap-2d unreal-behavior-trees unreal-blueprints unreal-cpp-gameplay unreal-enhanced-input unreal-niagara unreal-packaging visual-novel".split(" ");
 const Scroll: React.FC = () => {
   const frame = useCurrentFrame(); const t = frame / FPS;
@@ -316,8 +316,8 @@ const Road: React.FC = () => {
   );
   return (
     <>
-      <Phone clip="p_road" x={0} y={30} w={1080} h={760} at={f(48.6)} />
-      <Row y={800}><Tag at={f(48.9)} size={36} color={CY}>🗺 a roadmap → a working game</Tag></Row>
+      <Phone clip="p_road" x={-280} y={-130} w={1640} h={1154} at={f(48.6)} />
+      <Row y={700}><Tag at={f(48.9)} size={36} color={CY}>🗺 a roadmap → a working game</Tag></Row>
     </>
   );
 };
@@ -345,7 +345,7 @@ const Outro: React.FC = () => {
   return (
     <Stage>
       <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Phone clip="p_outro" x={0} y={60} w={1080} h={760} at={0} />
+        <Phone clip="p_outro" x={-280} y={-100} w={1640} h={1154} at={0} />
         <Row y={860}><Tag at={2} color="#FFD76A">⛏ GITHUB GOLDMINE</Tag></Row>
         <Title at={6} y={960} size={120}><Grad>The Room</Grad></Title>
         <Row y={1140}><Tag at={10} size={44}>💬 comment GAME</Tag></Row>
