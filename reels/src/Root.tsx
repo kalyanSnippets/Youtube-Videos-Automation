@@ -32,6 +32,7 @@ import { Reel21, R21_FRAMES } from "./R21";
 import { Reel22, R22_FRAMES } from "./R22";
 import { Reel23, R23_FRAMES } from "./R23";
 import { Reel24, R24_FRAMES } from "./R24";
+import { Reel25, R25_FRAMES } from "./R25";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
 import { Cover } from "./Cover";
@@ -75,6 +76,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Reel22-OpenReply" component={Reel22} durationInFrames={R22_FRAMES} {...common} />
     <Composition id="Reel23-GameDev" component={Reel23} durationInFrames={R23_FRAMES} {...common} />
       <Composition id="Reel24-AIWebsites" component={Reel24} durationInFrames={R24_FRAMES} {...common} />
+      <Composition id="Reel25-Sales" component={Reel25} durationInFrames={R25_FRAMES} {...common} />
     <Composition id="IGScreen" component={IGScreen} calculateMetadata={igMeta} durationInFrames={60} fps={30} width={720} height={1632} defaultProps={{ mode: "reel", secs: 2 }} />
     <Composition id="Phone3D" component={Phone3D} calculateMetadata={phoneMeta} durationInFrames={60} fps={30} width={1080} height={900} defaultProps={{ src: "b/r21/home.png", motion: "float", secs: 2 }} />
     <Composition id="Cover1" component={Cover} durationInFrames={1} {...common} defaultProps={{ top: "img/cf_top1.png", topPos: "60% 40%", topZoom: 1.25, face: "img/cf_face1.png", faceY: 380, tag: "REA + CLAUDE CODE", line1: "I let AI rebuild", line2: "a real app", accent: "#CC785C" }} />

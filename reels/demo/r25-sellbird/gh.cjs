@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2,colorScheme:'light'});
+await p.goto('https://github.com/ethanplusai/sellbird',{waitUntil:'domcontentloaded',timeout:45000});await p.waitForTimeout(4000);await p.screenshot({path:__dirname+'/gh_sellbird.png'});
+await p.evaluate(()=>{const h=[...document.querySelectorAll('article p')].find(e=>/open-source outreach/i.test(e.textContent));if(h)h.scrollIntoView({block:'start'})});await p.evaluate(()=>scrollBy(0,-200));await p.waitForTimeout(1500);await p.screenshot({path:__dirname+'/gh_readme.png'});await b.close()})();

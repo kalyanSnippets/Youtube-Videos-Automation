@@ -83,3 +83,8 @@ No AI clips, no stock video. Both websites were built for this reel (`demo/r24-s
 | steam.jpg | https://commons.wikimedia.org/wiki/File:Barista_prepares_coffee_in_modern_café_with_steam_rising_during_busy_morning_hours.jpg | CC BY 2.0 (credit the author named on the file page) | USE |
 | gh_*.jpg | Screenshots of the public GitHub pages pbakaus/impeccable, emilkowalski/skills, Leonxlnx/taste-skill, figma/mcp-server-guide, microsoft/playwright-mcp | Screenshots for commentary | USE |
 Notes: Wikimedia rate-limited the author lookup; put the author names from the two CC BY file pages in the post caption credits.
+
+## Reel 25 — Sellbird
+- Dashboard footage: the real open-source Sellbird app (github.com/ethanplusai/sellbird, AGPL-3.0) run locally with made-up demo data (`demo/r25-sellbird/seed.py`, `sellbird.yaml`). Studio "Pixel & Pine" and all businesses/people are fictional, on `.example` domains. Approve click is real; no mailbox connected, nothing sent.
+- GitHub page screenshot: github.com/ethanplusai/sellbird (public page), 8.6k stars, read 6 Dec 2026.
+- Café phone clip reused from Reel 24 (our own made-up site).
