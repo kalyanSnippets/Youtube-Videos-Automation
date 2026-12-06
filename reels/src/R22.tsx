@@ -184,7 +184,7 @@ const Top: React.FC = () => {
       {/* hook */}
       <STag x={30} y={150} a={0.3} b={2.6}>📱 my real reels</STag>
       <STag x={1050} y={330} a={3.26} b={4.9} right color={CY} size={34}>💬 "PHOTO"</STag>
-      <STag x={1050} y={250} a={6.1} b={8.4} right color="#FFD76A" size={34}>300 comments 😳</STag>
+      <STag x={1050} y={250} a={6.1} b={8.4} right color="#FFD76A" size={40}>300 😳</STag>
       <STag x={30} y={470} a={7.34} b={8.4}>while you sleep 😴</STag>
       {/* GitHub */}
       <Panel a={11.45} b={14.1}>
@@ -195,12 +195,12 @@ const Top: React.FC = () => {
         <div style={{ position: "absolute", left: 40, top: 720, display: "flex", gap: 14 }}><Tag at={f(12.2)} color="#FFD76A">⭐ {stars.toFixed(1)}K</Tag><Tag at={f(12.6)}>MIT · free</Tag></div>
       </Panel>
       {/* the Immich example */}
-      <STag x={30} y={150} a={14.36} b={17.9}>🗓 my reel, last week</STag>
+      <STag x={30} y={150} a={14.36} b={17.9}>🗓 last week</STag>
       <STag x={30} y={420} a={19.96} b={21.3} color={CY}>⚡ keyword match</STag>
       <STag x={1050} y={520} a={21.38} b={23.6} right color="#7CF5C8">📩 auto DM</STag>
       <STag x={30} y={600} a={24.2} b={25.5}>💬 + public reply</STag>
-      <STag x={1050} y={150} a={25.6} b={27.3} right color="#FFD76A" size={32}>💡 the useful part</STag>
-      <STag x={30} y={380} a={28.9} b={30.7} size={34}>did they click? 🤔</STag>
+      <STag x={1050} y={150} a={25.6} b={27.3} right color="#FFD76A" size={30}>💡 useful</STag>
+      <STag x={30} y={380} a={28.9} b={30.7} size={30}>clicked? 🤔</STag>
       {/* dashboard */}
       <Panel a={30.75} b={36.7}>
         <Browser x={30} y={80} w={620} h={520} url="openreply.dev" at={f(31.0)}>
@@ -227,8 +227,8 @@ const Top: React.FC = () => {
         </div>}
       </Panel>
       {/* CTA on this reel */}
-      <STag x={1050} y={250} a={42.86} b={D.duration} right color={CY} size={40}>💬 comment REPLY</STag>
-      <STag x={30} y={470} a={43.9} b={D.duration}>GitHub + setup checklist 📩</STag>
+      <STag x={1050} y={250} a={42.86} b={D.duration} right color={CY} size={40}>💬 REPLY</STag>
+      <STag x={30} y={470} a={43.9} b={D.duration} size={28}>📩 GitHub + checklist</STag>
     </>
   );
 };
