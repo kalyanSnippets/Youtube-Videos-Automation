@@ -135,7 +135,7 @@ const Footage: React.FC<{ src: string; at: number; frames: number; fps?: number;
 };
 
 /* a real page recording in a plain browser frame */
-const Page: React.FC<{ src: string; at: number; frames?: number; span?: number; url: string; x?: number; y?: number; w?: number }> = ({ src, at, frames = 240, span, url, x = 70, y = 210, w = 1180 }) => {
+const Page: React.FC<{ src: string; at: number; frames?: number; span?: number; url: string; x?: number; y?: number; w?: number }> = ({ src, at, frames = 240, span, url, x = 70, y = 200, w = 1120 }) => {
   const f = useCurrentFrame();
   const o = fade(f, at, 16);
   const h = Math.round((w * 9) / 16);
@@ -161,7 +161,7 @@ const Head: React.FC<{ at: number; kicker: string; title: React.ReactNode; until
 );
 
 /* one feature line below a page, swapping on cues */
-const Feature: React.FC<{ items: [number, React.ReactNode][]; y?: number; x?: number; end?: number }> = ({ items, y = 905, x = 70, end }) => (
+const Feature: React.FC<{ items: [number, React.ReactNode][]; y?: number; x?: number; end?: number }> = ({ items, y = 900, x = 70, end }) => (
   <>{items.map(([at, t], i) => <Txt key={i} at={at} until={i + 1 < items.length ? items[i + 1][0] : end} x={x} y={y} size={40} weight={600} color={INK}>{t}</Txt>)}</>
 );
 
@@ -292,7 +292,7 @@ const Timeline: React.FC<{ end: number; shakey: boolean }> = ({ end, shakey }) =
         if (o <= 0) return null;
         const m = s.media === "shakey.jpg" && !shakey ? undefined : s.media;
         return (
-          <div key={s.k} style={{ position: "absolute", left: 0, top: 0, opacity: o }}>
+          <div key={s.k} style={{ position: "absolute", left: 0, top: 0, width: 1300, height: 1080, opacity: o }}>
             {m ? (typeof m === "string"
               ? <div style={{ position: "absolute", left: X, top: 70, width: W, height: 560, borderRadius: 16, overflow: "hidden", background: "#000", border: `1px solid ${LINE}` }}>
                   <Img src={B(m)} style={{ position: "absolute", left: "50%", top: 0, height: 560 * 1.08, transform: `translateX(-50%) translateY(${-interpolate(f, [a, u], [0, 40], cl)}px)` }} />
@@ -426,7 +426,7 @@ const SEGS = (shakey: boolean): Seg[] => [
     <Left>
       <Head at={F("anthropic1")} kicker="Anthropic · Building effective agents · Dec 2024" title="How Anthropic defines it" />
       <Page src="rec/building.mp4" at={F("anthropic1")} span={F("yougivethegoal") - F("anthropic1")} url="anthropic.com/engineering/building-effective-agents" />
-      <Txt at={F("describes")} x={70} y={895} w={1180} size={34} weight={600} color={INK}>“…systems where LLMs <Hi>dynamically direct their own processes and tool usage</Hi>”</Txt>
+      <Txt at={F("describes")} x={70} y={900} w={1180} size={34} weight={600} color={INK}>“…systems where LLMs <Hi>dynamically direct their own processes and tool usage</Hi>”</Txt>
     </Left>) },
   { a: F("yougivethegoal"), mode: "face", el: <><Lower at={F("yougivethegoal")} until={F("figuresout")}>You give the goal</Lower><Lower at={F("figuresout")} until={F("step2") - 4}>The AI works out <Hi>how to get there</Hi></Lower></> },
 
@@ -489,8 +489,8 @@ const SEGS = (shakey: boolean): Seg[] => [
     <Left>
       <Head at={F("ownadvice")} kicker="Anthropic · Building effective agents · Dec 2024" title="Start simple" />
       <Page src="rec/building.mp4" at={F("ownadvice")} span={F("goodtoknow") - F("ownadvice")} url="anthropic.com/engineering/building-effective-agents" />
-      <Txt at={F("ownadvice") + 10} until={F("costmore")} x={70} y={895} w={1180} size={32} weight={600}>“…finding <Hi>the simplest solution possible</Hi>, and only increasing complexity when needed.”</Txt>
-      <Txt at={F("costmore")} x={70} y={895} w={1180} size={32} weight={600}>“…higher costs, and the potential for <Hi>compounding errors</Hi>.”</Txt>
+      <Txt at={F("ownadvice") + 10} until={F("costmore")} x={70} y={900} w={1180} size={32} weight={600}>“…finding <Hi>the simplest solution possible</Hi>, and only increasing complexity when needed.”</Txt>
+      <Txt at={F("costmore")} x={70} y={900} w={1180} size={32} weight={600}>“…higher costs, and the potential for <Hi>compounding errors</Hi>.”</Txt>
     </Left>) },
   { a: F("goodtoknow"), mode: "face" },
 
@@ -569,7 +569,7 @@ const SEGS = (shakey: boolean): Seg[] => [
     <Left>
       <Head at={F("passed")} kicker="By May 2026" title="Passed OpenClaw on one leaderboard" />
       <Page src="rec/hermes_gh.mp4" at={F("passed")} span={F("openclaw") - F("passed")} url="github.com/NousResearch/hermes-agent" />
-      <Txt at={F("leaderboard")} x={70} y={900} w={1180} size={26} weight={500} color={MUTED}>OpenRouter daily token ranking, 10 May 2026, reported by The Batch. OpenClaw still led the all-time total.</Txt>
+      <Txt at={F("leaderboard")} x={70} y={905} w={1180} size={26} weight={500} color={MUTED}>OpenRouter daily token ranking, 10 May 2026, reported by The Batch. OpenClaw still led the all-time total.</Txt>
     </Left>) },
   { a: F("openclaw"), mode: "pip", el: (
     <Left>
