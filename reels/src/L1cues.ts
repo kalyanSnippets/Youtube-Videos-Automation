@@ -26,6 +26,7 @@ export const CUE_LIST = [
   ["agentdoes", "but an agent does"],
   ["lost", "you are lost"],
   ["turnleft", "turn left"],
+  ["turnright", "turn right"],
   ["thatsachatbot2", "thats a chatbot"],
   ["driver", "a driver comes"],
   ["roadclosed", "road is closed"],
