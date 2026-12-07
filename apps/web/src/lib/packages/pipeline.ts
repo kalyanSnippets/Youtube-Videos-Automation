@@ -7,7 +7,9 @@ import type { PackageContent, PackageLogEntry, PackagePart, PackageReview } from
 import {
   analyseVideo,
   announceGate,
-  makeImage,
+  checkScene,
+  makeBackground,
+  makeScene,
   planImages,
   reviewImages,
   reviewPart,
@@ -16,19 +18,24 @@ import {
   PASS_SCORE,
   type PackageMeta,
 } from "@yaos/agents";
-import { slugify } from "@/lib/site";
 import { indiaTime } from "@/lib/utils";
 import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, shrinkImage, toJpeg, transcribe } from "./media";
 import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYouTubeVideo, uploadYouTubeDraft, youtubeConnected } from "./platforms";
 import { applyPlannedPosts } from "@/lib/upload-packages";
+import { loadFaces } from "./faces";
+import { composeArt } from "./thumbnail-art";
+import { gradientBackground, preview, styleBoard, topThumbnails } from "./thumbnail-refs";
+import { findLogo, icon3D, type Logo } from "./logos";
+import { planResourceLinks, resourceUrl, siteUrl, syncSiteResources, withSlugs } from "./site-resources";
 
 /**
  * Upload Packages, step by step. Each step saves its result and moves `status` on, so the work can
  * stop anywhere (a deploy, a restart) and carry on: the minute tick (/api/comment-bot/run) picks up
  * any package that's mid-way and not locked.
  *
- *   queued → transcribing → analysing → writing → reviewing → thumbnails → drafting → ready
- *   (Kalyan approves) → publishing → published
+ *   queued → transcribing → analysing → writing → reviewing → thumbnails → ready
+ *   (Kalyan approves) → publishing (upload + go live) → published
+ * Every part must score PASS_SCORE (90) or more; lower parts are rewritten up to REDO_ROUNDS times.
  */
 
 export type PackageRow = typeof schema.videoPackages.$inferSelect;
@@ -179,11 +186,14 @@ async function stepAnalyse(row: PackageRow) {
 async function stepWrite(row: PackageRow) {
   const transcript = row.transcript!;
   const analysis = row.analysis!;
+  // Each resource's page on aiwithkalyan.com is decided first, so the description can link to it.
+  const links = await planResourceLinks(row.id, analysis, row.content);
   const [{ listing, label }, res] = await Promise.all([
-    writeListing(db, { meta: meta(row), transcript, analysis }),
+    writeListing(db, { meta: meta(row), transcript, analysis, links, siteUrl: siteUrl() }),
     writeResources(db, { meta: meta(row), transcript, analysis }),
   ]);
-  const content: PackageContent = { ...listing, resources: res.resources };
+  const content: PackageContent = withSlugs({ ...listing, resources: res.resources }, links);
+  await syncSiteResources(row.id, content);
   await save(
     row.id,
     { content, title: listing.youtube.title, status: "reviewing" },
@@ -198,13 +208,14 @@ async function stepReview(row: PackageRow) {
   const reviews = { ...row.reviews };
   const notes: string[] = [];
 
-  // YouTube + Instagram listing: rewrite only the failing parts' problems, up to REDO_ROUNDS times, until all score 90+.
   const listingParts = ["youtube", "instagram"] as const;
+  // Rewrite only the failing parts' problems, up to REDO_ROUNDS times, until both score 90+.
   let results = await Promise.all(listingParts.map((part) => reviewPart(db, { part, data: content[part], transcript, analysis })));
   const firstPass = results.map((r) => r.pass);
   for (let round = 0; results.some((r) => !r.pass) && round < REDO_ROUNDS; round++) {
     const feedback = listingParts.flatMap((part, i) => (results[i]!.pass ? [] : results[i]!.problems.map((p) => `${part} (scored ${results[i]!.score}, needs ${PASS_SCORE}+): ${p}`))).join("\n");
-    const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
+    const links = await planResourceLinks(row.id, analysis, content);
+    const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, links, siteUrl: siteUrl(), feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
     content = { ...content, ...listing };
     results = await Promise.all(listingParts.map((part, i) => (results[i]!.pass ? results[i]! : reviewPart(db, { part, data: content[part], transcript, analysis }))));
   }
@@ -218,13 +229,14 @@ async function stepReview(row: PackageRow) {
     let fixed = false;
     for (let round = 0; !r.pass && round < REDO_ROUNDS; round++) {
       const { resources } = await writeResources(db, { meta: meta(row), transcript, analysis, feedback: `Scored ${r.score}, needs ${PASS_SCORE}+:\n${r.problems.join("\n")}`, current: content.resources });
-      content = { ...content, resources };
+      content = { ...content, resources: withSlugs({ ...content, resources }, await planResourceLinks(row.id, analysis, content)).resources };
       r = await reviewPart(db, { part: "resources", data: content.resources, transcript, analysis });
       fixed = true;
     }
     reviews.resources = review(r, fixed);
     notes.push(`resources ${r.score}`);
   }
+  await syncSiteResources(row.id, content);
   const low = Object.entries(reviews).filter(([, v]) => v && v.score < PASS_SCORE).map(([k]) => k);
   await save(
     row.id,
@@ -233,112 +245,237 @@ async function stepReview(row: PackageRow) {
   );
 }
 
-async function facePhotos(): Promise<string[]> {
-  const [s] = await db.select({ faces: schema.siteSettings.facePhotos }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1));
-  return (s?.faces ?? []).slice(0, 4);
+export interface ImagesResult {
+  made: number;
+  failed: string[];
+  faces: number;
+  /** The chosen picture's score per kind (null when it couldn't be scored). */
+  scores: Record<string, number | null>;
+  /** Why the pictures couldn't be scored, if they couldn't. */
+  scoreError: string | null;
+  /** The scorer's notes on the weak pictures, for the next round. */
+  notes: string[];
 }
 
-type MadeImage = { id: string; kind: string; dataUrl: string; score: number | null; notes: string[] };
-
-/** Make one set of pictures from Hermes' plan. */
-async function makeSet(row: PackageRow, feedback?: string) {
+export async function makeImages(row: PackageRow, feedback?: string): Promise<ImagesResult> {
   const content = row.content!;
+  const analysis = row.analysis!;
   const file = row.filePath ?? videoPath(row);
-  const ideas = await planImages(db, { meta: meta(row), analysis: row.analysis!, title: content.youtube.title, coverText: content.instagram.coverText, frames: await frames(row.id), feedback });
-  const faces = await facePhotos();
+  const f = await frames(row.id);
+  const faces = await loadFaces();
+  // 1. Study what the top videos on this topic put on their thumbnails.
+  const top = await topThumbnails([analysis.topic, content.youtube.title]).catch((e) => ({ refs: [], note: (e as Error).message }));
+  // 2. Plan: hook text, which face photo, layout, background.
+  const { study, tools, ideas } = await planImages(db, {
+    meta: meta(row),
+    analysis,
+    title: content.youtube.title,
+    coverText: content.instagram.coverText,
+    frames: f,
+    faces: await Promise.all(faces.map((x) => preview(x.cutout ?? x.photo))),
+    refs: top.refs,
+    styleBoard: await styleBoard().catch(() => []),
+    feedback,
+  });
+  // The tools' REAL logos (open brand-icon library, else their website icon), as glossy 3D app icons.
+  const logos = new Map<string, Logo>();
+  for (const t of tools) {
+    const l = await findLogo(t).catch(() => null);
+    if (l) logos.set(t.name.toLowerCase(), l);
+  }
+  const iconCache = new Map<string, Buffer>();
+  const iconFor = async (name: string, tilt = 0) => {
+    const l = logos.get(name.toLowerCase());
+    if (!l) return null;
+    const key = `${name}:${tilt}`;
+    if (!iconCache.has(key)) iconCache.set(key, await icon3D(l, 512, tilt));
+    return iconCache.get(key)!;
+  };
+  await addLog(
+    row.id,
+    "thumbnails",
+    `${
+      top.refs.length
+        ? `Studied ${top.refs.length} top thumbnails on “${analysis.topic}” (${top.refs.map((r) => r.channel).join(", ")}): ${study.join("; ")}`
+        : `Couldn't study top thumbnails (${top.note ?? "none found"}), so planned from your style board.`
+    } Logos: ${tools.map((t) => `${t.name} ${logos.has(t.name.toLowerCase()) ? "✓" : "(not found)"}`).join(", ") || "none"}.`,
+  );
+  // Real photos (not cut-outs) are the face references for the scenes and the face check.
+  const facePhotos = await Promise.all(faces.slice(0, 3).map((x) => preview(x.photo, 768)));
   const failed: string[] = [];
-  const made: MadeImage[] = [];
+  const made: { id: string; kind: string; dataUrl: string }[] = [];
+  let aiDown = false;
   for (const idea of ideas) {
     // A sharp frame from the chosen moment, bigger than the analysis frames.
-    const frame = idea.frameAt != null ? await frameAt(file, idea.frameAt, 1280).catch(() => null) : null;
+    const at = idea.frameAt ?? analysis.thumbnailMoments[0]?.at ?? null;
+    const frame = at != null ? await frameAt(file, at, 1280).catch(() => null) : null;
+    const icons = (await Promise.all(idea.icons.map(async (n, i) => ({ name: n, buf: await iconFor(n, idea.icons.length > 1 ? (i ? 10 : -10) : 8) })))).filter(
+      (x): x is { name: string; buf: Buffer } => Boolean(x.buf),
+    );
+    const iconRefs = icons.map((x) => ({ name: x.name, image: `data:image/png;base64,${x.buf.toString("base64")}` }));
     try {
-      const img = await makeImage(idea, [...faces, ...(frame ? [frame] : [])]);
+      let dataUrl: string | null = null;
+      let how = "";
+      // 1. The creative scene: the AI draws Kalyan doing something with the real logos. Kept only if the strict
+      //    face check says it's clearly him (two tries).
+      if (!aiDown && facePhotos.length) {
+        for (let attempt = 0; attempt < 2 && !dataUrl; attempt++) {
+          let scene: { dataUrl: string; label: string };
+          try {
+            scene = await makeScene(db, idea, { faces: facePhotos, icons: iconRefs, frame });
+          } catch (error) {
+            failed.push((error as Error).message);
+            aiDown = true;
+            break;
+          }
+          const checked = await checkScene(db, { image: scene.dataUrl, faces: facePhotos, icons: iconRefs }).catch((e) => ({ sameFace: 0, logosOk: false, problems: [`the check failed: ${(e as Error).message}`] }));
+          if (checked.sameFace >= 85 && checked.logosOk) {
+            dataUrl = await composeArt({ kind: idea.kind, background: scene.dataUrl, scene: true, textArea: idea.textArea, face: null, layout: idea.layout, bigWord: idea.bigWord, text: idea.text, tag: idea.tag, arrow: idea.arrow, highlight: idea.highlight, accent: idea.accent });
+            how = `AI scene (${scene.label}), face check ${checked.sameFace}/100`;
+          } else {
+            await addLog(row.id, "thumbnails", `Threw away a ${idea.kind} scene: face check ${checked.sameFace}/100${checked.logosOk ? "" : ", a logo was wrong"}${checked.problems.length ? ` (${checked.problems.slice(0, 2).join("; ")})` : ""}`, false);
+          }
+        }
+      }
+      // 2. Otherwise: your real cut-out photo, the real 3D logos and the words on an AI background (or a video frame).
+      if (!dataUrl) {
+        let background: string;
+        let soften = false;
+        let label: string;
+        try {
+          if (aiDown) throw new Error("skipped: the picture models failed");
+          const bg = await makeBackground(db, idea, frame);
+          background = bg.dataUrl;
+          label = bg.label;
+        } catch (error) {
+          if (!aiDown) failed.push((error as Error).message);
+          aiDown = true;
+          background = frame ?? f[0]?.dataUrl ?? (await gradientBackground(idea.accent, idea.kind));
+          soften = Boolean(frame ?? f[0]);
+          label = frame ?? f[0] ? "a frame from your video" : "a plain background";
+        }
+        const face = idea.face != null ? faces[idea.face] : undefined;
+        dataUrl = await composeArt({
+          kind: idea.kind,
+          background,
+          softenBackground: soften,
+          face: face?.cutout ?? null,
+          icons: icons.map((x) => x.buf),
+          bigWord: idea.bigWord,
+          text: idea.text,
+          tag: idea.tag,
+          arrow: idea.arrow,
+          highlight: idea.highlight,
+          layout: idea.layout,
+          accent: idea.accent,
+        });
+        how = !faces.length
+          ? `${label}, without your face (add face photos in Settings)`
+          : face && !face.cutout
+            ? `${label}, without your face (open Settings once so your photos get cut out)`
+            : `your real photo on ${label}`;
+      }
       const [saved] = await db
         .insert(schema.packageImages)
-        .values({ packageId: row.id, kind: idea.kind, data: img.dataUrl, prompt: `${idea.text}\n\n${idea.prompt}` })
+        .values({
+          packageId: row.id,
+          kind: idea.kind,
+          data: dataUrl,
+          prompt: `${[idea.bigWord, idea.text, idea.tag].filter(Boolean).join(" · ")}\n\n${idea.scene}\n${idea.why ? `Idea: ${idea.why}\n` : ""}Made as: ${how}`,
+        })
         .returning({ id: schema.packageImages.id });
-      made.push({ id: saved!.id, kind: idea.kind, dataUrl: img.dataUrl, score: null, notes: [] });
+      made.push({ id: saved!.id, kind: idea.kind, dataUrl });
     } catch (error) {
       failed.push((error as Error).message);
-      if (/usage limit|HERMES_API_KEY|image_gen\.provider/.test((error as Error).message)) break;
     }
-  }
-  return { made, failed };
-}
-
-/** Score pictures (the ChatGPT model looks at them). Returns an error message if it couldn't. */
-async function scoreSet(row: PackageRow, made: MadeImage[]): Promise<string | null> {
-  if (!made.length) return null;
-  try {
-    // Smaller JPEGs: quicker, and well inside the model's picture size limits.
-    const small = await Promise.all(made.map(async (m) => ({ kind: m.kind, dataUrl: await shrinkImage(m.dataUrl, 768, packageDir(row.id)).catch(() => m.dataUrl) })));
-    const r = await reviewImages(db, { title: row.content!.youtube.title, images: small });
-    for (const s of r.scores) {
-      const m = made[s.index];
-      if (!m) continue;
-      m.score = s.score;
-      m.notes = (s.notes ?? []).map(String);
-      await db.update(schema.packageImages).set({ review: { score: m.score, notes: m.notes } }).where(eq(schema.packageImages.id, m.id));
-    }
-    return null;
-  } catch (error) {
-    return (error as Error).message;
-  }
-}
-
-const best = (list: MadeImage[], kind: string) =>
-  list.filter((m) => m.kind === kind).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] ?? null;
-
-/** Make the pictures, score them, and make one more set if the best thumbnail or cover is under 90. */
-export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[]; scoreError: string | null; scores: Record<string, number | null> }> {
-  const kinds = row.platforms.includes("instagram") ? (["thumbnail", "cover"] as const) : (["thumbnail"] as const);
-  let { made, failed } = await makeSet(row, feedback);
-  let scoreError = await scoreSet(row, made);
-  const weak = kinds.filter((k) => (best(made, k)?.score ?? 0) < PASS_SCORE);
-  if (!scoreError && made.length && weak.length) {
-    const notes = made.filter((m) => weak.includes(m.kind as never)).flatMap((m) => m.notes.map((n) => `${m.kind} (scored ${m.score}): ${n}`));
-    const second = await makeSet(row, [feedback, `The last set scored under ${PASS_SCORE}. Fix these problems:`, ...notes.slice(0, 12)].filter(Boolean).join("\n"));
-    scoreError = await scoreSet(row, second.made);
-    made = [...made, ...second.made];
-    failed = [...failed, ...second.failed];
   }
   const scores: Record<string, number | null> = {};
-  for (const kind of kinds) {
-    const chosen = best(made, kind);
-    scores[kind] = chosen?.score ?? null;
-    if (!chosen) continue;
-    await db
-      .update(schema.packageImages)
-      .set({ chosen: false })
-      .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
-    await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
+  const notes: string[] = [];
+  let scoreError: string | null = null;
+  if (made.length) {
+    // Smaller JPEG copies: quicker, and well inside the models' picture size limits.
+    const small = await Promise.all(made.map(async (m) => ({ kind: m.kind, dataUrl: await shrinkImage(m.dataUrl, 768, packageDir(row.id)).catch(() => m.dataUrl) })));
+    const r = await reviewImages(db, { title: content.youtube.title, images: small }).catch((e) => {
+      scoreError = (e as Error).message;
+      return null;
+    });
+    const scored = new Map<string, number>();
+    if (r) {
+      for (const s of r.scores) {
+        const m = made[s.index];
+        if (!m) continue;
+        scored.set(m.id, s.score);
+        if (s.score < PASS_SCORE) notes.push(...(s.notes ?? []).map((n) => `${m.kind} (scored ${s.score}): ${n}`));
+        await db.update(schema.packageImages).set({ review: { score: s.score, notes: s.notes ?? [] } }).where(eq(schema.packageImages.id, m.id));
+      }
+    }
+    const kinds = row.platforms.includes("instagram") ? (["thumbnail", "cover"] as const) : (["thumbnail"] as const);
+    for (const kind of kinds) {
+      // The highest-scoring picture of this kind (or the first one when nothing was scored).
+      const chosen = made.filter((m) => m.kind === kind).sort((a, b) => (scored.get(b.id) ?? -1) - (scored.get(a.id) ?? -1))[0] ?? null;
+      scores[kind] = chosen ? (scored.get(chosen.id) ?? null) : null;
+      if (!chosen) continue;
+      await db
+        .update(schema.packageImages)
+        .set({ chosen: false })
+        .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
+      await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
+    }
   }
-  return { made: made.length, failed, scoreError, scores };
+  return { made: made.length, failed, faces: faces.length, scores, scoreError, notes };
 }
 
 async function stepThumbnails(row: PackageRow) {
-  const { made, failed, scoreError, scores } = await makeImages(row);
-  const reviews = { ...row.reviews };
+  let result = await makeImages(row);
+  const low = (r: ImagesResult) => Object.values(r.scores).some((v) => v != null && v < PASS_SCORE);
+  // One more set when the best picture scored under 90 (the scorer's notes go into the new plan).
+  if (result.made && !result.scoreError && low(result)) {
+    await addLog(row.id, "thumbnails", `Best pictures scored ${Object.entries(result.scores).map(([k, v]) => `${k} ${v ?? "?"}`).join(", ")}, under ${PASS_SCORE}: making one more set`, false);
+    const again = await makeImages(row, [`The last set scored under ${PASS_SCORE}. Fix these problems:`, ...result.notes.slice(0, 12)].join("\n"));
+    // Keep whichever set did better (makeImages already marked its own best as chosen).
+    const total = (r: ImagesResult) => Object.values(r.scores).reduce<number>((a, v) => a + (v ?? 0), 0);
+    if (again.made && total(again) < total(result)) await chooseBest(row, result);
+    else if (again.made) result = { ...again, failed: [...result.failed, ...again.failed] };
+  }
+  const { made, failed, faces, scores, scoreError } = result;
   const values = Object.values(scores).filter((v): v is number => typeof v === "number");
   const score = values.length ? Math.min(...values) : 0;
-  const notes = [
-    ...(scoreError ? [`Couldn't score the pictures: ${scoreError.slice(0, 200)}`] : []),
-    ...(made && !scoreError && score < PASS_SCORE ? [`Best picture scored ${score}, under ${PASS_SCORE}. Pick another, upload your own, or redo with feedback.`] : []),
-    ...(failed.length ? [`${failed.length} picture${failed.length === 1 ? "" : "s"} failed: ${failed[0]}`] : []),
-  ];
-  reviews.thumbnails = { verdict: made && !scoreError && score >= PASS_SCORE ? "pass" : "needs_you", score, notes, at: new Date().toISOString() };
+  const passed = made > 0 && !scoreError && values.length > 0 && score >= PASS_SCORE;
+  const reviews = { ...row.reviews };
+  reviews.thumbnails = {
+    verdict: passed ? "pass" : "needs_you",
+    score,
+    notes: [
+      ...(scoreError ? [`Couldn't score the pictures: ${scoreError.slice(0, 200)}`] : []),
+      ...(made && !scoreError && score < PASS_SCORE ? [`Best picture scored ${score}, under ${PASS_SCORE}. Pick another, upload your own, or redo with feedback.`] : []),
+      ...(failed.length ? [made ? `The picture models had a problem, so a frame from your video was used as the background: ${failed[0]}` : `No pictures: ${failed[0]}`] : []),
+    ],
+    at: new Date().toISOString(),
+  };
   await save(
     row.id,
     { reviews, status: "ready" },
     entry(
       "thumbnails",
       made
-        ? `Made ${made} pictures with Hermes (ChatGPT images). ${scoreError ? "Couldn't score them" : `Best scores: ${Object.entries(scores).map(([k, v]) => `${k} ${v ?? "?"}`).join(", ")}`}${failed.length ? `; ${failed.length} failed` : ""}`
+        ? `Made ${made} pictures${faces ? "" : " (no face photos yet: add some in Settings)"}. ${scoreError ? "Couldn't score them" : `Scores: ${Object.entries(scores).map(([k, v]) => `${k} ${v ?? "?"}`).join(", ")}`}${failed.length ? `. Note: ${failed[0]}` : ""}`
         : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`,
-      made > 0 && !scoreError && score >= PASS_SCORE,
+      passed,
     ),
   );
   await notifyReady(row);
+}
+
+/** Mark the chosen pictures of an earlier set again (when the second set did worse). */
+async function chooseBest(row: PackageRow, r: ImagesResult) {
+  const imgs = await db.select().from(schema.packageImages).where(eq(schema.packageImages.packageId, row.id));
+  for (const [kind, score] of Object.entries(r.scores)) {
+    if (score == null) continue;
+    const pick = imgs.find((i) => i.kind === kind && i.review?.score === score);
+    if (!pick) continue;
+    await db.update(schema.packageImages).set({ chosen: false }).where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
+    await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, pick.id));
+  }
 }
 
 async function chosenImage(id: string, kind: "thumbnail" | "cover") {
@@ -349,19 +486,8 @@ async function chosenImage(id: string, kind: "thumbnail" | "cover") {
   return img ?? null;
 }
 
-/** The video's page on aiwithkalyan.com, the same slug the video sync gives it. */
-function videoPageUrl(title: string, youtubeId: string): string {
-  const site = (process.env.SITE_URL || "https://aiwithkalyan.com").replace(/\/$/, "");
-  return `${site}/v/${slugify(title).slice(0, 60) || "video"}-${youtubeId.slice(-6).toLowerCase()}`;
-}
-
-/** Put the website link where the writer left [RESOURCE_LINK] (or drop that line when there's no link yet). */
-export function withResourceLink(description: string, link: string | null): string {
-  return link ? description.replaceAll("[RESOURCE_LINK]", link) : description.split("\n").filter((l) => !l.includes("[RESOURCE_LINK]")).join("\n");
-}
-
-function ytMeta(content: PackageContent, link: string | null = null) {
-  return { title: content.youtube.title, description: withResourceLink(content.youtube.description, link), tags: content.youtube.tags };
+function ytMeta(content: PackageContent) {
+  return { title: content.youtube.title, description: content.youtube.description, tags: content.youtube.tags };
 }
 
 /** Older packages that were waiting to be drafted: nothing goes to YouTube before approval any more. */
@@ -413,15 +539,14 @@ async function stepPublish(row: PackageRow) {
       });
       await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" }, entry("publish", "Uploaded to YouTube"));
     }
-    // Set the thumbnail again: Kalyan may have picked another one since the draft.
+    // The chosen thumbnail (Kalyan may have picked another one).
     const thumb = await chosenImage(row.id, "thumbnail");
     if (thumb) {
       await setYouTubeThumbnail(videoId, await toJpeg(thumb.data, 1280, 720, packageDir(row.id))).catch((e) =>
         addLog(row.id, "publish", `Thumbnail not set: ${(e as Error).message}`, false),
       );
     }
-    const link = content.resources.length ? videoPageUrl(content.youtube.title, videoId) : null;
-    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content, link), "public", row.publishAt);
+    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content), "public", row.publishAt);
     await save(row.id, { youtubePrivacy: privacy }, entry("publish", privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt ? indiaTime(row.publishAt) : "?"}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, privacy !== "private"));
     done.push("YouTube");
   }
@@ -436,12 +561,22 @@ async function stepPublish(row: PackageRow) {
   }
 
   // 3. The resource: the comment bot sends it and the website shows it, once the hourly sync sees the video.
+  // The resource pages on aiwithkalyan.com go public now (with the video links).
+  if (content.resources.length) {
+    const fresh = await load(row.id);
+    await syncSiteResources(row.id, content, {
+      publish: true,
+      videoUrl: fresh?.youtubeVideoId ? `https://youtu.be/${fresh.youtubeVideoId}` : null,
+      instagramUrl: fresh?.instagramPermalink ?? null,
+    });
+  }
+
   if (content.resources.length && !row.plannedPostId) {
     const keywords = content.resources.map((r) => r.keyword);
-    const prompt =
-      content.resources.length === 1
-        ? content.resources[0]!.content
-        : content.resources.map((r) => `## ${r.name} (comment ${r.keyword})\n\n${r.content}`).join("\n\n---\n\n");
+    // The bot's DM points to the page (step-by-step + PDF) instead of pasting the whole guide.
+    const prompt = content.resources
+      .map((r) => (r.slug ? `Here's your free ${r.name}, step by step with a PDF: ${resourceUrl(r.slug)}` : `## ${r.name}\n\n${r.content}`))
+      .join("\n\n");
     const [planned] = await db
       .insert(schema.plannedPosts)
       .values({
@@ -451,7 +586,7 @@ async function stepPublish(row: PackageRow) {
         keywords: keywords.join(", ").slice(0, 300),
         promptName: (content.resources.length === 1 ? content.resources[0]!.name : `Resources for ${content.youtube.title}`).slice(0, 200),
         prompt,
-        extraLink: content.resources.find((r) => r.link)?.link?.slice(0, 500) ?? null,
+        extraLink: (content.resources[0]?.slug ? resourceUrl(content.resources[0].slug) : content.resources.find((r) => r.link)?.link)?.slice(0, 500) ?? null,
       })
       .returning({ id: schema.plannedPosts.id });
     await save(row.id, { plannedPostId: planned!.id }, entry("publish", `Resource saved for keyword${keywords.length > 1 ? "s" : ""} ${keywords.join(", ")}: the comment bot turns on when the video syncs`));

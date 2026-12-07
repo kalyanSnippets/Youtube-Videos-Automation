@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { schema, type Database } from "@yaos/database";
-import type { AIRoute } from "@yaos/ai-providers";
+import { normaliseImageRoutes, type AIRoute, type ImageRoute } from "@yaos/ai-providers";
 
 /**
  * Which model does what (Settings → AI models). Every task kind runs through Hermes on the model
@@ -67,6 +67,12 @@ export function normaliseRoutes(raw: unknown): Record<TaskKind, AIRoute> {
 export async function loadRoutes(db: Database): Promise<Record<TaskKind, AIRoute>> {
   const [row] = await db.select({ aiRoutes: schema.siteSettings.aiRoutes }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1)).catch(() => []);
   return normaliseRoutes(row?.aiRoutes);
+}
+
+/** Settings → AI models → Pictures: the picture routes in order (stored as aiRoutes.images). */
+export async function loadImageRoutes(db: Database): Promise<ImageRoute[]> {
+  const [row] = await db.select({ aiRoutes: schema.siteSettings.aiRoutes }).from(schema.siteSettings).where(eq(schema.siteSettings.id, 1)).catch(() => []);
+  return normaliseImageRoutes((row?.aiRoutes as { images?: unknown } | null)?.images);
 }
 
 export async function routeForAgent(db: Database, agentName: string): Promise<AIRoute> {

@@ -3,6 +3,7 @@ export * from "./mock-provider";
 export * from "./openai-provider";
 export * from "./anthropic-provider";
 export * from "./hermes-provider";
+export * from "./image-providers";
 
 import type { AIGenerateRequest, AIGenerateResult, AIProvider, AIProviderId } from "./types";
 import { MockAIProvider } from "./mock-provider";

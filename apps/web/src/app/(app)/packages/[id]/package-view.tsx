@@ -362,9 +362,6 @@ export function YouTubeSection(p: { id: string; editable: boolean; content: Pack
           Description <CopyBtn text={v.description} />
         </span>
         <textarea value={v.description} disabled={!p.editable} onChange={(e) => setV({ ...v, description: e.target.value })} rows={12} className={cn(inputClass, "font-mono text-[13px]")} />
-        {v.description.includes("[RESOURCE_LINK]") && (
-          <span className="block text-xs text-text-faint">[RESOURCE_LINK] becomes the link to this video&apos;s page on aiwithkalyan.com (where the resource is) when it&apos;s published.</span>
-        )}
       </label>
       <label className="block space-y-1.5">
         <span className="text-sm font-medium">Tags (comma separated)</span>

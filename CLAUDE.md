@@ -78,20 +78,30 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     must score 90+ (`PASS_SCORE`), else it's rewritten up to twice:
     1. ElevenLabs transcript.
     2. Hermes analysis, which also finds the "comment WORD" promises.
-    3. Listing plus a resource for each promise.
-    4. Scores; parts under 90 are rewritten.
-    5. 3 thumbnails plus 2 covers through Hermes image_generate (ChatGPT images), made from his face
-       photos. ChatGPT scores them (requests with pictures go to the ChatGPT route first), and one more
-       set is made if the best is under 90.
+    3. Listing plus a resource for each promise. Each resource is a Markdown guide in Kalyan's guide
+       format with its own page `/r/<slug>` on aiwithkalyan.com and a PDF (`/r/<slug>/pdf`, playwright-core
+       Chromium, installed by deploy.sh). Slugs are planned first so the short YouTube description links
+       to them (no steps, commands or prompts in the description). Synced to the `resources` table
+       (hidden until approve) by `lib/packages/site-resources.ts`; rendering in `lib/guide-html.ts`.
+    4. Scores; parts under 90 are rewritten (up to twice).
+    5. 3 thumbnails plus 2 covers (`makeImages`): study the top videos' thumbnails plus Kalyan's style
+       board (`lib/packages/style-board`), plan scenes with tools, find real logos (`logos.ts`:
+       simple-icons, else the website icon, drawn as 3D tiles), the AI draws Kalyan in the scene
+       (`makeScene`), `checkScene` keeps it only if his face scores ≥ 85. Fallback: AI background plus his
+       real cut-out (MediaPipe in the browser, `site_settings.face_cutouts`) plus logos. Words are
+       always drawn by the site (`thumbnail-art.ts`, Anton font). Picture models: Settings → AI models
+       → Pictures (Hermes, then OpenAI / Gemini images as backups, `generateImageRouted`). The pictures are
+       scored (shrunk copies; requests with pictures go to the ChatGPT route first), and one more set is
+       made if the best is under 90. If every model refuses the pictures (400 "invalid_params"), `askJson`
+       asks again with text only, except where pictures are the point (`needsImages`).
   - Then "Ready for your OK". Nothing is uploaded before approval. On approve: upload to YouTube, then
-    public or scheduled; the Instagram Reel is posted; the resource is saved as a planned post.
-  - The description has `[RESOURCE_LINK]`, swapped for the video's aiwithkalyan.com/v/ page on publish
-    (never a direct resource link). Times show in India time (`indiaTime` in `lib/utils.ts`).
-  - Waiting on Kalyan: the PDF design for resources (he'll attach his sample PDF).
+    public or scheduled; the Instagram Reel is posted; the guide pages go live; the resource is saved
+    as a planned post. Times show in India time (`indiaTime` in `lib/utils.ts`).
   - Agent side: `packages/agents/src/upload-package.ts`. Table `video_packages` and `package_images`
-    (migration 0021). Docs: `docs/UPLOAD-PACKAGES.md`.
-  - Telegram: `make_upload_package`, `get_upload_package`, `redo_upload_package_part`,
-    `approve_upload_package`, `retry_upload_package`. Hermes skill 1.10.0.
+    (migration 0021); resource guide columns and face cut-outs (migration 0022). Docs:
+    `docs/UPLOAD-PACKAGES.md`.
+  - Telegram: `make_upload_package`, `get_upload_package` (shows each guide's page and PDF),
+    `redo_upload_package_part`, `approve_upload_package`, `retry_upload_package`. Hermes skill 1.11.0.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

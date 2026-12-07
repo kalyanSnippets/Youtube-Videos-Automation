@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import type { AIRoute } from "@yaos/ai-providers";
+import { IMAGE_VIAS, type AIRoute, type ImageRoute } from "@yaos/ai-providers";
 import { saveAiRoutes, testHermesConnection, type AiRoutesState } from "@/lib/actions/ai-routes";
 import { inputClass } from "@/components/form-fields";
 
@@ -13,7 +13,20 @@ const PROVIDERS = [
 ];
 
 /** The routing table: one row per task kind, each picking a Hermes provider + model. */
-export function AiRoutesForm({ kinds, routes, hermesReady }: { kinds: Kind[]; routes: Record<string, AIRoute>; hermesReady: boolean }) {
+export function AiRoutesForm({
+  kinds,
+  routes,
+  hermesReady,
+  imageRoutes,
+  keys,
+}: {
+  kinds: Kind[];
+  routes: Record<string, AIRoute>;
+  hermesReady: boolean;
+  imageRoutes: ImageRoute[];
+  /** Which direct API keys are set on the server (names only). */
+  keys: Record<string, boolean>;
+}) {
   const [state, action, pending] = useActionState<AiRoutesState, FormData>(saveAiRoutes, {});
   const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [testing, startTest] = useTransition();
@@ -84,6 +97,37 @@ export function AiRoutesForm({ kinds, routes, hermesReady }: { kinds: Kind[]; ro
             </div>
           );
         })}
+      </div>
+
+      <div className="rounded-lg border border-border-subtle p-3 sm:p-4 space-y-2">
+        <div>
+          <p className="text-sm font-medium">Pictures</p>
+          <p className="text-xs text-text-dim">
+            Thumbnail and cover backgrounds. Tried in order: if one fails (no credit, limit), the next one makes the picture. Your face is never drawn by AI: your real photo is
+            placed on top.
+          </p>
+        </div>
+        {[0, 1, 2].map((i) => {
+          const r = imageRoutes[i];
+          return (
+            <div key={i} className="grid gap-2 sm:grid-cols-[260px_1fr] sm:items-center">
+              <select name={`images${i}.via`} defaultValue={r?.via ?? "none"} className={`${inputClass} text-xs`} aria-label={`Picture model ${i + 1}`}>
+                <option value="none">{i === 0 ? "Main" : `Backup ${i}`}: none</option>
+                {IMAGE_VIAS.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {i === 0 ? "Main" : `Backup ${i}`}: {v.label}
+                    {v.key && !keys[v.key] ? " (no key yet)" : ""}
+                  </option>
+                ))}
+              </select>
+              <input name={`images${i}.model`} defaultValue={r?.model ?? ""} placeholder="Model (empty = default)" className={`${inputClass} font-mono text-xs`} aria-label={`Picture model ${i + 1} name`} />
+            </div>
+          );
+        })}
+        <p className="text-xs text-text-faint">
+          OpenAI needs OPENAI_API_KEY {keys.OPENAI_API_KEY ? <span className="text-status-success">(set ✓)</span> : <span className="text-status-warning">(not set)</span>}, Gemini needs
+          GEMINI_API_KEY {keys.GEMINI_API_KEY ? <span className="text-status-success">(set ✓)</span> : <span className="text-status-warning">(not set)</span>} in the server&apos;s env file.
+        </p>
       </div>
 
       <p className="text-xs text-text-faint">

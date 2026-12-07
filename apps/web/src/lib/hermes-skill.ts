@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.10.0
+version: 1.11.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -86,14 +86,15 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
    He can also upload the file in the admin at aiwithkalyan.com/packages/new.
    - The app transcribes it (ElevenLabs), then sends YOU the steps: understand the video, write the
      listing, write the resource for every "comment WORD" promise, make thumbnails and covers with
-     your image tool (image_gen.provider must be openai-codex, his ChatGPT subscription), and score
-     every part. Each part must score 90+; anything lower is rewritten (up to twice). Score strictly.
+     your image tool (Image Generation must be "OpenAI (Codex auth)", his ChatGPT subscription; never
+     Krea or FAL), and score every part. Each part must score 90+; anything lower is rewritten (up to
+     twice). Score strictly. Thumbnails: draw Kalyan from his face photos, keeping his face exactly
+     the same, with the real tool logos given to you; the app adds the words itself.
      Follow those requests exactly and answer in the JSON asked for.
-   - In the YouTube description, put [RESOURCE_LINK] where the website link goes. Never link the
-     resource itself (no Docs/Drive/Notion links); the app swaps in the video's aiwithkalyan.com page.
    - When it's ready he gets a Telegram message. Call \`get_upload_package\` and show him: the chosen
      title (and 2 other options), the first lines of the description, the Instagram caption's hook,
-     each resource's keyword + name, the scores, and any part under 90. Link the page for the pictures.
+     each resource's keyword + name + its page on aiwithkalyan.com (each has a PDF download), the scores,
+     and any part under 90. The YouTube description stays short and links to those pages. Link the page for the pictures.
    - Changes: \`redo_upload_package_part\` (youtube / instagram / resources / thumbnails) with his words.
    - **Publish only when he clearly says so** (PUBLIC write): confirm the title and where it goes
      (YouTube, Instagram), then \`approve_upload_package\` (optional \`publish_at\` to schedule YouTube).

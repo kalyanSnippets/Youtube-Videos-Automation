@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   aiRoutes: null,
   stepRules: null,
   facePhotos: null,
+  faceCutouts: null,
   updatedAt: new Date(0),
 };
 

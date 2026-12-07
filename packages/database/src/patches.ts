@@ -181,10 +181,17 @@ END $$`,
       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
     END LOOP;
   END $$`,
+  // 0022: resource guides (formatted pages + PDF) from upload packages, and face cut-outs
+  `ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "format" varchar(20) DEFAULT 'text' NOT NULL`,
+  `ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "badge" varchar(60)`,
+  `ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "source_note" varchar(400)`,
+  `ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "package_id" uuid`,
+  `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "face_cutouts" jsonb`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "9b72cd85cfd7f597bd9e74e1dfe3ece0f318668f7a66084ed968803b275a26e1", createdAt: 1796356820379 },
   { hash: "265364a9ea469b92e8a90fe6df61d81986c809331c61f8b10aac329adeefbc57", createdAt: 1796348996657 },
   { hash: "98a5ec662cf3e2bc152bfd7d7d5e7eb584776c2632816057abd25ba9b0709be7", createdAt: 1796272044677 },
   { hash: "995cfc64ac4bdcc671ba81f588925c556e1cbb90698e41cc0eddadd708c8a701", createdAt: 1796191811157 },

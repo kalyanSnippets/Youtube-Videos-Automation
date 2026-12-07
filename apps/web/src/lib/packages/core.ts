@@ -5,6 +5,7 @@ import type { PackageContent, PackageReview } from "@yaos/database";
 import { reviewPart, writeListing, writeResources } from "@yaos/agents";
 import { driveFileId, fileSize, packageDir, removePackageFiles } from "./media";
 import { addLog, advancePackage, kickPackage, loadPackage, logEntry, makeImages, savePackage, STATUS_LABEL, videoPath, type PackageRow } from "./pipeline";
+import { planResourceLinks, siteUrl, syncSiteResources } from "./site-resources";
 
 /** Shared by the admin pages and Hermes's tools (lib/mcp/tools.ts). */
 
@@ -120,6 +121,9 @@ export async function retryPackage(id: string) {
 
 export async function deletePackage(id: string) {
   await removePackageFiles(id).catch(() => undefined);
+  // Its guide pages: hidden ones go; published ones stay on the site (now as normal pages).
+  await db.delete(schema.resources).where(and(eq(schema.resources.packageId, id), eq(schema.resources.published, false)));
+  await db.update(schema.resources).set({ packageId: null }).where(eq(schema.resources.packageId, id));
   await db.delete(schema.videoPackages).where(eq(schema.videoPackages.id, id));
 }
 
@@ -135,6 +139,7 @@ export async function editContent(id: string, patch: { youtube?: Partial<Package
     resources: patch.resources ?? row.content.resources,
   };
   await savePackage(id, { content, title: content.youtube.title, ...(patch.platforms ? { platforms: cleanPlatforms(patch.platforms) } : {}) });
+  await syncSiteResources(id, content);
 }
 
 export type RedoPart = "youtube" | "instagram" | "resources" | "thumbnails";
@@ -174,10 +179,12 @@ async function runRedo(row: PackageRow, part: RedoPart, feedback: string) {
     content = { ...content, resources };
     reviews.resources = verdict(await reviewPart(db, { part: "resources", data: resources, transcript, analysis }));
   } else {
-    const { listing } = await writeListing(db, { meta, transcript, analysis, feedback: `${part}: ${feedback || "Make it better."} (keep the other platform's text as it is)`, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
+    const links = await planResourceLinks(row.id, analysis, content);
+    const { listing } = await writeListing(db, { meta, transcript, analysis, links, siteUrl: siteUrl(), feedback: `${part}: ${feedback || "Make it better."} (keep the other platform's text as it is)`, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
     content = { ...content, [part]: listing[part], checks: listing.checks };
     reviews[part] = verdict(await reviewPart(db, { part, data: content[part], transcript, analysis }));
   }
+  await syncSiteResources(row.id, content);
   await savePackage(row.id, { content, reviews, title: content.youtube.title }, logEntry("redo", `Rewrote ${part}; reviewer score ${reviews[part]?.score ?? "?"}`));
 }
 

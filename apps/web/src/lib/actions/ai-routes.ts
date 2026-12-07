@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { checkHermes } from "@yaos/ai-providers";
+import { checkHermes, normaliseImageRoutes } from "@yaos/ai-providers";
 import { normaliseRoutes, TASK_KINDS } from "@yaos/agents";
 import { requireAdmin } from "@/lib/admin";
 import { recordEvent } from "@/lib/events";
@@ -26,7 +26,12 @@ export async function saveAiRoutes(_prev: AiRoutesState, form: FormData): Promis
         backups: [0, 1].map((i) => ({ provider: String(form.get(`${t.id}.backup${i}.provider`) ?? ""), model: String(form.get(`${t.id}.backup${i}.model`) ?? "") })),
       };
     }
-    const aiRoutes = normaliseRoutes(raw);
+    const images = normaliseImageRoutes(
+      [0, 1, 2]
+        .map((i) => ({ via: String(form.get(`images${i}.via`) ?? ""), model: String(form.get(`images${i}.model`) ?? "") }))
+        .filter((r) => r.via && r.via !== "none"),
+    );
+    const aiRoutes = { ...normaliseRoutes(raw), images };
     await db
       .insert(schema.siteSettings)
       .values({ id: 1, aiRoutes })

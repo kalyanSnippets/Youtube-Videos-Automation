@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { InstallApp } from "@/components/install-app";
 import { AiRoutesForm } from "@/components/admin/ai-routes-form";
-import { loadRoutes, TASK_KINDS } from "@yaos/agents";
+import { loadImageRoutes, loadRoutes, TASK_KINDS } from "@yaos/agents";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { getSiteSettings } from "@/lib/site";
 import { getConnection, hasAnalyticsScope } from "@yaos/comment-bot";
 import { analyticsState } from "@/lib/youtube-analytics";
 import { FacePhotos } from "../packages/face-photos";
+import { loadFaces } from "@/lib/packages/faces";
 
 const INTEGRATION_LABELS: Record<string, string> = {
   OPENAI: "OpenAI",
@@ -36,6 +37,7 @@ export default async function SettingsPage() {
   const localWorkers = await db.select().from(schema.localWorkerNodes).where(eq(schema.localWorkerNodes.workspaceId, user.workspaceId));
   const providers = getAllProviders();
   const site = await getSiteSettings();
+  const faces = await loadFaces().catch(() => []);
   const ytConn = await getConnection("YOUTUBE").catch(() => null);
   const analyticsOn = Boolean(ytConn && (hasAnalyticsScope(ytConn.metadata) || analyticsState(ytConn).lastAt));
 
@@ -74,7 +76,7 @@ export default async function SettingsPage() {
       </section>
 
       <div id="face-photos">
-        <FacePhotos initial={site.facePhotos ?? []} />
+        <FacePhotos initial={faces.map((f) => f.photo)} initialCutouts={faces.map((f) => f.cutout)} />
         <p className="mt-2 text-xs text-text-dim">
           Used by <Link href="/packages" className="text-accent-cyan hover:underline">Upload Packages</Link>. Transcripts need ELEVENLABS_API_KEY in the server settings{" "}
           {process.env.ELEVENLABS_API_KEY ? <span className="text-status-success">(set ✓)</span> : <span className="text-status-warning">(not set yet)</span>}.
@@ -87,7 +89,13 @@ export default async function SettingsPage() {
           Which model does each kind of work. Studio steps run through your Hermes on these models (your Nous Portal and ChatGPT subscriptions);
           if Hermes can&apos;t be reached they fall back to your direct API keys.
         </p>
-        <AiRoutesForm kinds={TASK_KINDS} routes={await loadRoutes(db)} hermesReady={Boolean(process.env.HERMES_API_KEY)} />
+        <AiRoutesForm
+          kinds={TASK_KINDS}
+          routes={await loadRoutes(db)}
+          hermesReady={Boolean(process.env.HERMES_API_KEY)}
+          imageRoutes={await loadImageRoutes(db)}
+          keys={{ OPENAI_API_KEY: Boolean(process.env.OPENAI_API_KEY), GEMINI_API_KEY: Boolean(process.env.GEMINI_API_KEY) }}
+        />
       </section>
 
       <section id="hermes" className="panel p-6 space-y-3">
