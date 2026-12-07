@@ -91,7 +91,7 @@ const Txt: React.FC<{ at: number; until?: number; x: number; y: number; w?: numb
 };
 
 /* kinetic words: each word lands on its own spoken time */
-const KW: React.FC<{ k: K; n: number; x?: number; y: number; w?: number; size?: number; until?: number; align?: "left" | "center"; hi?: number[]; upper?: boolean; shadow?: boolean }> = ({ k, n, x = 0, y, w = 1920, size = 120, until, align = "center", hi = [], upper = true, shadow }) => {
+const KW: React.FC<{ k: K; n: number; x?: number; y: number; w?: number; size?: number; until?: number; align?: "left" | "center"; hi?: number[]; upper?: boolean; shadow?: boolean; text?: string[] }> = ({ k, n, text, x = 0, y, w = 1920, size = 120, until, align = "center", hi = [], upper = true, shadow }) => {
   const f = useCurrentFrame();
   const i0 = WD.findIndex((q) => q.s >= C[k] - 0.01);
   const ws = WD.slice(i0, i0 + n);
@@ -102,7 +102,7 @@ const KW: React.FC<{ k: K; n: number; x?: number; y: number; w?: number; size?: 
       {ws.map((w, j) => {
         const at = T(w.s) - 1;
         const p = pop(f, at, 8);
-        return <span key={j} style={{ display: "inline-block", marginRight: size * 0.25, opacity: f < at ? 0 : Math.min(1, p * 1.5), transform: `translateY(${(1 - p) * size * 0.35}px) scale(${0.85 + 0.15 * p})`, filter: `blur(${Math.max(0, 1 - p) * 6}px)`, color: hi.includes(j) ? OR : "#fff" }}>{w.raw.replace(/[.,?!]$/, "")}</span>;
+        return <span key={j} style={{ display: "inline-block", marginRight: size * 0.25, opacity: f < at ? 0 : Math.min(1, p * 1.5), transform: `translateY(${(1 - p) * size * 0.35}px) scale(${0.85 + 0.15 * p})`, filter: `blur(${Math.max(0, 1 - p) * 6}px)`, color: hi.includes(j) ? OR : "#fff" }}>{text?.[j] ?? w.raw.replace(/[.,?!]$/, "")}</span>;
       })}
     </div>
   );
@@ -706,7 +706,7 @@ const SEGS = (): Seg[] => [
   { a: F("chatbottalks"), mode: "full", el: (
     <Full>
       <KW k="chatbottalks" n={3} y={330} size={150} />
-      <KW k="agentdoes" n={3} y={530} size={150} hi={[1, 2]} />
+      <KW k="agentdoes" n={4} y={530} size={150} hi={[2, 3]} />
     </Full>) },
   { a: F("lost"), mode: "full", el: <LostMap at={F("lost")} call={W("lost", 6)} /> },
   { a: F("turnleft") - 20, mode: "full", el: (
@@ -782,12 +782,13 @@ const SEGS = (): Seg[] => [
       <Pin at={F("normalprogram")} until={F("checksthe")} x={1250} y={380} color="#FF5A5F">A normal program crashes</Pin>
       <Note at={F("findthenew")} x={300} y={990}>Illustration, not a recording</Note>
     </Full>) },
-  { a: F("nobodytold"), mode: "face", zoom: 1.1, el: <><KW k="nobodytold" n={5} x={80} y={110} w={1000} align="left" size={84} shadow until={F("step4") - 3} hi={[3, 4]} /></> },
+  { a: F("nobodytold"), mode: "face", zoom: 1.1, el: <><KW k="nobodytold" n={5} text={["Nobody", "told", "you", "those", "steps"]} x={80} y={110} w={1000} align="left" size={84} shadow until={F("step4") - 3} hi={[3, 4]} /></> },
 
   // STEP 4
   { a: F("step4"), mode: "full", el: <Chapter at={F("step4")} n={4} title="Workflow vs agent" />, len: 60, tag: "04|Workflow vs agent" },
   { a: F("ifthis"), mode: "face", el: <Lower at={F("ifthis")} until={F("workflowcomes") - 2}>“If this, then that”</Lower> },
-  { a: F("workflowcomes"), mode: "full", el: <Full><div style={{ position: "absolute", left: 310, top: 0 }}><Paths /></div></Full> },
+  { a: F("workflowcomes"), mode: "full", el: <Full><div style={{ position: "absolute", left: 150, top: -140, transform: "scale(1.3)", transformOrigin: "0 0" }}><Paths /></div>
+      <Txt at={F("workflowcomes")} until={F("emailarrives")} x={0} y={440} w={1920} size={150} weight={900} align="center">Workflow<span style={{ color: OR }}>?</span></Txt></Full> },
   { a: F("whodecides"), mode: "full", el: (
     <Full>
       <KW k="whodecides" n={4} y={200} size={130} hi={[3]} />
@@ -817,7 +818,7 @@ const SEGS = (): Seg[] => [
     <Full>
       <Txt at={F("sinceseptember")} x={0} w={1920} align="center" y={190} size={36} weight={700} color={MUTED}>Since September 2026</Txt>
       <Logos at={[F("sinceseptember") + 6, F("sinceseptember") + 14, F("sinceseptember") + 22]} items={[["openai", "OpenAI"], ["meta", "Meta"], ["anthropic", "Anthropic", "#D97757"]]} />
-      <KW k="alwayson" n={3} y={730} size={110} hi={[0, 1]} />
+      <KW k="alwayson" n={2} y={730} size={110} hi={[0, 1]} />
     </Full>) },
   { a: F("dontwait"), mode: "full", el: (
     <Footage src="ai/sleep.mp4" at={F("dontwait")} span={F("fourthone") - F("dontwait")} ai>
@@ -879,7 +880,7 @@ const SEGS = (): Seg[] => [
           </Txt>
         ))}
       </div>
-      <KW k="runyourself" n={3} y={800} size={80} hi={[2]} />
+      <KW k="runyourself" n={2} y={800} size={80} hi={[1]} text={["run", "yourself"]} />
     </Full>) },
   { a: F("hermes"), mode: "pip", el: (
     <Left>
