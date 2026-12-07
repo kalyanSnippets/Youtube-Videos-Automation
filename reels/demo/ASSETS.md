@@ -88,3 +88,13 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Dashboard footage: the real open-source Sellbird app (github.com/ethanplusai/sellbird, AGPL-3.0) run locally with made-up demo data (`demo/r25-sellbird/seed.py`, `sellbird.yaml`). Studio "Pixel & Pine" and all businesses/people are fictional, on `.example` domains. Approve click is real; no mailbox connected, nothing sent.
 - GitHub page screenshot: github.com/ethanplusai/sellbird (public page), 8.6k stars, read 6 Dec 2026.
 - Café phone clip reused from Reel 24 (our own made-up site).
+
+## Long-form 1 — "What Are AI Agents?" (L1.tsx, L1_3d.tsx, L1kit.tsx)
+- Footage and reaction photos: Kalyan's own recording (IMG_2024.MOV) and 22 selfie photos (cut-outs made locally).
+- Logos: Simple Icons path data (CC0) for OpenAI, Meta, Anthropic, Claude; extruded to 3D in code. Trademarks of their owners, shown for identification only.
+- OpenClaw and Hermes Agent banners: from their public GitHub READMEs (identification only).
+- Page screenshots (captured by us, shown in browser frames for commentary): openai.com Dots announcement (29 Sep 2026) and Plus rollout (2 Dec 2026); Meta "Introducing Muse" (8 Sep 2026); claude.com Duet page; hermes-agent.nousresearch.com; github.com/NousResearch/hermes-agent; github.com/openclaw/openclaw; Anthropic "Building effective agents" (19 Dec 2024); arXiv 2210.03629 ReAct (6 Oct 2022).
+- Quotes on screen: Anthropic, "Building effective agents" (Dec 2024), quoted verbatim.
+- Hermes vs OpenClaw: OpenRouter daily token ranking, 10 May 2026, as reported by The Batch. OpenClaw's early security issues: The Batch.
+- 3D scenes (logo trio, city reroute, four parts, timeline tunnel, podiums, shield, server): built in code with Three.js, no assets.
+- Music: synthesised in code (tools/music2.py in the session scratchpad), no samples. SFX: existing reels/public/sfx set.
