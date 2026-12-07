@@ -670,7 +670,7 @@ export const Long1: React.FC<{ shakey?: boolean }> = ({ shakey = true }) => {
         );
       })}
       <Tag segs={segs} />
-      <Audio src={staticFile("r/l1_music.wav")} volume={(f) => interpolate(f, [0, 30, L1_FRAMES - 90, L1_FRAMES], [0, 0.06, 0.06, 0], cl)} />
+      <Audio src={staticFile("r/l1_music.wav")} volume={(f) => interpolate(f, [0, 30, L1_FRAMES - 90, L1_FRAMES], [0, 0.07, 0.07, 0], cl)} />
       {sfx.map(([file, at, v], i) => (
         <Sequence key={"s" + i} from={Math.max(0, at)} durationInFrames={45}><Audio src={staticFile(`sfx/${file}`)} volume={v} /></Sequence>
       ))}
