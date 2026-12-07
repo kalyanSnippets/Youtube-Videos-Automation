@@ -16,3 +16,15 @@ export function formatRelativeTime(date: Date): string {
   if (diffDay < 30) return `${diffDay}d ago`;
   return date.toLocaleDateString();
 }
+
+/** Kalyan's clock (India). The server runs on UTC, so always say which zone. */
+export const INDIA_TZ = "Asia/Kolkata";
+
+export function indiaTime(date: Date | string, withDay = true): string {
+  return new Date(date).toLocaleString("en-IN", {
+    timeZone: INDIA_TZ,
+    ...(withDay ? { day: "numeric", month: "short" } : {}),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

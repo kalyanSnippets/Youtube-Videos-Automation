@@ -7,27 +7,27 @@ import { instagramConnected, youtubeConnected } from "@/lib/packages/platforms";
 import { deleteAction } from "@/lib/actions/upload-package";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ConfirmForm } from "@/components/confirm-form";
-import { cn } from "@/lib/utils";
+import { cn, indiaTime } from "@/lib/utils";
 import { StatusBadge } from "../status-badge";
 import { ApproveBar, ImagesSection, InstagramSection, ResourcesSection, RetryButton, ReviewChips, YouTubeSection } from "./package-view";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Upload package" };
 
-const FLOW = ["upload", "transcribing", "analysing", "writing", "reviewing", "thumbnails", "drafting", "ready"] as const;
+const FLOW = ["upload", "transcribing", "analysing", "writing", "thumbnails", "ready"] as const;
 const FLOW_LABEL: Record<(typeof FLOW)[number], string> = {
   upload: "Video received",
   transcribing: "Transcript (ElevenLabs)",
   analysing: "Hermes watches the video",
-  writing: "Titles, description, captions, resources",
-  reviewing: "Reviewer checks every part",
-  thumbnails: "Thumbnails and covers",
-  drafting: "Private draft on YouTube",
-  ready: "Ready for your OK",
+  writing: "Title, description, tags, caption, resources (each must score 90+)",
+  thumbnails: "Thumbnails and covers (must score 90+)",
+  ready: "Ready for your OK (nothing is uploaded until you approve)",
 };
 
 function flowIndex(status: string): number {
   if (status === "waiting_file" || status === "downloading" || status === "queued") return 0;
+  if (status === "reviewing" || status === "review") return FLOW.indexOf("writing");
+  if (status === "drafting") return FLOW.indexOf("ready");
   const i = FLOW.indexOf(status as (typeof FLOW)[number]);
   return i === -1 ? FLOW.length : i;
 }
@@ -117,7 +117,7 @@ export default async function PackagePage({ params }: { params: Promise<{ id: st
             youtubeConnected={ytOn}
             instagramConnected={igOn}
             hasDraft={Boolean(row.youtubeVideoId)}
-            needsYou={Object.entries(row.reviews).filter(([, r]) => r?.verdict === "needs_you").map(([k]) => k)}
+            needsYou={Object.entries(row.reviews).filter(([, r]) => r && (r.verdict === "needs_you" || r.score < 90)).map(([k]) => k)}
             redoing={redoing}
           />
 
@@ -220,7 +220,7 @@ export default async function PackagePage({ params }: { params: Promise<{ id: st
         <ul className="mt-3 space-y-1.5">
           {log.slice(0, 40).map((l, i) => (
             <li key={i} className={cn("flex gap-3", l.ok === false ? "text-status-danger" : "text-text-dim")}>
-              <span className="shrink-0 font-mono text-xs text-text-faint">{new Date(l.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+              <span className="shrink-0 font-mono text-xs text-text-faint">{indiaTime(l.at)}</span>
               <span>{l.message}</span>
             </li>
           ))}

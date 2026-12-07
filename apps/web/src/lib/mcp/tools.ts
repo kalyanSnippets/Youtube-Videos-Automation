@@ -830,7 +830,7 @@ export const TOOLS: Tool[] = [
     name: "make_upload_package",
     write: true,
     description:
-      "WRITE: Kalyan's finished, edited video → a full YouTube + Instagram upload package. Use when he sends a Google Drive link and says 'make the upload package', 'upload this', 'prepare this video'. The app downloads the video (the Drive file must be shared as 'Anyone with the link'), transcribes it with ElevenLabs, you (Hermes) understand it, write 5 titles, description, tags, hashtags, pinned comment, Instagram caption and cover text, write the resource for every 'comment WORD' promise in the video, make thumbnails and covers, and a reviewer checks each part. It's saved as a private YouTube draft and waits for his approval. Takes 5-15 minutes; a Telegram message arrives when it's ready. Then use get_upload_package and approve_upload_package.",
+      "WRITE: Kalyan's finished, edited video → a full YouTube + Instagram upload package. Use when he sends a Google Drive link and says 'make the upload package', 'upload this', 'prepare this video'. The app downloads the video (the Drive file must be shared as 'Anyone with the link'), transcribes it with ElevenLabs, you (Hermes) understand it, write 5 titles, description, tags, hashtags, pinned comment, Instagram caption and cover text, write the resource for every 'comment WORD' promise in the video, make thumbnails and covers, and every part is scored (90+ needed, lower parts are rewritten). Nothing is uploaded until he approves. Takes 5-15 minutes; a Telegram message arrives when it's ready. Then use get_upload_package and approve_upload_package.",
     inputSchema: {
       type: "object",
       properties: {
@@ -858,7 +858,7 @@ export const TOOLS: Tool[] = [
   {
     name: "get_upload_package",
     write: false,
-    description: "Read one video upload package: status, the chosen YouTube title and the other options, description, tags, Instagram caption, resources, the reviewer's verdict per part, and links. Use it to show Kalyan the package before he approves.",
+    description: "Read one video upload package: status, the chosen YouTube title and the other options, description, tags, Instagram caption, resources, the score per part (90+ needed), and links. Use it to show Kalyan the package before he approves.",
     inputSchema: { type: "object", properties: { package_id: { type: "string" } }, required: ["package_id"] },
     async run(a) {
       const r = await getVideoPackage(str(a.package_id));
@@ -886,7 +886,7 @@ export const TOOLS: Tool[] = [
   {
     name: "redo_upload_package_part",
     write: true,
-    description: "WRITE: rewrite one part of a ready upload package with Kalyan's feedback (part: youtube = titles/description/tags, instagram = caption/hashtags, resources = the files viewers get, thumbnails = new thumbnails and covers). The reviewer checks it again. Takes 1-5 minutes.",
+    description: "WRITE: rewrite one part of a ready upload package with Kalyan's feedback (part: youtube = titles/description/tags, instagram = caption/hashtags, resources = the files viewers get, thumbnails = new thumbnails and covers). It's scored again (90+ needed). Takes 1-5 minutes.",
     inputSchema: {
       type: "object",
       properties: { package_id: { type: "string" }, part: { type: "string", enum: ["youtube", "instagram", "resources", "thumbnails"] }, feedback: { type: "string" } },
@@ -902,7 +902,7 @@ export const TOOLS: Tool[] = [
   {
     name: "approve_upload_package",
     write: true,
-    description: "WRITE, PUBLIC: publish a ready upload package. Only when Kalyan clearly says to publish/approve it. Makes the YouTube video public (or schedules it with publish_at), posts the Instagram Reel, and switches on the comment bot resource. Confirm the title and platforms with him first.",
+    description: "WRITE, PUBLIC: publish a ready upload package. Only when Kalyan clearly says to publish/approve it. Uploads the video to YouTube and makes it public (or schedules it with publish_at), posts the Instagram Reel, and switches on the comment bot resource. Confirm the title and platforms with him first.",
     inputSchema: {
       type: "object",
       properties: { package_id: { type: "string" }, publish_at: { type: "string", description: "Optional ISO time to schedule on YouTube, e.g. 2026-12-05T18:30:00+05:30" } },

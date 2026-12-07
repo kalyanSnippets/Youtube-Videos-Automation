@@ -74,21 +74,24 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     skill 1.8.0.
 - **Upload Packages (Studio → Upload Packages, `/packages`): built, waiting for Kalyan's feedback.**
   - Kalyan gives a finished edited video (chunked admin upload, or a Drive link from Telegram).
-  - Pipeline (`apps/web/src/lib/packages/pipeline.ts`, runs on the minute tick, VPS only), each step
-    reviewed by Hermes:
+  - Pipeline (`apps/web/src/lib/packages/pipeline.ts`, runs on the minute tick, VPS only). Every part
+    must score 90+ (`PASS_SCORE`), else it's rewritten up to twice:
     1. ElevenLabs transcript.
     2. Hermes analysis, which also finds the "comment WORD" promises.
     3. Listing plus a resource for each promise.
-    4. The reviewer rewrites any part that fails, once.
+    4. Scores; parts under 90 are rewritten.
     5. 3 thumbnails plus 2 covers through Hermes image_generate (ChatGPT images), made from his face
-       photos.
-    6. A private YouTube draft.
-  - Then "Ready for your OK". On approve: YouTube goes public or scheduled, the Instagram Reel is
-    posted, and the resource is saved as a planned post.
+       photos. ChatGPT scores them (requests with pictures go to the ChatGPT route first), and one more
+       set is made if the best is under 90.
+  - Then "Ready for your OK". Nothing is uploaded before approval. On approve: upload to YouTube, then
+    public or scheduled; the Instagram Reel is posted; the resource is saved as a planned post.
+  - The description has `[RESOURCE_LINK]`, swapped for the video's aiwithkalyan.com/v/ page on publish
+    (never a direct resource link). Times show in India time (`indiaTime` in `lib/utils.ts`).
+  - Waiting on Kalyan: the PDF design for resources (he'll attach his sample PDF).
   - Agent side: `packages/agents/src/upload-package.ts`. Table `video_packages` and `package_images`
     (migration 0021). Docs: `docs/UPLOAD-PACKAGES.md`.
   - Telegram: `make_upload_package`, `get_upload_package`, `redo_upload_package_part`,
-    `approve_upload_package`, `retry_upload_package`. Hermes skill 1.9.0.
+    `approve_upload_package`, `retry_upload_package`. Hermes skill 1.10.0.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

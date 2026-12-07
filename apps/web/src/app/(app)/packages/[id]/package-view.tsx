@@ -175,8 +175,8 @@ export function ApproveBar(p: {
         <div>
           <p className="font-semibold">Ready for your OK</p>
           <p className="text-sm text-text-dim">
-            {p.hasDraft ? "It's saved as a private draft on YouTube. " : ""}Check the parts below, edit anything, then publish to {where}. The resource goes live for the comment bot and
-            the website at the same time.
+            Nothing is uploaded yet. Check the parts below, edit anything, then publish: it uploads to {where} and goes live (or is scheduled). The resource goes
+            live for the comment bot and the website at the same time.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -188,6 +188,7 @@ export function ApproveBar(p: {
             type="button"
             disabled={pending || p.redoing || missing.length > 0 || (schedule && !when)}
             onClick={() => {
+              if (p.needsYou.length && !confirm(`Under 90: ${p.needsYou.map((n) => PART_LABEL[n] ?? n).join(", ")}. Publish anyway?`)) return;
               if (!confirm(schedule ? `Schedule on ${where} for ${new Date(when).toLocaleString()}?` : `Publish now on ${where}?`)) return;
               run(() => approveAction(p.id, schedule && when ? new Date(when).toISOString() : null), schedule ? "Scheduled." : "Publishing… this page updates as it goes.");
             }}
@@ -217,7 +218,7 @@ export function ApproveBar(p: {
         ))}
       </div>
       {missing.length > 0 && <p className="text-sm text-status-warning">Connect {missing.join(" and ")} on Comment Bot → Setup first, or untick it above.</p>}
-      {p.needsYou.length > 0 && <p className="text-sm text-status-warning">The reviewer flagged: {p.needsYou.map((n) => PART_LABEL[n] ?? n).join(", ")}. Have a look before you publish.</p>}
+      {p.needsYou.length > 0 && <p className="text-sm text-status-warning">Scored under 90: {p.needsYou.map((n) => PART_LABEL[n] ?? n).join(", ")}. Use “Redo with feedback”, edit it, or pick another picture before you publish.</p>}
       {p.redoing && <p className="text-sm text-text-dim">Hermes is redoing a part…</p>}
       <Msg msg={msg} />
     </section>
@@ -361,6 +362,9 @@ export function YouTubeSection(p: { id: string; editable: boolean; content: Pack
           Description <CopyBtn text={v.description} />
         </span>
         <textarea value={v.description} disabled={!p.editable} onChange={(e) => setV({ ...v, description: e.target.value })} rows={12} className={cn(inputClass, "font-mono text-[13px]")} />
+        {v.description.includes("[RESOURCE_LINK]") && (
+          <span className="block text-xs text-text-faint">[RESOURCE_LINK] becomes the link to this video&apos;s page on aiwithkalyan.com (where the resource is) when it&apos;s published.</span>
+        )}
       </label>
       <label className="block space-y-1.5">
         <span className="text-sm font-medium">Tags (comma separated)</span>

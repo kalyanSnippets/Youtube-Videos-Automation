@@ -13,9 +13,12 @@ import {
   reviewPart,
   writeListing,
   writeResources,
+  PASS_SCORE,
   type PackageMeta,
 } from "@yaos/agents";
-import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, toJpeg, transcribe } from "./media";
+import { slugify } from "@/lib/site";
+import { indiaTime } from "@/lib/utils";
+import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, shrinkImage, toJpeg, transcribe } from "./media";
 import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYouTubeVideo, uploadYouTubeDraft, youtubeConnected } from "./platforms";
 import { applyPlannedPosts } from "@/lib/upload-packages";
 
@@ -40,9 +43,9 @@ export const STATUS_LABEL: Record<string, string> = {
   transcribing: "Transcribing (ElevenLabs)",
   analysing: "Hermes is watching the video",
   writing: "Writing titles, description, captions and resources",
-  reviewing: "Reviewer is checking every part",
+  reviewing: "Scoring every part (90+ needed)",
   thumbnails: "Making thumbnails and covers",
-  drafting: "Saving a private draft on YouTube",
+  drafting: "Getting ready",
   ready: "Ready for your OK",
   publishing: "Publishing",
   published: "Published",
@@ -98,6 +101,9 @@ async function frames(id: string) {
     .orderBy(asc(schema.packageImages.at))
     .then((r) => r.map((f) => ({ at: f.at ?? 0, dataUrl: f.dataUrl })));
 }
+
+/** How many times a part is rewritten to reach 90+ before Kalyan is asked to look. */
+const REDO_ROUNDS = 2;
 
 function review(r: { pass: boolean; score: number; problems: string[] }, fixed: boolean): PackageReview {
   return { verdict: r.pass ? (fixed ? "fixed" : "pass") : "needs_you", score: r.score, notes: r.problems, at: new Date().toISOString() };
@@ -155,8 +161,8 @@ async function stepAnalyse(row: PackageRow) {
   let { analysis, label } = await analyseVideo(db, { meta: meta(row), transcript, frames: f });
   let r = await reviewPart(db, { part: "analysis", data: analysis, transcript });
   let fixed = false;
-  if (!r.pass) {
-    const again = await analyseVideo(db, { meta: { ...meta(row), notes: `${row.notes ?? ""}\nReviewer's notes on your last try: ${r.problems.join("; ")}` }, transcript, frames: f });
+  for (let round = 0; !r.pass && round < REDO_ROUNDS; round++) {
+    const again = await analyseVideo(db, { meta: { ...meta(row), notes: `${row.notes ?? ""}\nReviewer's notes on your last try (score ${r.score}, needs ${PASS_SCORE}+): ${r.problems.join("; ")}` }, transcript, frames: f });
     analysis = again.analysis;
     label = again.label;
     r = await reviewPart(db, { part: "analysis", data: analysis, transcript });
@@ -192,26 +198,26 @@ async function stepReview(row: PackageRow) {
   const reviews = { ...row.reviews };
   const notes: string[] = [];
 
+  // YouTube + Instagram listing: rewrite only the failing parts' problems, up to REDO_ROUNDS times, until all score 90+.
   const listingParts = ["youtube", "instagram"] as const;
-  const listingReviews = await Promise.all(listingParts.map((part) => reviewPart(db, { part, data: content[part], transcript, analysis })));
-  let listingFixed = false;
-  if (listingReviews.some((r) => !r.pass)) {
-    const feedback = listingParts.flatMap((part, i) => listingReviews[i]!.problems.map((p) => `${part}: ${p}`)).join("\n");
+  let results = await Promise.all(listingParts.map((part) => reviewPart(db, { part, data: content[part], transcript, analysis })));
+  const firstPass = results.map((r) => r.pass);
+  for (let round = 0; results.some((r) => !r.pass) && round < REDO_ROUNDS; round++) {
+    const feedback = listingParts.flatMap((part, i) => (results[i]!.pass ? [] : results[i]!.problems.map((p) => `${part} (scored ${results[i]!.score}, needs ${PASS_SCORE}+): ${p}`))).join("\n");
     const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
     content = { ...content, ...listing };
-    listingFixed = true;
+    results = await Promise.all(listingParts.map((part, i) => (results[i]!.pass ? results[i]! : reviewPart(db, { part, data: content[part], transcript, analysis }))));
   }
   for (const [i, part] of listingParts.entries()) {
-    const r = listingFixed && !listingReviews[i]!.pass ? await reviewPart(db, { part, data: content[part], transcript, analysis }) : listingReviews[i]!;
-    reviews[part] = review(r, listingFixed && !listingReviews[i]!.pass);
-    notes.push(`${part} ${r.score}`);
+    reviews[part] = review(results[i]!, !firstPass[i]);
+    notes.push(`${part} ${results[i]!.score}`);
   }
 
   if (content.resources.length) {
     let r = await reviewPart(db, { part: "resources", data: content.resources, transcript, analysis });
     let fixed = false;
-    if (!r.pass) {
-      const { resources } = await writeResources(db, { meta: meta(row), transcript, analysis, feedback: r.problems.join("\n"), current: content.resources });
+    for (let round = 0; !r.pass && round < REDO_ROUNDS; round++) {
+      const { resources } = await writeResources(db, { meta: meta(row), transcript, analysis, feedback: `Scored ${r.score}, needs ${PASS_SCORE}+:\n${r.problems.join("\n")}`, current: content.resources });
       content = { ...content, resources };
       r = await reviewPart(db, { part: "resources", data: content.resources, transcript, analysis });
       fixed = true;
@@ -219,7 +225,12 @@ async function stepReview(row: PackageRow) {
     reviews.resources = review(r, fixed);
     notes.push(`resources ${r.score}`);
   }
-  await save(row.id, { content, reviews, title: content.youtube.title, status: "thumbnails" }, entry("review", `Reviewer scores: ${notes.join(", ")}`));
+  const low = Object.entries(reviews).filter(([, v]) => v && v.score < PASS_SCORE).map(([k]) => k);
+  await save(
+    row.id,
+    { content, reviews, title: content.youtube.title, status: "thumbnails" },
+    entry("review", `Scores: ${notes.join(", ")}${low.length ? `. Still under ${PASS_SCORE}: ${low.join(", ")} (check these before you approve)` : ` (all ${PASS_SCORE}+)`}`, low.length === 0),
+  );
 }
 
 async function facePhotos(): Promise<string[]> {
@@ -227,14 +238,16 @@ async function facePhotos(): Promise<string[]> {
   return (s?.faces ?? []).slice(0, 4);
 }
 
-export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[] }> {
+type MadeImage = { id: string; kind: string; dataUrl: string; score: number | null; notes: string[] };
+
+/** Make one set of pictures from Hermes' plan. */
+async function makeSet(row: PackageRow, feedback?: string) {
   const content = row.content!;
   const file = row.filePath ?? videoPath(row);
-  const f = await frames(row.id);
-  const ideas = await planImages(db, { meta: meta(row), analysis: row.analysis!, title: content.youtube.title, coverText: content.instagram.coverText, frames: f, feedback });
+  const ideas = await planImages(db, { meta: meta(row), analysis: row.analysis!, title: content.youtube.title, coverText: content.instagram.coverText, frames: await frames(row.id), feedback });
   const faces = await facePhotos();
   const failed: string[] = [];
-  const made: { id: string; kind: string; dataUrl: string }[] = [];
+  const made: MadeImage[] = [];
   for (const idea of ideas) {
     // A sharp frame from the chosen moment, bigger than the analysis frames.
     const frame = idea.frameAt != null ? await frameAt(file, idea.frameAt, 1280).catch(() => null) : null;
@@ -244,48 +257,88 @@ export async function makeImages(row: PackageRow, feedback?: string): Promise<{ 
         .insert(schema.packageImages)
         .values({ packageId: row.id, kind: idea.kind, data: img.dataUrl, prompt: `${idea.text}\n\n${idea.prompt}` })
         .returning({ id: schema.packageImages.id });
-      made.push({ id: saved!.id, kind: idea.kind, dataUrl: img.dataUrl });
+      made.push({ id: saved!.id, kind: idea.kind, dataUrl: img.dataUrl, score: null, notes: [] });
     } catch (error) {
       failed.push((error as Error).message);
       if (/usage limit|HERMES_API_KEY|image_gen\.provider/.test((error as Error).message)) break;
     }
   }
-  if (made.length) {
-    const r = await reviewImages(db, { title: content.youtube.title, images: made }).catch(() => null);
-    if (r) {
-      for (const s of r.scores) {
-        const m = made[s.index];
-        if (m) await db.update(schema.packageImages).set({ review: { score: s.score, notes: s.notes ?? [] } }).where(eq(schema.packageImages.id, m.id));
-      }
+  return { made, failed };
+}
+
+/** Score pictures (the ChatGPT model looks at them). Returns an error message if it couldn't. */
+async function scoreSet(row: PackageRow, made: MadeImage[]): Promise<string | null> {
+  if (!made.length) return null;
+  try {
+    // Smaller JPEGs: quicker, and well inside the model's picture size limits.
+    const small = await Promise.all(made.map(async (m) => ({ kind: m.kind, dataUrl: await shrinkImage(m.dataUrl, 768, packageDir(row.id)).catch(() => m.dataUrl) })));
+    const r = await reviewImages(db, { title: row.content!.youtube.title, images: small });
+    for (const s of r.scores) {
+      const m = made[s.index];
+      if (!m) continue;
+      m.score = s.score;
+      m.notes = (s.notes ?? []).map(String);
+      await db.update(schema.packageImages).set({ review: { score: m.score, notes: m.notes } }).where(eq(schema.packageImages.id, m.id));
     }
-    for (const kind of ["thumbnail", "cover"] as const) {
-      const pick = kind === "thumbnail" ? r?.best.thumbnail : r?.best.cover;
-      const chosen = (pick != null && made[pick]?.kind === kind ? made[pick] : made.find((m) => m.kind === kind)) ?? null;
-      if (!chosen) continue;
-      await db
-        .update(schema.packageImages)
-        .set({ chosen: false })
-        .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
-      await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
-    }
+    return null;
+  } catch (error) {
+    return (error as Error).message;
   }
-  return { made: made.length, failed };
+}
+
+const best = (list: MadeImage[], kind: string) =>
+  list.filter((m) => m.kind === kind).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] ?? null;
+
+/** Make the pictures, score them, and make one more set if the best thumbnail or cover is under 90. */
+export async function makeImages(row: PackageRow, feedback?: string): Promise<{ made: number; failed: string[]; scoreError: string | null; scores: Record<string, number | null> }> {
+  const kinds = row.platforms.includes("instagram") ? (["thumbnail", "cover"] as const) : (["thumbnail"] as const);
+  let { made, failed } = await makeSet(row, feedback);
+  let scoreError = await scoreSet(row, made);
+  const weak = kinds.filter((k) => (best(made, k)?.score ?? 0) < PASS_SCORE);
+  if (!scoreError && made.length && weak.length) {
+    const notes = made.filter((m) => weak.includes(m.kind as never)).flatMap((m) => m.notes.map((n) => `${m.kind} (scored ${m.score}): ${n}`));
+    const second = await makeSet(row, [feedback, `The last set scored under ${PASS_SCORE}. Fix these problems:`, ...notes.slice(0, 12)].filter(Boolean).join("\n"));
+    scoreError = await scoreSet(row, second.made);
+    made = [...made, ...second.made];
+    failed = [...failed, ...second.failed];
+  }
+  const scores: Record<string, number | null> = {};
+  for (const kind of kinds) {
+    const chosen = best(made, kind);
+    scores[kind] = chosen?.score ?? null;
+    if (!chosen) continue;
+    await db
+      .update(schema.packageImages)
+      .set({ chosen: false })
+      .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
+    await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
+  }
+  return { made: made.length, failed, scoreError, scores };
 }
 
 async function stepThumbnails(row: PackageRow) {
-  const { made, failed } = await makeImages(row);
+  const { made, failed, scoreError, scores } = await makeImages(row);
   const reviews = { ...row.reviews };
-  reviews.thumbnails = {
-    verdict: made ? "pass" : "needs_you",
-    score: made ? 80 : 0,
-    notes: failed.length ? [`${failed.length} picture${failed.length === 1 ? "" : "s"} failed: ${failed[0]}`] : [],
-    at: new Date().toISOString(),
-  };
+  const values = Object.values(scores).filter((v): v is number => typeof v === "number");
+  const score = values.length ? Math.min(...values) : 0;
+  const notes = [
+    ...(scoreError ? [`Couldn't score the pictures: ${scoreError.slice(0, 200)}`] : []),
+    ...(made && !scoreError && score < PASS_SCORE ? [`Best picture scored ${score}, under ${PASS_SCORE}. Pick another, upload your own, or redo with feedback.`] : []),
+    ...(failed.length ? [`${failed.length} picture${failed.length === 1 ? "" : "s"} failed: ${failed[0]}`] : []),
+  ];
+  reviews.thumbnails = { verdict: made && !scoreError && score >= PASS_SCORE ? "pass" : "needs_you", score, notes, at: new Date().toISOString() };
   await save(
     row.id,
-    { reviews, status: "drafting" },
-    entry("thumbnails", made ? `Made ${made} pictures with Hermes (ChatGPT images)${failed.length ? `; ${failed.length} failed` : ""}` : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`, made > 0),
+    { reviews, status: "ready" },
+    entry(
+      "thumbnails",
+      made
+        ? `Made ${made} pictures with Hermes (ChatGPT images). ${scoreError ? "Couldn't score them" : `Best scores: ${Object.entries(scores).map(([k, v]) => `${k} ${v ?? "?"}`).join(", ")}`}${failed.length ? `; ${failed.length} failed` : ""}`
+        : `No pictures made: ${failed[0] ?? "unknown error"}. You can upload your own or try again.`,
+      made > 0 && !scoreError && score >= PASS_SCORE,
+    ),
   );
+  await notifyReady(row);
 }
 
 async function chosenImage(id: string, kind: "thumbnail" | "cover") {
@@ -296,39 +349,24 @@ async function chosenImage(id: string, kind: "thumbnail" | "cover") {
   return img ?? null;
 }
 
-function ytMeta(content: PackageContent) {
-  return { title: content.youtube.title, description: content.youtube.description, tags: content.youtube.tags };
+/** The video's page on aiwithkalyan.com, the same slug the video sync gives it. */
+function videoPageUrl(title: string, youtubeId: string): string {
+  const site = (process.env.SITE_URL || "https://aiwithkalyan.com").replace(/\/$/, "");
+  return `${site}/v/${slugify(title).slice(0, 60) || "video"}-${youtubeId.slice(-6).toLowerCase()}`;
 }
 
+/** Put the website link where the writer left [RESOURCE_LINK] (or drop that line when there's no link yet). */
+export function withResourceLink(description: string, link: string | null): string {
+  return link ? description.replaceAll("[RESOURCE_LINK]", link) : description.split("\n").filter((l) => !l.includes("[RESOURCE_LINK]")).join("\n");
+}
+
+function ytMeta(content: PackageContent, link: string | null = null) {
+  return { title: content.youtube.title, description: withResourceLink(content.youtube.description, link), tags: content.youtube.tags };
+}
+
+/** Older packages that were waiting to be drafted: nothing goes to YouTube before approval any more. */
 async function stepDraft(row: PackageRow) {
-  if (!row.platforms.includes("youtube")) {
-    await save(row.id, { status: "ready" }, entry("draft", "Not posting to YouTube, nothing to draft"));
-    return notifyReady(row);
-  }
-  if (!(await youtubeConnected())) {
-    await save(row.id, { status: "ready" }, entry("draft", "YouTube isn't connected, so there's no draft yet. It will upload when you approve (connect YouTube first).", false));
-    return notifyReady(row);
-  }
-  const file = row.filePath ?? videoPath(row);
-  const size = (await fileSize(file)) || row.sizeBytes || 0;
-  let videoId = row.youtubeVideoId;
-  if (!videoId) {
-    let last = 0;
-    videoId = await uploadYouTubeDraft(file, size, ytMeta(row.content!), async (sent) => {
-      if (Date.now() - last < 10_000) return;
-      last = Date.now();
-      await save(row.id, { lockedUntil: new Date(Date.now() + LOCK_MS) }, entry("draft", `Uploading to YouTube: ${Math.round((sent / size) * 100)}%`));
-    });
-    await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" });
-  }
-  const thumb = await chosenImage(row.id, "thumbnail");
-  let thumbNote = "";
-  if (thumb) {
-    await setYouTubeThumbnail(videoId, await toJpeg(thumb.data, 1280, 720, packageDir(row.id))).catch((e) => {
-      thumbNote = ` Thumbnail not set: ${(e as Error).message}`;
-    });
-  }
-  await save(row.id, { status: "ready" }, entry("draft", `Private draft saved on YouTube (youtu.be/${videoId}).${thumbNote}`, !thumbNote));
+  await save(row.id, { status: "ready" }, entry("ready", "Ready for your OK. Nothing is uploaded until you approve."));
   await notifyReady(row);
 }
 
@@ -364,9 +402,16 @@ async function stepPublish(row: PackageRow) {
   if (row.platforms.includes("youtube") && row.youtubePrivacy !== "public") {
     let videoId = row.youtubeVideoId;
     if (!videoId) {
+      if (!(await youtubeConnected())) throw new Error("YouTube isn't connected. Connect it on Comment Bot → Setup, then press Try again.");
       const file = row.filePath ?? videoPath(row);
-      videoId = await uploadYouTubeDraft(file, (await fileSize(file)) || row.sizeBytes || 0, ytMeta(content));
-      await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" });
+      const size = (await fileSize(file)) || row.sizeBytes || 0;
+      let last = 0;
+      videoId = await uploadYouTubeDraft(file, size, ytMeta(content), async (sent) => {
+        if (Date.now() - last < 10_000) return;
+        last = Date.now();
+        await save(row.id, { lockedUntil: new Date(Date.now() + LOCK_MS) }, entry("publish", `Uploading to YouTube: ${Math.round((sent / size) * 100)}%`));
+      });
+      await save(row.id, { youtubeVideoId: videoId, youtubePrivacy: "private" }, entry("publish", "Uploaded to YouTube"));
     }
     // Set the thumbnail again: Kalyan may have picked another one since the draft.
     const thumb = await chosenImage(row.id, "thumbnail");
@@ -375,8 +420,9 @@ async function stepPublish(row: PackageRow) {
         addLog(row.id, "publish", `Thumbnail not set: ${(e as Error).message}`, false),
       );
     }
-    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content), "public", row.publishAt);
-    await save(row.id, { youtubePrivacy: privacy }, entry("publish", privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt?.toISOString()}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, privacy !== "private"));
+    const link = content.resources.length ? videoPageUrl(content.youtube.title, videoId) : null;
+    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content, link), "public", row.publishAt);
+    await save(row.id, { youtubePrivacy: privacy }, entry("publish", privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt ? indiaTime(row.publishAt) : "?"}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, privacy !== "private"));
     done.push("YouTube");
   }
 

@@ -56,7 +56,7 @@ export async function generateRouted(request: AIGenerateRequest, preferred?: AIP
         const result = await hermes.generate({ ...request, route });
         return i === 0 ? result : { ...result, label: `${result.label} (backup: ${failures.join("; ").slice(0, 160)})` };
       } catch (error) {
-        failures.push((error as Error).message.slice(0, 200));
+        failures.push(`${route.provider}/${route.model}: ${(error as Error).message.slice(0, 200)}`);
       }
     }
     const direct = resolveAIProvider(preferred);

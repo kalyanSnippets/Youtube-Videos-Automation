@@ -97,6 +97,11 @@ export async function checkHermes(): Promise<{ ok: boolean; message: string }> {
  * MEDIA:<path> tag, its API server swaps that for an inline data: URL, which is what we read back.
  * Reference pictures (face photos, video frames) go along as image parts.
  */
+/** The ChatGPT route Hermes uses for pictures: it makes them, and it can also look at them. */
+export function hermesImageRoute(): { provider: string; model: string } {
+  return { provider: process.env.HERMES_IMAGE_PROVIDER || "openai-codex", model: process.env.HERMES_IMAGE_MODEL || "gpt-6-astra" };
+}
+
 export async function hermesImage(p: {
   prompt: string;
   aspect: "landscape" | "portrait" | "square";
@@ -104,10 +109,7 @@ export async function hermesImage(p: {
   route?: { provider: string; model: string };
 }): Promise<{ dataUrl: string; label: string }> {
   if (!process.env.HERMES_API_KEY) throw new Error("HERMES_API_KEY is not set, so Hermes can't make images.");
-  const route = p.route ?? {
-    provider: process.env.HERMES_IMAGE_PROVIDER || "openai-codex",
-    model: process.env.HERMES_IMAGE_MODEL || "gpt-6-astra",
-  };
+  const route = p.route ?? hermesImageRoute();
   const instructions = [
     "You make YouTube thumbnails and Instagram covers.",
     `Call your image_generate tool exactly once with aspect_ratio "${p.aspect}". Pass the attached pictures as reference images when the tool accepts them (they show the creator's face and the video).`,

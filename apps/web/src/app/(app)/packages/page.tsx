@@ -3,13 +3,14 @@ import { Package, Plus } from "lucide-react";
 import { listPackages } from "@/lib/packages/core";
 import { STATUS_LABEL, WORKING } from "@/lib/packages/pipeline";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { indiaTime } from "@/lib/utils";
 import { StatusBadge } from "./status-badge";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Upload Packages" };
 
 function when(d: Date) {
-  return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return indiaTime(d);
 }
 
 export default async function PackagesPage() {

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { generateRouted, hermesImage } from "@yaos/ai-providers";
+import { generateRouted, hermesImage, hermesImageRoute } from "@yaos/ai-providers";
 import { schema, type Database } from "@yaos/database";
 import type {
   PackageAnalysis,
@@ -83,7 +83,16 @@ interface AskOptions<T> {
   user: string;
   shape: string;
   images?: string[];
+  /** The answer is worthless without the pictures (scoring images): don't fall back to text only. */
+  needsImages?: boolean;
   check: (value: T) => string | null;
+}
+
+/** With pictures: the ChatGPT model (it can see them) first, then the task's own models as backups. */
+function visionRoute(base: Awaited<ReturnType<typeof loadRoutes>>[TaskKind]) {
+  const eye = hermesImageRoute();
+  if (base.provider === eye.provider && base.model === eye.model) return base;
+  return { ...base, ...eye, backups: [{ provider: base.provider, model: base.model }, ...(base.backups ?? [])] };
 }
 
 /** One JSON answer from Hermes, repaired once if it doesn't parse or fails the check. */
@@ -93,15 +102,25 @@ async function askJson<T>(o: AskOptions<T>): Promise<{ value: T; label: string }
   const system = `${CHANNEL}\n\n${o.system}${rules}`;
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await generateRouted({
-      route: routes[o.kind],
-      task: o.task,
-      systemPrompt: system,
-      userPrompt: attempt === 0 ? o.user : `${o.user}\n\nYour previous answer was rejected: ${lastError}\nFix it and answer again with valid JSON only.`,
-      jsonSchemaHint: o.shape,
-      maxOutputTokens: 12_000,
-      images: o.images,
-    });
+    const ask = (images?: string[], note = "") =>
+      generateRouted({
+        route: images?.length ? visionRoute(routes[o.kind]) : routes[o.kind],
+        task: o.task,
+        systemPrompt: system,
+        userPrompt: `${attempt === 0 ? o.user : `${o.user}\n\nYour previous answer was rejected: ${lastError}\nFix it and answer again with valid JSON only.`}${note}`,
+        jsonSchemaHint: o.shape,
+        maxOutputTokens: 12_000,
+        images,
+      });
+    let result;
+    try {
+      result = await ask(o.images);
+    } catch (error) {
+      // Some models on Hermes can't look at pictures and answer 400 "invalid_params": ask again with text only.
+      if (!o.images?.length || !/\(400\)|invalid_params|image/i.test((error as Error).message)) throw error;
+      if (o.needsImages) throw new Error(`${o.task}: the AI model can't look at pictures (${(error as Error).message.slice(0, 160)})`);
+      result = await ask(undefined, "\n\n(The pictures couldn't be attached. Work from the text above.)");
+    }
     try {
       const value = parseJsonLoose(result.rawText) as T;
       const problem = o.check(value);
@@ -174,7 +193,10 @@ YouTube:
 - titles: 5 options, best first, scored 0-100 for click-through AND honesty. ${short ? "Under 60 characters; Shorts titles are punchy." : "Under 70 characters."}
   Viral but true: curiosity, a clear payoff, numbers or names when the video has them. title = the best one.
 - description: first two lines hook and say what they'll get. Then, for every promise: "Comment <KEYWORD> and I'll
-  send you <the resource>" (exactly the promise). Then key points, the tools/links mentioned (only real ones),
+  send you <the resource>" (exactly the promise), and right after the offers one line:
+  "Or get it free on my website: [RESOURCE_LINK]" (write [RESOURCE_LINK] exactly; the app puts the link to the video's
+  page on aiwithkalyan.com there). NEVER put a link to the resource itself (no Google Docs, Drive, Notion, GitHub gists or
+  file links for the resource). Then key points, the official sites of tools mentioned (only real ones),
   ${short ? "no chapters" : "the chapters as timestamps (0:00 first)"}, and 3 hashtags at the very end.
 - tags: 10-20 search phrases (no #). hashtags: 3-5 for YouTube.${short ? " Include #shorts." : ""}
 - pinnedComment: friendly, repeats the comment keyword offer, ends with one question to start replies.
@@ -191,6 +213,11 @@ function checkListing(v: Listing, promises: PackagePromise[]): string | null {
   if (v.youtube.title.length > 100) return "the YouTube title must be under 100 characters";
   if (!str(v.youtube.description) || v.youtube.description.length > 4900) return "the description is required and must be under 4900 characters";
   if (!str(v.instagram.caption) || v.instagram.caption.length > 2150) return "the Instagram caption is required and must be under 2150 characters";
+  if (promises.length && !v.youtube.description.includes("[RESOURCE_LINK]")) return "the description must have the line with [RESOURCE_LINK] (the website link for the resource)";
+  if (/docs\.google|drive\.google|notion\.(so|site)|gist\.github|dropbox\.com/i.test(v.youtube.description)) return "the description must not link to the resource itself: use [RESOURCE_LINK] only";
+  if ((v.youtube.tags ?? []).map(String).join(",").length > 480) return "the tags must be under 480 characters in total";
+  if ((v.instagram.hashtags ?? []).length > 30) return "Instagram allows at most 30 hashtags";
+  if ((v.instagram.coverText ?? "").trim().split(/\s+/).length > 5) return "the cover text must be 5 words or fewer";
   for (const p of promises) {
     if (!v.youtube.description.toUpperCase().includes(p.keyword)) return `the description must tell viewers to comment ${p.keyword}`;
     if (!v.instagram.caption.toUpperCase().includes(p.keyword)) return `the Instagram caption must tell viewers to comment ${p.keyword}`;
@@ -277,26 +304,29 @@ const REVIEW_SHAPE = `{"pass":true|false,"score":0-100,"problems":["specific, fi
 
 const REVIEW_FOCUS: Record<"analysis" | "youtube" | "instagram" | "resources", string> = {
   analysis: "Is the summary right? Are ALL 'comment WORD' promises found, with the right keyword and what was promised? Are chapter times real moments in the transcript?",
-  youtube: "Titles: honest (the video delivers it), under the length limit, strong. Description: hook, every comment-keyword offer present and matching the promise, chapters match the transcript, no invented links/facts. Tags and hashtags relevant. Pinned comment present.",
+  youtube: "Title: honest (the video delivers it), under the length limit, strong enough to win the click. Description: hook, every comment-keyword offer present and matching the promise, the [RESOURCE_LINK] line present when there are promises and NO other link to a resource, chapters match the transcript, no invented links/facts. Tags: relevant search phrases people really type. Hashtags relevant. Pinned comment present.",
   instagram: "Caption: strong hook, the comment-keyword DM offer matches the promise, hashtags relevant, cover text max 5 words.",
   resources: "Each resource is EXACTLY what was promised in the video, complete (not a summary), correct, beginner-friendly, ready to use. Commands/settings/links look right and current. Nothing invented.",
 };
 
-/** A separate reviewer (the research model, which can check the web) grades one part. Pass = score ≥ 80 and no serious problem. */
+/** Everything must score at least this before it's shown as passed. */
+export const PASS_SCORE = 90;
+
+/** A separate reviewer (the research model, which can check the web) grades one part. Pass = score ≥ 90 and no serious problem. */
 export async function reviewPart(db: Database, p: { part: keyof typeof REVIEW_FOCUS; data: unknown; transcript: PackageTranscript; analysis?: PackageAnalysis | null }) {
   const { value } = await askJson<ReviewResult>({
     db,
     kind: "research",
     task: `UPLOAD_PACKAGE_REVIEW_${p.part.toUpperCase()}`,
     system: `You are the strict reviewer of an upload package, not its writer. Check one part against the transcript (the
-source of truth) and the rules. ${REVIEW_FOCUS[p.part]} pass only if score ≥ 80 and nothing is wrong or missing. List each
+source of truth) and the rules. ${REVIEW_FOCUS[p.part]} pass only if score ≥ 90 and nothing is wrong or missing. Be strict: 90+ means ready to post as it is. List each
 problem so the writer can fix it; no praise.`,
     user: `Part: ${p.part}\n${JSON.stringify(p.data)}\n\n${p.analysis && p.part !== "analysis" ? `Analysis:\n${JSON.stringify(p.analysis)}\n\n` : ""}Transcript:\n${timedTranscript(p.transcript, 40_000)}`,
     shape: REVIEW_SHAPE,
     check: (v) => (typeof v?.pass === "boolean" && typeof v.score === "number" && arr(v.problems) ? null : "pass, score and problems are required"),
   });
   value.problems = value.problems.map(String).filter(Boolean);
-  value.pass = value.pass && value.score >= 80;
+  value.pass = value.pass && value.score >= PASS_SCORE;
   return value;
 }
 
@@ -357,10 +387,12 @@ export async function reviewImages(db: Database, p: { title: string; images: { k
     task: "UPLOAD_PACKAGE_REVIEW_IMAGES",
     system: `You review YouTube thumbnails and Instagram covers. Score each 0-100: text readable at phone size and spelled
 right, the face clear with a real expression, one focal point, matches the title without repeating it, no AI glitches
-(extra fingers, warped text, melted faces). Notes: specific problems only. Pick the best thumbnail and the best cover.`,
+(extra fingers, warped text, melted faces). Be strict: 90+ only when it's ready to post as it is. Notes: specific,
+fixable problems only. Pick the best thumbnail and the best cover.`,
     user: `Title: ${p.title}\nImages attached in order: ${p.images.map((im, i) => `${i}=${im.kind}`).join(", ")}`,
     shape: IMAGE_REVIEW_SHAPE,
     images: p.images.map((im) => im.dataUrl),
+    needsImages: true,
     check: (v) => (arr(v?.scores) && v.best && typeof v.best.thumbnail === "number" ? null : "scores and best are required"),
   });
   return value;

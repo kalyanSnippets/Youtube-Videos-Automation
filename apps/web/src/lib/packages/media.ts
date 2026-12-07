@@ -126,6 +126,25 @@ export async function toJpeg(dataUrl: string, width: number, height: number, dir
   }
 }
 
+/** A smaller JPEG copy of a picture (longest side `max`), to show it to the AI. */
+export async function shrinkImage(dataUrl: string, max: number, dir: string): Promise<string> {
+  const m = dataUrl.match(/^data:image\/([a-z]+);base64,(.+)$/);
+  if (!m) throw new Error("not an image");
+  await mkdir(dir, { recursive: true });
+  const src = path.join(dir, `in-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${m[1] === "jpeg" ? "jpg" : m[1]}`);
+  await writeFile(src, Buffer.from(m[2]!, "base64"));
+  try {
+    const { stdout } = await run(
+      "ffmpeg",
+      ["-loglevel", "error", "-i", src, "-vf", `scale='min(${max},iw)':'min(${max},ih)':force_original_aspect_ratio=decrease`, "-q:v", "4", "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
+      60_000,
+    );
+    return `data:image/jpeg;base64,${stdout.toString("base64")}`;
+  } finally {
+    await rm(src, { force: true });
+  }
+}
+
 // ------------------------------------------------------------------ Google Drive
 
 export function driveFileId(url: string): string | null {

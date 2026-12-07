@@ -1,7 +1,8 @@
 # Upload Packages: edited video → reviewed YouTube + Instagram package → publish
 
 You give the app your **finished, edited video**. Hermes turns it into everything you need to post it,
-a reviewer checks every part, and it waits for your OK. Nothing goes public until you press **Approve &
+every part is scored (it must reach 90+, or Hermes rewrites it), and it waits for your OK. Nothing is uploaded to
+YouTube or Instagram until you approve. Nothing goes public until you press **Approve &
 publish** (or tell Hermes "publish it").
 
 ```
@@ -10,13 +11,14 @@ Video (admin upload or Drive link on Telegram)
   → Hermes watches it: summary, chapters, every "comment WORD" promise
   → Hermes writes: 5 titles, description, tags, hashtags, pinned comment, Instagram caption, cover text
   → Hermes writes the resource for each promise (exactly what you promised)
-  → reviewer checks each part against the transcript; a failed part is rewritten once and checked again
-  → Hermes makes 3 thumbnails + 2 Instagram covers with your face (ChatGPT images); reviewer picks the best
-  → private draft on YouTube (title, description, tags, thumbnail)
-  → Telegram: "ready for your OK"
+  → every part is scored against the transcript; anything under 90 is rewritten (up to twice) and scored again
+  → Hermes makes 3 thumbnails + 2 Instagram covers with your face (ChatGPT images); ChatGPT scores them and
+    makes one more set if the best is under 90
+  → Telegram: "ready for your OK" (nothing uploaded yet)
 You: edit anything, "redo with feedback", pick another picture → Approve & publish
-  → YouTube goes public (or scheduled), the Reel is posted, the resource is saved for the comment bot
-    and the website
+  → the video uploads to YouTube and goes public (or scheduled), the Reel is posted, the resource is saved
+    for the comment bot and the website. The description gets the link to the video's page on
+    aiwithkalyan.com (never a direct link to the resource).
 ```
 
 Admin: **Studio → Upload Packages** (aiwithkalyan.com/packages). Telegram: send Hermes the Drive link and
