@@ -98,3 +98,9 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Hermes vs OpenClaw: OpenRouter daily token ranking, 10 May 2026, as reported by The Batch. OpenClaw's early security issues: The Batch.
 - 3D scenes (logo trio, city reroute, four parts, timeline tunnel, podiums, shield, server): built in code with Three.js, no assets.
 - Music: synthesised in code (tools/music2.py in the session scratchpad), no samples. SFX: existing reels/public/sfx set.
+- v2 remake (Dec 2026), added:
+  - Page recordings: scrolling screen recordings we captured of the same public pages (Dots, Dots on Plus, Muse, Duet, Hermes site and GitHub, OpenClaw GitHub, Anthropic "Building effective agents", arXiv ReAct) plus github.com/Significant-Gravitas/AutoGPT, anthropic.com/news/3-5-models-and-computer-use (22 Oct 2024) and openai.com/index/introducing-operator (23 Jan 2025). Shown for commentary and identification.
+  - Shakey photo: "SRI Shakey with callouts", SRI International, CC BY-SA 3.0, via Wikimedia Commons; credited on screen.
+  - Stock video: Mixkit (Mixkit Stock Video Free License, commercial use, no attribution required): #24328 man on phone by a broken-down car, #7863 server lights, #23215 server racks, #17450 typing at night, #6754 city traffic at night.
+  - AI-generated b-roll (Higgsfield, Seedance 2.5, made for this video, labelled "AI-generated scene" on screen): phone lighting up at night, car rerouting at a road barrier, phone buzzing beside a closed laptop, home mini server, finger tapping an approve button.
+  - Removed from v2: 3D scenes, emoji cards and most sound effects (one soft swish at chapter changes).
