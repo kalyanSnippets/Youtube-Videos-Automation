@@ -15,13 +15,15 @@ const FPS = 30;
 const T = (s: number) => Math.round(s * FPS);
 type WW = { text: string; start: number; end: number; type?: string };
 const RAW = (words as unknown as { words: WW[] }).words.filter((w) => w.type !== "spacing");
-const WD = RAW.map((w) => ({ t: w.text.toLowerCase().replace(/[^a-z0-9]/g, ""), s: w.start, e: w.end, raw: w.text })).filter((w) => w.t);
+const NUM: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10" };
+const norm = (x: string) => { const t = x.toLowerCase().replace(/[^a-z0-9]/g, ""); return NUM[t] ?? t; };
+const WD = RAW.map((w) => ({ t: norm(w.text), s: w.start, e: w.end, raw: w.text })).filter((w) => w.t);
 export const DUR = WD[WD.length - 1].e + 0.5;
 const OUTRO = 9;
 export const L1_FRAMES = T(DUR + OUTRO);
 
 const find = (phrase: string, from: number) => {
-  const p = phrase.toLowerCase().split(/\s+/).map((x) => x.replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  const p = phrase.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
   for (let i = 0; i < WD.length; i++) {
     if (WD[i].s < from - 0.01) continue;
     if (p.every((x, j) => WD[i + j] && WD[i + j].t === x)) return WD[i].s;
