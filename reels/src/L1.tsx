@@ -665,7 +665,7 @@ const SEGS = (): Seg[] => [
   { a: 0, mode: "face", zoom: 1.06, el: (
     <>
       <Txt at={0} until={F("openai") - 2} x={90} y={170} w={760} size={74} weight={900}><Sh>Something strange <Hi>just happened.</Hi></Sh></Txt>
-      <Notifs x={800} y={110} scale={0.92} items={[[F("openai"), "openai", "ChatGPT", "Your dot finished the research"], [F("meta"), "meta", "Meta AI", "Muse: ready to book. Approve?"], [F("anthropic"), "claude", "Claude", "Duet: your morning brief is ready", "#D97757"]]} />
+      <Notifs x={1420} y={100} scale={0.9} items={[[F("openai"), "openai", "ChatGPT", "Your dot finished the research"], [F("meta"), "meta", "Meta AI", "Muse: ready to book. Approve?"], [F("anthropic"), "claude", "Claude", "Duet: your morning brief is ready", "#D97757"]]} />
       <Logos at={[F("openai"), F("meta"), F("anthropic")]} y={250} size={84} w={760} gap={56} items={[["openai", "OpenAI"], ["meta", "Meta"], ["anthropic", "Anthropic", "#D97757"]]} />
     </>) },
   { a: F("keeps"), mode: "face", zoom: 1.12, el: (
@@ -674,12 +674,12 @@ const SEGS = (): Seg[] => [
       <Txt at={W("keeps", 2)} until={F("messages")} x={96} y={430} w={820} size={46} weight={700}><Sh>even after you close the app</Sh></Txt>
       <KW k="messages" n={3} x={90} y={160} w={900} align="left" size={118} shadow hi={[2]} until={F("what") - 1} />
     </>) },
-  { a: F("what"), mode: "face", zoom: 1.18, el: <KW k="what" n={2} x={100} y={140} w={900} align="left" size={130} shadow hi={[1]} until={F("hey") - 2} /> },
+  { a: F("what"), mode: "face", zoom: 1.18, el: <KW k="what" n={2} x={80} y={140} w={760} align="left" size={108} shadow hi={[1]} until={F("hey") - 2} /> },
   { a: F("hey"), mode: "face", el: <Lower at={F("hey") + 4} until={F("agentic") - 4} kicker="AI with Kalyan">AI, explained simply</Lower> },
   { a: F("agentic"), mode: "face", zoom: 1.08, el: (
     <>
       {["AGENTIC THIS", "AGENTIC THAT", "AUTOMATED", "RUNS ON ITS OWN"].map((w2, i) => (
-        <Txt key={i} at={[F("agentic"), W("agentic", 2), W("agentic", 9), W("agentic", 12)][i]} until={F("butyouactually") - 2} x={[90, 210, 110, 240][i]} y={[150, 300, 470, 630][i]} w={900} size={[96, 96, 80, 72][i]} weight={900} color={i % 2 ? OR : INK}><Sh>{w2}</Sh></Txt>
+        <Txt key={i} at={[F("agentic"), W("agentic", 2), W("agentic", 9), W("agentic", 12)][i]} until={F("butyouactually") - 2} x={[70, 130, 70, 130][i]} y={[150, 290, 440, 580][i]} w={760} size={[84, 84, 72, 64][i]} weight={900} color={i % 2 ? OR : INK}><Sh>{w2}</Sh></Txt>
       ))}
     </>) },
   { a: F("butyouactually"), mode: "face", el: <Lower at={F("butyouactually") + 4} until={F("inthisvideo") - 3}>But <Hi>how</Hi> is it actually done?</Lower> },
