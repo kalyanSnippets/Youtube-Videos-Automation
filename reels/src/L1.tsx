@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { INTER, MONO } from "./lib";
 import words from "../public/r/l1_words.json";
+import cutsJson from "../public/r/l1_cuts.json";
 import { B, BG, GOLD, Icon, INK, LINE, MUTED, OR, PANEL, cl } from "./L1kit";
 import { CUE_LIST } from "./L1cues";
 
@@ -53,6 +54,8 @@ const PIP = { x: 1330, y: 150, w: 520, h: 760 };
 const FX = 970, FY = 380; // speaker's face in the source frame
 const VS = 0.78;
 const rectOf = (m: Mode, z = 1) => (m === "face" ? { x: 0, y: 0, w: 1920, h: 1080, r: 0, s: z, vx: FX - FX * z, vy: FY - FY * z } : { ...PIP, x: m === "pip" ? PIP.x : 1960, r: 26, s: VS, vx: PIP.w / 2 - FX * VS, vy: PIP.h * 0.36 - FY * VS });
+const CUTS: number[] = (cutsJson as unknown as number[]).map((t) => Math.round(t * 30));
+const PUNCH = 1.07;
 const segAt = (segs: Seg[], f: number) => { let i = 0; while (i + 1 < segs.length && segs[i + 1].a <= f) i++; return i; };
 
 const Presenter: React.FC<{ segs: Seg[] }> = ({ segs }) => {
@@ -62,7 +65,12 @@ const Presenter: React.FC<{ segs: Seg[] }> = ({ segs }) => {
   if (s.mode === "full") return null;
   const cur = rectOf(s.mode, s.zoom ?? 1), prev = ps.mode === "full" ? cur : rectOf(ps.mode, ps.zoom ?? 1);
   const p = interpolate(f, [s.a, s.a + 12], [0, 1], { ...cl, easing: EASE });
-  const L = (k: keyof typeof cur) => prev[k] + (cur[k] - prev[k]) * p;
+  const L0 = (k: keyof typeof cur) => prev[k] + (cur[k] - prev[k]) * p;
+  /* punch-in on every jump cut: alternate framing so a cut reads as a camera change, face point fixed */
+  let k = 0;
+  while (k < CUTS.length && CUTS[k] <= f) k++;
+  const zf = k % 2 ? PUNCH : 1;
+  const L = (key: keyof typeof cur) => key === "s" ? L0("s") * zf : key === "vx" ? L0("vx") - FX * L0("s") * (zf - 1) : key === "vy" ? L0("vy") - FY * L0("s") * (zf - 1) : L0(key);
   const boxed = s.mode !== "face" || p < 1;
   return (
     <div style={{ position: "absolute", left: L("x"), top: L("y"), width: L("w"), height: L("h"), borderRadius: L("r"), overflow: "hidden", border: boxed ? "2px solid rgba(255,255,255,0.16)" : "none", boxShadow: boxed ? "0 30px 70px rgba(0,0,0,0.55)" : "none", background: "#000" }}>
