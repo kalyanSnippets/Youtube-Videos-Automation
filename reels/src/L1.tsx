@@ -81,6 +81,7 @@ const Canvas: React.FC<{ tint?: string }> = ({ tint = "#171a20" }) => {
     </AbsoluteFill>
   );
 };
+const Sh: React.FC<{ children: React.ReactNode }> = ({ children }) => <span style={{ textShadow: "0 6px 40px rgba(0,0,0,0.75), 0 2px 8px rgba(0,0,0,0.5)" }}>{children}</span>;
 const Hi: React.FC<{ children: React.ReactNode; c?: string }> = ({ children, c = OR }) => <span style={{ color: c }}>{children}</span>;
 
 const Txt: React.FC<{ at: number; until?: number; x: number; y: number; w?: number; size?: number; weight?: number; color?: string; align?: "left" | "center"; children: React.ReactNode; font?: string }> = ({ at, until, x, y, w = 1180, size = 44, weight = 700, color = INK, align = "left", children, font = INTER }) => {
@@ -660,27 +661,27 @@ const Full: React.FC<{ children: React.ReactNode; tint?: string }> = ({ children
 
 /* ---------- the edit ---------- */
 const SEGS = (): Seg[] => [
-  // COLD OPEN
-  { a: 0, mode: "full", el: (
-    <Full>
-      <Notifs x={1330} y={110} scale={1} items={[[F("openai"), "openai", "ChatGPT", "Your dot finished the research"], [F("meta"), "meta", "Meta AI", "Muse: ready to book. Approve?"], [F("anthropic"), "claude", "Claude", "Duet: your morning brief is ready", "#D97757"]]} />
-      <Txt at={0} until={F("openai") - 2} x={120} y={380} w={1100} size={96} weight={900}>Something strange <Hi>just happened.</Hi></Txt>
-      <Logos at={[F("openai"), F("meta"), F("anthropic")]} y={380} size={130} w={1300} gap={110} items={[["openai", "OpenAI"], ["meta", "Meta"], ["anthropic", "Anthropic", "#D97757"]]} />
-    </Full>) },
-  { a: F("keeps"), mode: "full", el: (
-    <Footage src="ai/desk.mp4" at={F("keeps")} span={F("what") - F("keeps")} ai>
-      <KW k="keeps" n={2} y={330} size={150} until={F("messages")} shadow hi={[1]} />
-      <Txt at={W("keeps", 2)} until={F("messages")} x={0} w={1920} align="center" y={520} size={54} weight={700}>even after you close the app</Txt>
-      <KW k="messages" n={3} y={360} size={150} shadow hi={[2]} />
-    </Footage>) },
+  // COLD OPEN: he stays on screen; the phone and words sit beside his face
+  { a: 0, mode: "face", zoom: 1.06, el: (
+    <>
+      <Txt at={0} until={F("openai") - 2} x={90} y={170} w={760} size={74} weight={900}><Sh>Something strange <Hi>just happened.</Hi></Sh></Txt>
+      <Notifs x={800} y={110} scale={0.92} items={[[F("openai"), "openai", "ChatGPT", "Your dot finished the research"], [F("meta"), "meta", "Meta AI", "Muse: ready to book. Approve?"], [F("anthropic"), "claude", "Claude", "Duet: your morning brief is ready", "#D97757"]]} />
+      <Logos at={[F("openai"), F("meta"), F("anthropic")]} y={250} size={84} w={760} gap={56} items={[["openai", "OpenAI"], ["meta", "Meta"], ["anthropic", "Anthropic", "#D97757"]]} />
+    </>) },
+  { a: F("keeps"), mode: "face", zoom: 1.12, el: (
+    <>
+      <KW k="keeps" n={2} x={90} y={160} w={900} align="left" size={118} until={F("messages")} shadow hi={[1]} />
+      <Txt at={W("keeps", 2)} until={F("messages")} x={96} y={430} w={820} size={46} weight={700}><Sh>even after you close the app</Sh></Txt>
+      <KW k="messages" n={3} x={90} y={160} w={900} align="left" size={118} shadow hi={[2]} until={F("what") - 1} />
+    </>) },
   { a: F("what"), mode: "face", zoom: 1.18, el: <KW k="what" n={2} x={100} y={140} w={900} align="left" size={130} shadow hi={[1]} until={F("hey") - 2} /> },
   { a: F("hey"), mode: "face", el: <Lower at={F("hey") + 4} until={F("agentic") - 4} kicker="AI with Kalyan">AI, explained simply</Lower> },
-  { a: F("agentic"), mode: "full", el: (
-    <Full>
-      {["AGENTIC", "AI AGENTS", "AUTOMATED", "AGENTIC", "RUNS ON ITS OWN"].map((w2, i) => (
-        <Txt key={i} at={F("agentic") + i * 5} x={[140, 900, 260, 1120, 380][i]} y={[180, 300, 470, 620, 790][i]} w={900} size={[110, 80, 90, 120, 76][i]} weight={900} color={i % 2 ? OR : INK}>{w2}</Txt>
+  { a: F("agentic"), mode: "face", zoom: 1.08, el: (
+    <>
+      {["AGENTIC THIS", "AGENTIC THAT", "AUTOMATED", "RUNS ON ITS OWN"].map((w2, i) => (
+        <Txt key={i} at={[F("agentic"), W("agentic", 2), W("agentic", 9), W("agentic", 12)][i]} until={F("butyouactually") - 2} x={[90, 210, 110, 240][i]} y={[150, 300, 470, 630][i]} w={900} size={[96, 96, 80, 72][i]} weight={900} color={i % 2 ? OR : INK}><Sh>{w2}</Sh></Txt>
       ))}
-    </Full>) },
+    </>) },
   { a: F("butyouactually"), mode: "face", el: <Lower at={F("butyouactually") + 4} until={F("inthisvideo") - 3}>But <Hi>how</Hi> is it actually done?</Lower> },
   { a: F("inthisvideo"), mode: "face", zoom: 1.08, el: <Lower at={F("friend")} until={F("fourthings") - 3}>Explained like I'd tell <Hi>a friend</Hi></Lower> },
   { a: F("fourthings"), mode: "pip", el: (
