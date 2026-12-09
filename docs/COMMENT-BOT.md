@@ -5,8 +5,8 @@ with no one watching.
 
 | Someone comments… | YouTube | Instagram |
 |---|---|---|
-| A keyword from your Resources, e.g. `FABLE` | Public reply with the prompt + link to its page | **DM** with the prompt + page link, and a public reply "Sent! Check your DMs 📩" |
-| A keyword **and** a question, e.g. `FABLE does it work on Windows?` | AI answer + the prompt, in one reply | AI answer + "check your DMs" publicly, prompt by DM |
+| A keyword from your Resources, e.g. `FABLE` | Public reply with the prompt + link to its page | **DM** "Hey @name! Here's the prompt you asked for" + the link to its page, and a public reply "Sent! Check your DMs 📩" |
+| A keyword **and** a question, e.g. `FABLE does it work on Windows?` | AI answer + the prompt, in one reply | AI answer + "check your DMs" publicly, the page link by DM |
 | A question or compliment, e.g. `what mic do you use?` | Short AI reply | Short AI reply |
 | Asks for a resource without the keyword ("can I get the prompt?") | The AI spots it and sends that prompt | Same, by DM |
 | Spam, self-promo, hate, gibberish, or a bare "thanks" in a thread | Skipped | Skipped |
@@ -17,11 +17,16 @@ arrive with the switch off. Comments on a video that's off are logged as "No rep
 "Bot is off for this video"; turn the switch on and click **Send** on the Comment Bot page to answer them.
 When the switch was added, videos that already had a keyword were switched on once so nothing stopped.
 
-**Uploaded documents are sent as files.** When you upload a Word, PDF, text or Markdown file for a
-video, the original file is kept. The Instagram DM carries a direct download link
-(`/v/<slug>/file`) instead of the pasted text, and the video's page shows a Download button. Instagram
-and YouTube don't let a bot attach a file to a comment reply or a private reply, so a link is the
-only way to deliver it. Prompts imported from a Google Doc link or typed in are still sent as text.
+**The DM sends a link, not the pasted resource.** The Instagram DM says hello with the person's name and
+gives the link to the resource's page on aiwithkalyan.com (`/v/<slug>` for a video, `/r/<slug>` for a
+guide). On that page they can read it, copy it and download it:
+- an uploaded Word, PDF, text or Markdown file downloads as the original file (`/v/<slug>/file`);
+- a pasted prompt or resource downloads as a PDF in the guide style (`/v/<slug>/pdf`).
+
+Instagram and YouTube don't let a bot attach a file to a reply, so a link is the only way to deliver it.
+If no site address is set (`SITE_URL`), or a custom DM has neither `{link}` nor `{prompt}`, the resource
+text is added to the DM so it is never empty. Saved copies of the old built-in DMs (the ones that pasted
+`{prompt}`) move to the new wording on their own; a DM you wrote yourself is kept as you wrote it.
 
 **Upload packages set videos up for you.** Videos & prompts → **Import upload package**: paste the
 package Claude wrote (or upload it as .md). Every video in it that says "Comment WORD and I'll send

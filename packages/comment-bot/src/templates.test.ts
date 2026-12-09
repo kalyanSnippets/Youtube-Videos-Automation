@@ -126,15 +126,21 @@ describe("saved YouTube replies from before", () => {
     const old = "Here you go {name} 👇 {title}\n\n{prompt}\n\n📄 Copy it here: {link}\n🔗 {video}";
     expect(normaliseTemplates({ youtubeKeywordReply: old }).youtubeKeywordReply).toBe(DEFAULT_TEMPLATES.youtubeKeywordReply);
   });
+  it("a saved DM that pasted the prompt moves to the link-only DM", () => {
+    const old = "Hey {name}! 👋 Here's the {kind} you asked for 👇\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More free prompts and resources: {site}";
+    expect(normaliseTemplates({ igDm: old }).igDm).toBe(DEFAULT_TEMPLATES.igDm);
+    expect(normaliseTemplates({ igDm: "{title} 👇\n\n{prompt}\n\n{link}\n{site}" }).igDm).toBe(DEFAULT_TEMPLATES.igDm);
+    expect(normaliseTemplates({ igDm: "My own: {prompt}" }).igDm).toBe("My own: {prompt}");
+  });
   it("a custom reply is kept as written", () => {
     expect(normaliseTemplates({ youtubeKeywordReply: "Grab it: {link}" }).youtubeKeywordReply).toBe("Grab it: {link}");
   });
 });
 
 describe("every ready-made template", () => {
-  it("DMs the prompt with its link on Instagram, and links to the page on YouTube", () => {
+  it("DMs only the link on Instagram, and links to the page on YouTube", () => {
     for (const p of TEMPLATE_PRESETS) {
-      expect(p.templates.igDm, p.id).toContain("{prompt}");
+      expect(p.templates.igDm, p.id).not.toContain("{prompt}");
       expect(p.templates.igDm, p.id).toContain("{link}");
       expect(p.templates.youtubeKeywordReply, p.id).toContain("{link}");
       expect(p.templates.youtubeKeywordReply, p.id).not.toContain("{prompt}");

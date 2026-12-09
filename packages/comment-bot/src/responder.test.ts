@@ -27,13 +27,14 @@ const ig = (text: string, extra: Partial<IncomingComment> = {}): IncomingComment
 const yt = (text: string): IncomingComment => ({ platform: "YOUTUBE", commentId: "y1", text, authorName: "@ravi" });
 
 describe("planReply", () => {
-  it("Instagram keyword: DM with the prompt plus a public note, no AI call", async () => {
+  it("Instagram keyword: DM with the link to the resource plus a public note, no AI call", async () => {
     const llm = fakeLLM({ action: "reply", reply: "x" });
     const plan = await planReply({ comment: ig("FABLE"), library, llm, pick: () => 0 });
     expect(plan.action).toBe("KEYWORD");
-    expect(plan.privateReply).toContain("Do the thing.");
-    expect(plan.privateReply).toContain("More free prompts and resources: https://site.example");
-    expect(plan.privateReply).toContain("Copy it here: https://site.example/r/fable");
+    expect(plan.privateReply).toBe(
+      "Hey @ravi! 👋 Here's the prompt you asked for 👇\n\nhttps://site.example/r/fable\n\nOpen the link to read it and download it.\n🌐 More free resources: https://site.example",
+    );
+    expect(plan.privateReply).not.toContain("Do the thing.");
     expect(plan.publicReply).toBe("Sent! Check your DMs 📩");
     expect(llm.calls).toBe(0);
   });
@@ -52,9 +53,10 @@ describe("planReply", () => {
     expect(plan.publicReply).toContain("Do the thing.");
   });
 
-  it("Instagram keyword: the DM has the prompt and the link", async () => {
+  it("Instagram keyword: the DM has the link, not the pasted prompt", async () => {
     const plan = await planReply({ comment: ig("FABLE"), library, llm: null, pick: () => 0 });
-    expect(plan.privateReply).toContain("Do the thing.");
+    expect(plan.privateReply).toContain("https://site.example/r/fable");
+    expect(plan.privateReply).not.toContain("Do the thing.");
     expect(plan.privateReply).toContain("https://site.example/r/fable");
     expect(plan.publicReply).toBe("Sent! Check your DMs 📩");
   });
@@ -63,7 +65,8 @@ describe("planReply", () => {
     const plan = await planReply({ comment: ig("FABLE does it work on windows?"), library, llm: fakeLLM({ action: "reply", reply: "Yes, works on Windows too!" }), pick: () => 0 });
     expect(plan.action).toBe("KEYWORD_AND_ANSWER");
     expect(plan.publicReply).toBe("Yes, works on Windows too!\n\nSent! Check your DMs 📩");
-    expect(plan.privateReply).toContain("Do the thing.");
+    expect(plan.privateReply).toContain("https://site.example/r/fable");
+    expect(plan.privateReply).not.toContain("Do the thing.");
   });
 
   it("plain question: AI answer only", async () => {
@@ -74,7 +77,8 @@ describe("planReply", () => {
   it("AI can route a request to a library keyword", async () => {
     const plan = await planReply({ comment: ig("can I get the prompts from this reel"), library, llm: fakeLLM({ action: "reply", reply: "Of course!", keyword: "fable" }), pick: () => 0 });
     expect(plan.matchedKeyword).toBe("FABLE");
-    expect(plan.privateReply).toContain("Do the thing.");
+    expect(plan.privateReply).toContain("https://site.example/r/fable");
+    expect(plan.privateReply).not.toContain("Do the thing.");
   });
 
   it("AI skip is respected", async () => {
@@ -118,13 +122,18 @@ describe("safety helpers", () => {
   it("parses JSON wrapped in code fences", () => {
     expect(parseAIDecision('```json\n{"action":"reply","reply":"hi"}\n```')).toMatchObject({ action: "reply", reply: "hi" });
   });
-  it("keeps long prompts inside Instagram's DM limit with a link to the full page", () => {
-    const dm = buildInstagramDM({ keyword: "X", keywords: ["X"], title: "Big", message: "a".repeat(5000), url: "https://site.example/r/big" }, "ravi");
+  it("without a link (no site address), the DM carries the prompt itself, inside Instagram's limit", () => {
+    const dm = buildInstagramDM({ keyword: "X", keywords: ["X"], title: "Big", message: "a".repeat(5000) }, "ravi");
     expect(dm.length).toBeLessThanOrEqual(INSTAGRAM_DM_LIMIT);
-    expect(dm).toContain("https://site.example/r/big");
+    expect(dm).toContain("aaaa");
     expect(dm).toContain("…");
   });
-  it("sends an uploaded document as a download link, not the pasted text", () => {
+  it("a long prompt with a link: the DM is just the link", () => {
+    const dm = buildInstagramDM({ keyword: "X", keywords: ["X"], title: "Big", message: "a".repeat(5000), url: "https://site.example/r/big" }, "ravi");
+    expect(dm).toContain("https://site.example/r/big");
+    expect(dm).not.toContain("aaaa");
+  });
+  it("an uploaded document: the DM links to its page (view and download there), not the pasted text", () => {
     const dm = buildInstagramDM(
       {
         keyword: "GAME",
@@ -136,8 +145,8 @@ describe("safety helpers", () => {
       },
       "kavya",
     );
-    expect(dm).toContain("Game prompt.docx");
-    expect(dm).toContain("https://site.example/v/game/file");
+    expect(dm).toContain("Hey @kavya!");
+    expect(dm).toContain("https://site.example/v/game");
     expect(dm).not.toContain("SECRET PROMPT TEXT");
   });
 });

@@ -70,11 +70,13 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
       ) : null;
     }
   } else if (video.prompt?.trim()) {
+    // Pasted text gets a PDF made from it (/v/<slug>/pdf), so viewers can save it too.
+    const download = { url: `/v/${video.slug}/pdf`, name: `${name}.pdf`, size: null };
     viewer =
       video.kind === "resource" ? (
-        <ResourceViewer title={name} kind="resource" body={{ type: "html", html: await getTextResourceHtml(video.id, video.prompt) }} />
+        <ResourceViewer title={name} kind="resource" body={{ type: "html", html: await getTextResourceHtml(video.id, video.prompt) }} download={download} />
       ) : (
-        <ResourceViewer title={name} kind="prompt" body={{ type: "prompt", text: video.prompt }} />
+        <ResourceViewer title={name} kind="prompt" body={{ type: "prompt", text: video.prompt }} download={download} />
       );
   }
 

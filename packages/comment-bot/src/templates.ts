@@ -55,6 +55,9 @@ const DEFAULT_TEMPLATES_GENERAL = [
   "Thank you so much, {name}! More coming soon 🚀",
 ];
 
+/** The DM: a hello and the link to the resource's page on the site (read it and download it there). */
+const DEFAULT_IG_DM = "Hey {name}! 👋 Here's the {kind} you asked for 👇\n\n{link}\n\nOpen the link to read it and download it.\n🌐 More free resources: {site}";
+
 export const DEFAULT_TEMPLATES: ReplyTemplates = {
   igPublicReplies: [
     "Sent! Check your DMs 📩",
@@ -63,7 +66,7 @@ export const DEFAULT_TEMPLATES: ReplyTemplates = {
     "Check your DMs, {name}! Sent it over 🚀",
     "It's in your DMs ✅ Enjoy!",
   ],
-  igDm: "Hey {name}! 👋 Here's the {kind} you asked for 👇\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More free prompts and resources: {site}",
+  igDm: DEFAULT_IG_DM,
   youtubeKeywordReply: "Here you go {name} 👇 You can find the {kind} here:\n{link}",
   aiStyle: "Warm, casual and helpful, like a friendly creator. 1-3 short sentences. At most one emoji.",
   generalMode: "fixed",
@@ -78,7 +81,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     description: "Minimal wording, link-first. Good for big comment volumes.",
     templates: {
       igPublicReplies: ["Sent 📩", "Check your DMs ✅", "In your inbox, {name} 🙌"],
-      igDm: "{title} 👇\n\n{prompt}\n\n{link}\n{site}",
+      igDm: "{title} 👇\n\n{link}\n\n{site}",
       youtubeKeywordReply: "{title} 👉 {link}",
       aiStyle: "Very short and friendly. One sentence where possible. No emojis.",
       generalMode: "fixed",
@@ -91,7 +94,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     description: "Explains how to use the prompt. Good for tutorials.",
     templates: {
       igPublicReplies: ["Sent you the {title} 📩 Tip: swap the [brackets] for your own details!", "Check your DMs, {name}. It's all there with tips 👍"],
-      igDm: "Hi {name}! Here's the {title} 👇\n\n{prompt}\n\nHow to use it: copy it into ChatGPT, Claude or Gemini and replace anything in [brackets] with your own details.\n\n📄 Easy-copy version: {link}\n🌐 More free prompts and resources: {site}",
+      igDm: "Hi {name}! Here's the {title} 👇\n\n{link}\n\nOpen it to read it, copy it or download it. Tip: replace anything in [brackets] with your own details.\n🌐 More free resources: {site}",
       youtubeKeywordReply: "Hi {name}! The {title} is here, with the full {kind} to copy:\n{link}\nTip: replace anything in [brackets] with your own details.",
       aiStyle: "Patient and clear, like a teacher. Explain briefly in 2-3 sentences. Use simple words. At most one emoji.",
       generalMode: "ai",
@@ -104,7 +107,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     description: "Excited, emoji-rich creator voice.",
     templates: {
       igPublicReplies: ["🚀 Sent! Go check your DMs!", "Boom 💥 it's in your DMs, {name}!", "Done ✅🔥 Enjoy the {title}!"],
-      igDm: "Yooo {name} 🔥 here's the {title}!\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More: {site}",
+      igDm: "Yooo {name} 🔥 here's the {title}!\n\n👉 {link}\n\nOpen it to read and download it.\n🌐 More: {site}",
       youtubeKeywordReply: "🔥 {name}, grab the {title} here 👉 {link}",
       aiStyle: "Energetic and upbeat, 1-2 short sentences, 1-2 emojis.",
       generalMode: "fixed",
@@ -133,6 +136,14 @@ const PROMPT_ONLY_IG_PUBLIC = [
 ];
 
 /** Earlier built-in wording; a saved copy of one is upgraded to the current version. Custom wording is kept. */
+const LINK_ONLY_DM = DEFAULT_IG_DM;
+/** Built-in DMs that pasted the whole resource. A saved copy of one moves to the link-only version. */
+const PASTED_DMS = [
+  "Hey {name}! 👋 Here's the {kind} you asked for 👇\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More free prompts and resources: {site}",
+  "{title} 👇\n\n{prompt}\n\n{link}\n{site}",
+  "Hi {name}! Here's the {title} 👇\n\n{prompt}\n\nHow to use it: copy it into ChatGPT, Claude or Gemini and replace anything in [brackets] with your own details.\n\n📄 Easy-copy version: {link}\n🌐 More free prompts and resources: {site}",
+  "Yooo {name} 🔥 here's the {title}!\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More: {site}",
+];
 const LEGACY_IG_DMS: Record<string, string> = {
   ["Hey {name}! 👋 Here's the prompt you asked for 👇\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More free prompts and videos: {site}"]: "Hey {name}! 👋 Here's the {kind} you asked for 👇\n\n{prompt}\n\n📄 Copy it here: {link}\n🌐 More free prompts and resources: {site}",
   ["Hi {name}! Here's the {title} 👇\n\n{prompt}\n\nHow to use it: copy it into ChatGPT, Claude or Gemini and replace anything in [brackets] with your own details.\n\n📄 Easy-copy version: {link}\n🌐 More free prompts and videos: {site}"]:
@@ -178,7 +189,8 @@ export function normaliseTemplates(raw: unknown): ReplyTemplates {
     igPublicReplies: replies.length ? replies : DEFAULT_TEMPLATES.igPublicReplies,
     igDm: (() => {
       const dm = cleanString(r.igDm, DEFAULT_TEMPLATES.igDm);
-      return LEGACY_IG_DMS[dm] ?? dm;
+      const upgraded = LEGACY_IG_DMS[dm] ?? dm;
+      return PASTED_DMS.includes(upgraded) ? LINK_ONLY_DM : upgraded;
     })(),
     youtubeKeywordReply: (() => {
       const yt = cleanString(r.youtubeKeywordReply, DEFAULT_TEMPLATES.youtubeKeywordReply);

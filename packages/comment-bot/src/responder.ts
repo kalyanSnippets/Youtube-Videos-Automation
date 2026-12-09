@@ -35,7 +35,12 @@ function deliveryVars(entry: LibraryEntry, name: string | undefined): TemplateVa
 }
 
 export function buildInstagramDM(entry: LibraryEntry, name: string | undefined, templates: ReplyTemplates = DEFAULT_TEMPLATES): string {
-  return renderDelivery(templates.igDm, deliveryVars(entry, name), INSTAGRAM_DM_LIMIT);
+  const vars = deliveryVars(entry, name);
+  // The DM normally carries only the link to the resource's page. With no link (no site address
+  // set) or a custom DM that has neither, the resource itself goes in so the DM is never empty.
+  const template = templates.igDm;
+  const usable = (template.includes("{link}") && vars.link) || template.includes("{prompt}");
+  return renderDelivery(usable ? template : `${template.trimEnd()}\n\n{prompt}`, vars, INSTAGRAM_DM_LIMIT);
 }
 
 export function buildYouTubeKeywordReply(entry: LibraryEntry, name: string | undefined, templates: ReplyTemplates = DEFAULT_TEMPLATES): string {
