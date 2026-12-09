@@ -22,6 +22,9 @@ gives the link to the resource's page on aiwithkalyan.com (`/v/<slug>` for a vid
 guide). On that page they can read it, copy it and download it:
 - an uploaded Word, PDF, text or Markdown file downloads as the original file (`/v/<slug>/file`);
 - a pasted prompt or resource downloads as a PDF in the guide style (`/v/<slug>/pdf`).
+- On **Videos → Upload packages**, each imported item has **Attach the file people download**. The file is
+  put on the post straight away if it's already set up, or as soon as the post is found. It never replaces
+  a file you gave a post by hand in its edit panel.
 
 Instagram and YouTube don't let a bot attach a file to a reply, so a link is the only way to deliver it.
 If no site address is set (`SITE_URL`), or a custom DM has neither `{link}` nor `{prompt}`, the resource

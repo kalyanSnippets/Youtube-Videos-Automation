@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { refreshPublicSite } from "@/lib/public-data";
 import { requireAdmin } from "@/lib/admin";
-import { MAX_UPLOAD_BYTES } from "@/lib/prompt-import";
-import { deletePlannedPost, importUploadPackage, linkPlannedPost, type ImportSummary } from "@/lib/upload-packages";
+import { MAX_UPLOAD_BYTES, readAttachment } from "@/lib/prompt-import";
+import { deletePlannedPost, importUploadPackage, linkPlannedPost, setPlannedPostFile, type ImportSummary } from "@/lib/upload-packages";
 
 export interface PackageImportState {
   error?: string;
@@ -61,4 +61,30 @@ export async function deletePlannedPostAction(form: FormData): Promise<void> {
   const id = String(form.get("id") ?? "");
   if (id) await deletePlannedPost(id);
   refresh();
+}
+
+export interface PlannedFileState {
+  error?: string;
+  message?: string;
+}
+
+/** Attach the file viewers download (Word, PDF, text or Markdown) to one package item, or remove it. */
+export async function plannedPostFileAction(_prev: PlannedFileState, form: FormData): Promise<PlannedFileState> {
+  try {
+    await requireAdmin();
+    const postId = String(form.get("postId") ?? "");
+    if (!postId) return { error: "Refresh the page and try again." };
+    if (form.get("remove")) {
+      const message = await setPlannedPostFile(postId, null);
+      refresh();
+      return { message };
+    }
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) return { error: "Choose the file first." };
+    const message = await setPlannedPostFile(postId, await readAttachment(file));
+    refresh();
+    return { message };
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
 }

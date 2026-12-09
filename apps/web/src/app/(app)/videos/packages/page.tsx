@@ -10,6 +10,7 @@ import { inputClass } from "@/components/form-fields";
 import { ConfirmForm } from "@/components/confirm-form";
 import { CopyButton } from "@/components/public/copy-button";
 import { ImportForm } from "./import-form";
+import { PlannedFileForm } from "./file-form";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ export default async function UploadPackagesPage() {
                     ↳ {videoKind(v)}: <span className="text-text">{(cleanTitle(v.title) || v.title).slice(0, 80)}</span> · Bot {v.botEnabled ? "on" : "off"}
                   </p>
                 ))}
+                <PlannedFileForm postId={p.id} fileName={p.attachmentName} />
                 {p.note && <p className="text-xs text-text-faint">{p.note}</p>}
                 <details className="text-xs">
                   <summary className="cursor-pointer text-text-dim hover:text-text">Prompt it sends · wrong video? pick it</summary>

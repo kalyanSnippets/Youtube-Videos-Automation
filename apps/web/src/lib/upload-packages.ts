@@ -1,5 +1,6 @@
-import { desc, eq, gte } from "drizzle-orm";
+import { desc, eq, getTableColumns, gte, inArray } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
+import { setAttachment, type StoredFile } from "@/lib/video-files";
 import { bestMatches, clearPromptLibraryCache, parseUploadPackage, splitKeywords, type PlannedPost } from "@yaos/comment-bot";
 
 /**
@@ -62,9 +63,21 @@ function asPost(row: PlannedRow): PlannedPost {
  * Put a planned post onto a video. A prompt you already gave the video by hand is never replaced;
  * the post just notes that.
  */
+/** The file attached to a planned post, if any. */
+function fileOf(row: PlannedRow): StoredFile | null {
+  return row.attachmentName && row.attachmentData
+    ? { name: row.attachmentName, type: row.attachmentType ?? "application/octet-stream", size: row.attachmentSize ?? 0, base64: row.attachmentData }
+    : null;
+}
+
+/** The video's prompt came from this planned post (so its file may go there too). */
+function filledBy(row: PlannedRow, video: VideoRow): boolean {
+  return video.promptSource === "package" && video.prompt === row.prompt;
+}
+
 async function applyTo(row: PlannedRow, video: VideoRow): Promise<string> {
   const name = `${video.platform === "YOUTUBE" ? "YouTube" : "Instagram"} “${video.title.slice(0, 60)}”`;
-  const hasOwnPrompt = Boolean(video.prompt?.trim() || video.attachmentName);
+  const hasOwnPrompt = Boolean(video.prompt?.trim() || video.attachmentName) && !filledBy(row, video);
   let note: string;
   if (hasOwnPrompt) {
     note = `${name} already had its own prompt, so it was left as is.`;
@@ -83,7 +96,9 @@ async function applyTo(row: PlannedRow, video: VideoRow): Promise<string> {
         updatedAt: new Date(),
       })
       .where(eq(schema.videos.id, video.id));
-    note = `Set up ${name}: ${keywords.join(", ")} and bot on.`;
+    const file = fileOf(row);
+    if (file) await setAttachment(video.id, file);
+    note = `Set up ${name}: ${keywords.join(", ")}${file ? `, download “${file.name}”` : ""} and bot on.`;
   }
   await db
     .update(schema.plannedPosts)
@@ -124,7 +139,8 @@ export async function linkPlannedPost(postId: string, videoId: string): Promise<
   // Replace an earlier match on the same platform (it was the wrong video): undo what it filled in there.
   const earlier = await db.select().from(schema.videos).where(eq(schema.videos.platform, video.platform));
   for (const wrong of earlier.filter((v) => row.matchedVideoIds.includes(v.id))) {
-    if (wrong.promptSource === "package" && wrong.prompt === row.prompt) {
+    if (filledBy(row, wrong)) {
+      if (row.attachmentName && wrong.attachmentName === row.attachmentName) await setAttachment(wrong.id, null);
       await db
         .update(schema.videos)
         .set({ keyword: null, prompt: null, promptSource: null, resourceTitle: null, botEnabled: false, updatedAt: new Date() })
@@ -137,9 +153,40 @@ export async function linkPlannedPost(postId: string, videoId: string): Promise<
   return note;
 }
 
-export async function listPlannedPosts(): Promise<PlannedRow[]> {
+/** Planned posts for the page, without the attached files' bytes. */
+export async function listPlannedPosts(): Promise<Omit<PlannedRow, "attachmentData">[]> {
   await ensureSchemaPatches();
-  return db.select().from(schema.plannedPosts).orderBy(desc(schema.plannedPosts.createdAt)).catch(() => []);
+  const { attachmentData: _skip, ...columns } = getTableColumns(schema.plannedPosts);
+  return db.select(columns).from(schema.plannedPosts).orderBy(desc(schema.plannedPosts.createdAt)).catch(() => []);
+}
+
+/**
+ * Attach (or with null, remove) the file viewers download for a planned post. Videos it already
+ * set up get the file straight away; videos found later get it when they're set up.
+ */
+export async function setPlannedPostFile(postId: string, file: StoredFile | null): Promise<string> {
+  await ensureSchemaPatches();
+  const [row] = await db.select().from(schema.plannedPosts).where(eq(schema.plannedPosts.id, postId));
+  if (!row) throw new Error("That package item no longer exists. Refresh the page.");
+  const oldName = row.attachmentName;
+  await db
+    .update(schema.plannedPosts)
+    .set({ attachmentName: file?.name ?? null, attachmentType: file?.type ?? null, attachmentSize: file?.size ?? null, attachmentData: file?.base64 ?? null, updatedAt: new Date() })
+    .where(eq(schema.plannedPosts.id, postId));
+  const videos = row.matchedVideoIds.length ? await db.select().from(schema.videos).where(inArray(schema.videos.id, row.matchedVideoIds)) : [];
+  let done = 0;
+  for (const video of videos) {
+    // Only videos this post filled in; a file you gave a video by hand is never replaced.
+    const ours = filledBy(row, video) && (!video.attachmentName || video.attachmentName === oldName);
+    if (!ours) continue;
+    await setAttachment(video.id, file);
+    done++;
+  }
+  clearPromptLibraryCache();
+  if (!file) return done ? "File removed." : "File removed from this package item.";
+  if (done) return `“${file.name}” is now the download on ${done === 1 ? "the post" : `${done} posts`}.`;
+  if (videos.length) return `Saved, but the post already has its own prompt or file, so it wasn't changed. To use this file there, upload it in the post's edit panel on the Videos page.`;
+  return `“${file.name}” will be the download once the post is found.`;
 }
 
 export async function deletePlannedPost(id: string): Promise<void> {

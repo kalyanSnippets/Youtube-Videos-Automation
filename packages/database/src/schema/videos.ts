@@ -128,6 +128,14 @@ export const plannedPosts = pgTable("planned_posts", {
   promptName: varchar("prompt_name", { length: 200 }),
   prompt: text("prompt").notNull(),
   extraLink: varchar("extra_link", { length: 500 }),
+  /**
+   * The file viewers download (Word, PDF, text, Markdown), attached on the Upload packages page.
+   * Copied onto the video as its download once the video shows up. Base64 in attachmentData.
+   */
+  attachmentName: varchar("attachment_name", { length: 300 }),
+  attachmentType: varchar("attachment_type", { length: 150 }),
+  attachmentSize: integer("attachment_size"),
+  attachmentData: text("attachment_data"),
   /** Videos this was applied to (ids in the videos table). */
   matchedVideoIds: text("matched_video_ids").array().notNull().default([]),
   /** Last thing worth telling the creator, e.g. "already had its own prompt". */

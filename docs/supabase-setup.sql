@@ -1185,6 +1185,13 @@ ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "package_id" uuid;--> statement
 ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "face_cutouts" jsonb;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('9b72cd85cfd7f597bd9e74e1dfe3ece0f318668f7a66084ed968803b275a26e1', 1796356820379);
 
+-- 0023_planned_post_files
+ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_name" varchar(300);--> statement-breakpoint
+ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_type" varchar(150);--> statement-breakpoint
+ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_size" integer;--> statement-breakpoint
+ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_data" text;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('bd1ff44bba2f60a199e5f04c61ca028f7f0edd564ea02200252917c7e1e3bad2', 1796799484236);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN
