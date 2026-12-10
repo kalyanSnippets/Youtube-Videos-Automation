@@ -120,3 +120,6 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
   - `public/b/r26/load0-2.mp4`: our own screencasts of wired.com, nasa.gov and theverge.com loading in headless Chromium (editorial use of public pages).
   - `public/b/r26/shots/*.jpg`: our own screenshots of 48 public home pages from a real Playwright run (data in `public/r/r26_run.json`).
   - `public/b/r26/gh_native.mp4`: our own recording of the Obscura README intro.
+- v3 motion layer (2026-12-10):
+  - `public/b/r26/emoji/*.png`: Microsoft Fluent UI Emoji, 3D style (MIT licence, github.com/microsoft/fluentui-emoji), resized.
+  - `public/b/r26/logo/`: claude.svg, github.svg, rust.svg, puppeteer.svg from Simple Icons 16.40.0 (CC0 icon data; marks belong to their owners); chrome.svg from Wikimedia Commons (Google Chrome icon, Feb 2022); playwright.svg from playwright.dev; obscura.png from the Obscura repo's assets/icon.png (Apache-2.0 repo). Logos are used only to name the products (nominative use).
