@@ -691,3 +691,31 @@ export const Reel26: React.FC = () => {
     {sfx.map(([t, n, v], i) => <Sfx key={i} at={t} name={n} vol={v} />)}
   </AbsoluteFill>;
 };
+
+/* ---------- cover (feed + profile grid safe: key content inside y 300–1620) ---------- */
+export const Cover26: React.FC = () => {
+  const shots = LOG.filter((r) => r.ok).slice(0, 36);
+  return <AbsoluteFill style={{ background: BG }}>
+    <div style={{ position: "absolute", inset: 0, perspective: 1300, opacity: 0.45 }}>
+      <div style={{ position: "absolute", left: -80, top: 120, width: 1240, display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 12, transform: "rotateX(28deg) rotateZ(-6deg)" }}>
+        {shots.map((r) => <div key={r.n} style={{ aspectRatio: "16 / 10", borderRadius: 8, overflow: "hidden" }}><Img src={staticFile(`b/r26/shots/${String(r.n).padStart(2, "0")}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
+      </div>
+    </div>
+    <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,11,13,0.92) 0%, rgba(10,11,13,0.55) 35%, rgba(10,11,13,0.2) 60%, rgba(10,11,13,0.9) 100%)" }} />
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 70%, rgba(255,106,61,0.35), transparent 45%)" }} />
+    <Img src={staticFile("img/portrait26.png")} style={{ position: "absolute", left: -40, top: 500, width: 1160, height: 2062, objectFit: "cover", filter: "drop-shadow(0 0 3px #fff) drop-shadow(0 0 40px rgba(255,106,61,0.65))" }} />
+    <div style={{ position: "absolute", left: 60, right: 60, top: 300, textAlign: "center" }}>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 14, padding: "10px 22px", borderRadius: 999, background: "rgba(21,23,27,0.9)", border: `1px solid ${LINE}` }}>
+        <Img src={LOGO("obscura.png")} style={{ width: 44, height: 44, borderRadius: 10 }} /><span style={{ fontFamily: INTER, fontWeight: 700, fontSize: 34, color: TXT }}>Obscura · open source</span>
+      </div>
+      <div style={{ marginTop: 30, fontFamily: INTER, fontWeight: 900, fontSize: 132, lineHeight: 0.95, letterSpacing: -5, color: TXT, textTransform: "uppercase", textShadow: "0 8px 30px rgba(0,0,0,0.7)" }}>No Chrome</div>
+      <div style={{ marginTop: 8, display: "inline-block", padding: "4px 26px", borderRadius: 18, background: AC, transform: "rotate(-2deg)", fontFamily: INTER, fontWeight: 900, fontSize: 104, letterSpacing: -4, color: "#fff", textTransform: "uppercase", boxShadow: "0 14px 34px rgba(255,106,61,0.45)" }}>needed</div>
+      <div style={{ marginTop: 26, fontFamily: INTER, fontWeight: 700, fontSize: 46, color: "#E4E5E8", textShadow: "0 4px 18px rgba(0,0,0,0.8)" }}>A lighter browser for Claude</div>
+    </div>
+    <div style={{ position: "absolute", left: 50, top: 800, width: 170, height: 170 }}>
+      <Img src={LOGO("chrome.svg")} style={{ width: 170, height: 170, filter: "grayscale(0.6) brightness(0.8)" }} />
+      <svg style={{ position: "absolute", left: 0, top: 0 }} width={170} height={170}><line x1={14} y1={156} x2={156} y2={14} stroke={BAD} strokeWidth={18} strokeLinecap="round" /></svg>
+    </div>
+    <Img src={EMO("high_voltage")} style={{ position: "absolute", left: 870, top: 790, width: 170, height: 170, transform: "rotate(12deg)", filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.5))" }} />
+  </AbsoluteFill>;
+};

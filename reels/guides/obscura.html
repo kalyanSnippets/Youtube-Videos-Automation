@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Obscura – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">⛏ GITHUB GOLDMINE</span>
+  <h1>Obscura: a Lighter Browser<br>for Claude and Your Automations</h1>
+  <p class="sub">An open-source headless browser written in Rust. No Chrome underneath. Plug it into Claude as an MCP server, or point your existing Puppeteer and Playwright scripts at it.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts checked 10 Dec 2026 against github.com/h4ckf0r0day/obscura (README)</div>
+</div>
+<main>
+<h2>1. What is Obscura?</h2>
+<p>Obscura is a headless browser engine for web scraping and AI agents (Apache-2.0, 39.5K ⭐ on 10 Dec 2026). It runs JavaScript through <b>V8</b> and exposes a <b>Chrome DevTools Protocol</b> endpoint, so tools built for Chrome can drive it. The release archives need <b>no Chrome and no Node.js</b>.</p>
+<table>
+<tr><th>Page load (from the README)</th><th>Obscura</th><th>Chrome</th></tr>
+<tr><td>Static HTML</td><td>51 ms</td><td>~500 ms</td></tr>
+<tr><td>JS + XHR + fetch</td><td>84 ms</td><td>~800 ms</td></tr>
+<tr><td>Dynamic scripts</td><td>78 ms</td><td>~700 ms</td></tr>
+</table>
+<div class="box info"><b>Honest note.</b> These are the project's own numbers (full suite: github.com/h4ckf0r0day/obscura-benchmark). In the video, the 50-website run, the 3 min 6 s and the ~2 GB memory figure come from <b>our own test with ordinary headless Chromium</b>, not from Obscura. Test Obscura on your own sites before you rely on it: browser support varies by build, and some sites block automated browsers.</div>
+
+<h2>2. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Computer</td><td>macOS (Apple Silicon or Intel), Linux (x86_64 or ARM64), or 64-bit Windows</td></tr>
+<tr><td>Claude</td><td>Claude Code or Claude Desktop, to use it through MCP (optional)</td></tr>
+<tr><td>Node.js</td><td>Only if you want to drive it from Puppeteer or Playwright scripts</td></tr>
+</table>
+
+<h2>3. Easiest: let Claude set it up</h2>
+<p>Open Claude Code in any folder and paste:</p>
+<pre>Install Obscura (github.com/h4ckf0r0day/obscura) from its latest
+release for my OS, put it on my PATH, check it with
+  obscura fetch https://example.com --eval "document.title"
+then add it to Claude Code as an MCP server with
+  claude mcp add obscura -- obscura mcp</pre>
+<p>Restart Claude Code, then try: <b>"Use the obscura browser to open news.ycombinator.com and list the top 10 stories."</b></p>
+
+<h2>4. Or do it yourself</h2>
+<p><b>Install</b> (pick your system; from the README):</p>
+<pre># macOS Apple Silicon
+curl -LO https://github.com/h4ckf0r0day/obscura/releases/latest/download/obscura-aarch64-macos.tar.gz
+tar xzf obscura-aarch64-macos.tar.gz
+
+# macOS Intel
+curl -LO https://github.com/h4ckf0r0day/obscura/releases/latest/download/obscura-x86_64-macos.tar.gz
+tar xzf obscura-x86_64-macos.tar.gz
+
+# Linux x86_64
+curl -LO https://github.com/h4ckf0r0day/obscura/releases/latest/download/obscura-x86_64-linux.tar.gz
+tar xzf obscura-x86_64-linux.tar.gz
+
+# Windows (with Scoop)
+scoop install https://raw.githubusercontent.com/h4ckf0r0day/obscura/main/scoop/obscura.json</pre>
+<p>Keep <code>obscura</code> and <code>obscura-worker</code> in the same folder, and add that folder to your PATH. Docker and build-from-source options are in the README.</p>
+<p><b>Try it:</b></p>
+<pre>obscura fetch https://example.com --eval "document.title"
+obscura fetch https://news.ycombinator.com --dump html
+obscura fetch https://example.com -s page.png</pre>
+
+<h2>5. Use it from Claude (MCP)</h2>
+<p><b>Claude Code:</b></p>
+<pre>claude mcp add obscura -- obscura mcp</pre>
+<p><b>Claude Desktop</b> (Settings → Developer → Edit Config), from the README:</p>
+<pre>{
+  "mcpServers": {
+    "obscura": { "command": "obscura", "args": ["mcp"] }
+  }
+}</pre>
+<p>Claude then gets browser tools such as <code>browser_navigate</code>, <code>browser_snapshot</code>, <code>browser_click</code>, <code>browser_fill</code>, <code>browser_evaluate</code> and (render builds) <code>browser_screenshot</code>.</p>
+<div class="box info"><b>Starter prompt:</b> "Using the obscura browser, visit these 10 websites, take each page's title and main headline, and save everything to research.csv."</div>
+
+<h2>6. Plug in your existing Puppeteer or Playwright script</h2>
+<pre>obscura serve --port 9222</pre>
+<p><b>Puppeteer</b> (<code>npm install puppeteer-core</code>):</p>
+<pre>import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.connect({
+  browserWSEndpoint: 'ws://127.0.0.1:9222/devtools/browser',
+});
+const page = await browser.newPage();
+await page.goto('https://news.ycombinator.com');</pre>
+<p><b>Playwright</b> (<code>npm install playwright-core</code>):</p>
+<pre>import { chromium } from 'playwright-core';
+const browser = await chromium.connectOverCDP({ endpointURL: 'ws://127.0.0.1:9222' });
+const page = await browser.newContext().then(ctx => ctx.newPage());
+await page.goto('https://en.wikipedia.org/wiki/Web_scraping');</pre>
+<p><b>Many pages at once:</b> <code>obscura scrape url1 url2 url3 --concurrency 25 --eval "document.title" --format json</code></p>
+
+<h2>7. Stay safe and fair</h2>
+<div class="box info">Keep the CDP port on your own machine (<code>127.0.0.1</code>); the README's Docker example sets a token. Respect each site's terms and robots rules, go slowly on small sites, and don't collect personal data you don't need.</div>
+
+<h2>8. Your checklist</h2>
+<p>☐ Installed and <code>obscura fetch</code> works &nbsp; ☐ Added to Claude as MCP &nbsp; ☐ Ran the starter prompt &nbsp; ☐ Tried your own script on port 9222 &nbsp; ☐ Compared speed on <i>your</i> sites</p>
+
+<h2>Links</h2>
+<p>Repo: github.com/h4ckf0r0day/obscura · Website: obscura.sh · Benchmarks: github.com/h4ckf0r0day/obscura-benchmark · More guides: aiwithkalyan.com</p>
+</main></body></html>
