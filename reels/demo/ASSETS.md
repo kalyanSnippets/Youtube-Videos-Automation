@@ -109,3 +109,9 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 ## L1 v4 (What Are AI Agents?) music
 - `public/r/l1_music.wav` (not committed): instrumental lo-fi track generated with ElevenLabs Music v2.5 on the creator's own ElevenLabs account (8 Dec 2026, 520 s, one take). Prompt: lo-fi hip hop, warm Rhodes, soft bass, vinyl crackle, ~82 BPM, steady energy. Extended by 5.5 s with a 2 s crossfade at 4:10 so the fade-out lands on the end screen; loudness-normalised to -14 LUFS before mixing. Commercial use depends on the ElevenLabs plan (paid plans include it).
 - Replaces the synthesised pad bed (music3.py) used in v2 and v3.
+
+## Reel 26: Obscura (2026-12-10)
+- `public/b/r26/gh_top.mp4`, `gh_bench.mp4`, `gh_pup.mp4`: our own screen recordings of the public page github.com/h4ckf0r0day/obscura (Apache-2.0), recorded 2026-12-10; 39.5k stars, 3.2k forks read from the page that day. Benchmark numbers are the README's own page-load table.
+- `public/b/r26/ai_slow.mp4`: Higgsfield seedance_2_5, 720p, 4 s, no audio, 28 credits, 2026-12-10, job f58c3aac-149d-4bba-8f66-53d7d0d8b862. Original clay robot with a loading-wheel face and a snail; no people, text or logos.
+- `public/b/r26/ai_fast.mp4`: Higgsfield magi_2, 1080p, 4 s, no audio, 10 credits, 2026-12-10, job 6c0836b0-3870-4e4c-9f09-71cb3284a3b2. Original clay robot on a rocket skateboard filing web-page cards into a sheet.
+- Reel total: 38 Higgsfield credits (cap 60). No stock clips used.
