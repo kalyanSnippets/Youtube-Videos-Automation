@@ -1,485 +1,430 @@
-import React, { useMemo } from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
-import gsap from "gsap";
+import React from "react";
+import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import data from "../public/r/r26_words.json";
 import face from "../public/r/r26_face.json";
+import run from "../public/r/r26_run.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk } from "./lib";
 import { clamp } from "./split";
 
-/* Reel 26: Obscura (GitHub Goldmine), Cream Pop-out house style (reference build R17).
-   Real footage: github.com/h4ckf0r0day/obscura recorded 2026-12-10 (39.5k stars, 3.2k forks, Apache-2.0).
-   Speed numbers are the README's own page-load table (Obscura vs Chrome: 51 vs ~500 ms, 84 vs ~800 ms, 78 vs ~700 ms).
-   The terminal shows the README's own Puppeteer snippet, typed; no invented output.
-   Motion: one "playful" personality (back-ease entrances 150–300 ms, faster exits), GSAP timeline for the
-   spreadsheet fill (paused, seeked by frame), a small Three.js tab carousel for "50 websites".
+/* Reel 26: Obscura, v2 "real" look (the user asked for realistic: real websites, real look, real things).
+   Dark, clean tech style: near-black stage, real browser/terminal/editor windows, Inter only, one accent colour.
+   No mascot, emoji or cartoon clips. Everything on screen is real:
+   - page-load recordings of wired.com and nasa.gov, and a real Playwright run that visited 50 public sites
+     (10 Dec 2026, headless Chromium in this container): 186.5 s total, peak Chromium RSS ~2.0 GB, 48 screenshots,
+     two failures (ibm.com timeout, pypi.org certificate error), several sites blocked the bot. Data: public/r/r26_run.json.
+   - github.com/h4ckf0r0day/obscura recorded the same day (39.5k stars, Apache-2.0); README speed table and Puppeteer code.
+   - one photoreal Higgsfield shot (labelled "AI footage" on screen).
    Times = seconds on the 66.03 s cut, plus a 2.8 s end card. */
 const D = data as unknown as ReelData;
 const FT = face as { t: number[]; cy: number[]; h: number[] };
+type Row = { n: number; site: string; ok: boolean; ms: number; title: string; mem_mb: number; t: number };
+const RUN = run as { total_s: number; peak_mem_mb: number; rows: Row[] };
 const BASE = "r/r26fx_aroll.mp4";
 const MATTE = "r/r26_matte.webm";
 const OUTRO = 2.8;
 const END = D.duration + OUTRO;
 export const R26_FRAMES = Math.ceil(END * FPS);
-const CREAM = "#F1EDE5", INK = "#16181D", OR = "#D9693F", MINT = "#16A974", RED = "#E5484D", GOLD = "#E9B949";
-const SERIF = "'Playfair Display', serif";
-const L = (abs: number, a: number) => f(abs) - f(a);
-const backE = Easing.out(Easing.back(1.5));
-const pop = (frame: number, at: number, d = 8) => interpolate(frame - at, [0, d], [0, 1], { ...clamp, easing: backE });
-const fadeIn = (frame: number, at: number, d = 6) => interpolate(frame - at, [0, d], [0, 1], clamp);
 
-/* ---------- speaker placement ---------- */
-const smooth = (arr: number[], t: number) => { // face track sampled every 0.2 s, averaged over ±0.6 s so the card stays steady
+const BG = "#0A0B0D", PANEL = "#15171B", LINE = "#2A2D34", TXT = "#F4F4F5", MUTED = "#8B9099", AC = "#FF6A3D", GOOD = "#3DDC97", BAD = "#FF5C5C";
+const L = (abs: number, a: number) => f(abs) - f(a);
+const ease = Easing.out(Easing.cubic);
+const backE = Easing.out(Easing.back(1.2)); // one personality: quick, slight overshoot
+const pop = (frame: number, at: number, d = 7) => interpolate(frame - at, [0, d], [0, 1], { ...clamp, easing: backE });
+const fade = (frame: number, at: number, d = 6) => interpolate(frame - at, [0, d], [0, 1], clamp);
+const shortTitle = (r: Row) => (r.ok ? (r.title || "(no title)") : r.title.includes("Timeout") ? "timed out" : "failed");
+const blocked = (r: Row) => /just a moment|403|access denied|attention required|technical difficulties/i.test(r.title);
+
+/* ---------- speaker placement (same as the cream style) ---------- */
+const smooth = (arr: number[], t: number) => {
   const i = Math.max(0, FT.t.findIndex((x) => x > t) - 1); let s = 0, n = 0;
   for (let k = Math.max(0, i - 3); k <= Math.min(arr.length - 1, i + 3); k++) { s += arr[k]; n++; }
   return s / n;
 };
-const CARD = { x: 40, y: 1010, w: 1000, h: 870, r: 48 };
+const CARD = { x: 40, y: 1010, w: 1000, h: 870, r: 40 };
 const SC = 0.98;
 const placement = (t: number) => {
   const hairTop = smooth(FT.cy, t) - 0.85 * smooth(FT.h, t);
-  const top = CARD.y - 170 - hairTop * SC; // the top of the head rises ~170 px above the card edge
-  return { left: (1080 - 1080 * SC) / 2, top };
+  return { left: (1080 - 1080 * SC) / 2, top: CARD.y - 170 - hairTop * SC };
 };
 
 /* ---------- shared look ---------- */
 const Stage: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <AbsoluteFill style={{ background: CREAM }}>
-    <AbsoluteFill style={{ backgroundImage: "radial-gradient(rgba(22,24,29,0.09) 1.6px, transparent 1.6px)", backgroundSize: "36px 36px", backgroundPosition: "18px 18px" }} />
+  <AbsoluteFill style={{ background: BG }}>
+    <AbsoluteFill style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+    <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(255,106,61,0.10), transparent 55%)" }} />
     {children}
   </AbsoluteFill>
 );
-const Card: React.FC<{ x: number; y: number; w: number; h?: number; at?: number; children?: React.ReactNode; dark?: boolean; style?: React.CSSProperties }> = ({ x, y, w, h, at = 0, children, dark, style }) => {
-  const frame = useCurrentFrame(); const k = pop(frame, at);
-  if (frame < at) return null;
-  return <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 28, background: dark ? "#15171C" : "#FFFFFF", boxShadow: "0 24px 50px rgba(40,30,20,0.16), 0 4px 10px rgba(40,30,20,0.08)", transform: `scale(${0.92 + 0.08 * k})`, opacity: Math.min(1, k * 1.5), overflow: "hidden", ...style }}>{children}</div>;
+const In: React.FC<{ at: number; x: number; y: number; w: number; h?: number; children: React.ReactNode; z?: number }> = ({ at, x, y, w, h, children }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at, 8);
+  return <div style={{ position: "absolute", left: x, top: y, width: w, height: h, opacity: Math.min(1, k * 1.6), transform: `translateY(${(1 - k) * 24}px) scale(${0.97 + 0.03 * k})` }}>{children}</div>;
 };
-const MacBar: React.FC<{ title: string; dark?: boolean }> = ({ title, dark = true }) => (
-  <div style={{ height: 54, display: "flex", alignItems: "center", gap: 12, padding: "0 22px", background: dark ? "#1E2027" : "#F3F1EC", borderBottom: `1px solid ${dark ? "#2A2D35" : "#E4E0D8"}` }}>
-    {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 16, height: 16, borderRadius: 99, background: c }} />)}
-    <div style={{ marginLeft: 12, fontFamily: MONO, fontWeight: 500, fontSize: 24, color: dark ? "#8C919C" : "#6B6F78" }}>{title}</div>
+const Dots = () => <div style={{ display: "flex", gap: 9 }}>{["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 13, height: 13, borderRadius: 99, background: c }} />)}</div>;
+const Win: React.FC<{ url?: string; title?: string; h: number; children: React.ReactNode; light?: boolean }> = ({ url, title, h, children, light }) => (
+  <div style={{ width: "100%", height: h, borderRadius: 18, overflow: "hidden", background: light ? "#fff" : PANEL, border: `1px solid ${LINE}`, boxShadow: "0 30px 70px rgba(0,0,0,0.55)" }}>
+    <div style={{ height: 50, display: "flex", alignItems: "center", gap: 16, padding: "0 18px", background: "#1C1E23", borderBottom: `1px solid ${LINE}` }}>
+      <Dots />
+      {url !== undefined
+        ? <div style={{ flex: 1, height: 32, borderRadius: 8, background: "#0F1013", display: "flex", alignItems: "center", padding: "0 14px", fontFamily: INTER, fontSize: 20, color: "#C4C7CE" }}><span style={{ color: MUTED, marginRight: 8 }}>🔒</span>{url}</div>
+        : <div style={{ fontFamily: MONO, fontSize: 20, color: MUTED }}>{title}</div>}
+    </div>
+    <div style={{ position: "relative", height: h - 50, overflow: "hidden" }}>{children}</div>
   </div>
 );
-const Serif: React.FC<{ at: number; x?: number; y: number; size?: number; color?: string; children: React.ReactNode; center?: boolean; rot?: number }> = ({ at, x = 0, y, size = 120, color = INK, children, center = true, rot = 0 }) => {
-  const frame = useCurrentFrame(); const k = pop(frame, at, 9);
-  if (frame < at) return null;
-  return <div style={{ position: "absolute", left: center ? 0 : x, right: center ? 0 : undefined, top: y, textAlign: center ? "center" : "left", fontFamily: SERIF, fontStyle: "italic", fontWeight: 800, fontSize: size, lineHeight: 1.0, letterSpacing: -2, color, opacity: Math.min(1, k * 1.4), transform: `translateY(${(1 - k) * 30}px) scale(${0.9 + 0.1 * k}) rotate(${rot}deg)` }}>{children}</div>;
-};
-const Pill: React.FC<{ at: number; bg?: string; color?: string; children: React.ReactNode; size?: number }> = ({ at, bg = INK, color = "#fff", children, size = 34 }) => {
-  const frame = useCurrentFrame(); const k = pop(frame, at);
-  if (frame < at) return null;
-  return <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "12px 24px", borderRadius: 999, background: bg, color, fontFamily: INTER, fontWeight: 800, fontSize: size, boxShadow: "0 10px 24px rgba(40,30,20,0.15)", transform: `scale(${0.85 + 0.15 * k})`, opacity: Math.min(1, k * 1.5) }}>{children}</div>;
-};
-const Row: React.FC<{ y: number; children: React.ReactNode; gap?: number }> = ({ y, children, gap = 16 }) => <div style={{ position: "absolute", left: 0, right: 0, top: y, display: "flex", justifyContent: "center", gap }}>{children}</div>;
-
-/* ---------- our pixel mascot: a little miner robot (original design) ---------- */
-const PAL: Record<string, string> = { k: "#1B1D22", y: GOLD, Y: "#B98A22", s: "#8FA3B8", S: "#62758A", m: "#5CF2C8", w: "#FFFFFF", o: OR, b: "#9C6B3C", g: "#C9CED6" };
-const BOT = [
-  "...kkkkkk...", "..kyyyyyyk..", ".kyyyYYyyyk.", "kkkkkkkkkkkk", ".kssssssssk.", ".ksmmssmmsk.", ".ksmmssmmsk.", ".kssssssssk.",
-  "..kkkkkkkk..", ".kSssssssSk.", "kSsskyykssSk", ".kSssssssSk.", "..kk....kk..",
-];
-const PROPS: Record<string, string[]> = {
-  pick: ["..kkkkk", ".kgggggk", "kgk.b.kgk", "k...b...k", "....b....", "....b....", "....b...."],
-  glass: [".kkkk..", "kwwwwk.", "kwwwwk.", "kwwwwk.", ".kkkkb.", ".....bb", "......b"],
-  broom: ["...b...", "...b...", "...b...", "...b...", "..yyy..", ".yYyYy.", "yYyYyYy"],
-  key: ["..kkk....", ".kyyyk...", ".ky.yk...", ".kyyykkkkk", "..kkk.yky", "......yky"],
-  star: ["....y....", "...yyy...", "yyyyyyyyy", ".yyyyyyy.", "..yyyyy..", ".yy...yy.", "yy.....yy"],
-};
-const Grid: React.FC<{ rows: string[]; px: number }> = ({ rows, px }) => (
-  <svg width={Math.max(...rows.map((r) => r.length)) * px} height={rows.length * px} style={{ display: "block", imageRendering: "pixelated" as const }}>
-    {rows.flatMap((r, y) => [...r].map((c, x) => (PAL[c] ? <rect key={`${x}-${y}`} x={x * px} y={y * px} width={px} height={px} fill={PAL[c]} /> : null)))}
-  </svg>
+const Tag: React.FC<{ children: React.ReactNode; color?: string }> = ({ children, color = MUTED }) => (
+  <div style={{ fontFamily: MONO, fontSize: 22, letterSpacing: 2, textTransform: "uppercase", color }}>{children}</div>
 );
-const Mascot: React.FC<{ x: number; y: number; prop?: keyof typeof PROPS; at?: number; px?: number; flip?: boolean }> = ({ x, y, prop, at = 0, px = 11, flip }) => {
-  const frame = useCurrentFrame(); if (frame < at) return null;
-  const hop = Math.floor((frame - at) / 8) % 2 ? -px : 0; const k = pop(frame, at, 8);
-  return (
-    <div style={{ position: "absolute", left: x, top: y + hop + (1 - k) * 40, display: "flex", alignItems: "flex-end", gap: px, transform: `scaleX(${flip ? -1 : 1})`, opacity: k, filter: "drop-shadow(0 8px 0 rgba(40,30,20,0.12))" }}>
-      <Grid rows={BOT} px={px} />
-      {prop && <div style={{ marginBottom: px * 4, transform: `rotate(${Math.sin(frame / 5) * 8}deg)` }}><Grid rows={PROPS[prop]} px={px} /></div>}
+const Title: React.FC<{ at: number; y: number; size?: number; children: React.ReactNode; x?: number }> = ({ at, y, size = 84, children, x = 60 }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at, 8);
+  return <div style={{ position: "absolute", left: x, right: 60, top: y, fontFamily: INTER, fontWeight: 800, fontSize: size, lineHeight: 1.04, letterSpacing: -size * 0.035, color: TXT, opacity: Math.min(1, k * 1.6), transform: `translateY(${(1 - k) * 18}px)` }}>{children}</div>;
+};
+const A: React.FC<{ children: React.ReactNode; c?: string }> = ({ children, c = AC }) => <span style={{ color: c }}>{children}</span>;
+const Chip: React.FC<{ at: number; children: React.ReactNode; on?: boolean }> = ({ at, children, on }) => {
+  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at, 7);
+  return <div style={{ display: "inline-flex", padding: "10px 20px", borderRadius: 999, border: `1px solid ${on ? AC : LINE}`, background: on ? "rgba(255,106,61,0.12)" : PANEL, color: on ? AC : "#D4D6DB", fontFamily: INTER, fontWeight: 600, fontSize: 28, opacity: Math.min(1, k * 1.6), transform: `scale(${0.9 + 0.1 * k})` }}>{children}</div>;
+};
+const Stat: React.FC<{ at: number; x: number; y: number; w: number; label: string; value: string; color?: string; note?: string }> = ({ at, x, y, w, label, value, color = TXT, note }) => (
+  <In at={at} x={x} y={y} w={w}>
+    <div style={{ padding: "24px 28px", borderRadius: 18, background: PANEL, border: `1px solid ${LINE}` }}>
+      <Tag>{label}</Tag>
+      <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 76, letterSpacing: -3, color, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{value}</div>
+      {note && <div style={{ fontFamily: INTER, fontSize: 22, color: MUTED, marginTop: 4 }}>{note}</div>}
     </div>
-  );
-};
-
-/* particle burst (sparkles / coins flying out from a point) */
-const Burst: React.FC<{ x: number; y: number; at: number; items?: string[]; n?: number; dist?: number }> = ({ x, y, at, items = ["✨", "🪙", "⭐"], n = 10, dist = 190 }) => {
-  const frame = useCurrentFrame(); const u = (frame - at) / 22; if (u < 0 || u > 1) return null;
-  const e = 1 - Math.pow(1 - u, 3);
-  return <>{Array.from({ length: n }, (_, i) => { const ang = (i / n) * Math.PI * 2 + 0.3; return <div key={i} style={{ position: "absolute", left: x + Math.cos(ang) * dist * e - 20, top: y + Math.sin(ang) * dist * e - 20, fontSize: 40, opacity: 1 - u * u, transform: `scale(${1.2 - 0.6 * u}) rotate(${i * 30 + u * 120}deg)` }}>{items[i % items.length]}</div>; })}</>;
-};
-
-
-/* GSAP inside Remotion: build a paused timeline once, seek it to the current frame, read the tweened values */
-const useGsap = <T extends object>(init: T, build: (tl: gsap.core.Timeline, st: T) => void): T => {
-  const frame = useCurrentFrame();
-  const { tl, st } = useMemo(() => { const st = { ...init }; const tl = gsap.timeline({ paused: true }); build(tl, st); return { tl, st }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  tl.seek(frame / FPS, true);
-  return st;
-};
-const Spinner: React.FC<{ size?: number; color?: string }> = ({ size = 40, color = OR }) => {
-  const frame = useCurrentFrame();
-  return <div style={{ width: size, height: size, borderRadius: 99, border: `${size / 7}px solid rgba(22,24,29,0.12)`, borderTopColor: color, transform: `rotate(${frame * 14}deg)` }} />;
-};
-const ChromeBlock: React.FC<{ x: number; y: number; at: number; w?: number; h?: number; strike?: number }> = ({ x, y, at, w = 520, h = 300, strike }) => {
-  const frame = useCurrentFrame(); const k = pop(frame, at, 9); if (frame < at) return null;
-  const sag = Math.sin(frame / 9) * 3;
-  const s = strike === undefined ? 0 : interpolate(frame, [strike, strike + 7], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  return (
-    <div style={{ position: "absolute", left: x, top: y + sag + (1 - k) * -120, width: w, height: h, opacity: Math.min(1, k * 1.5) }}>
-      <div style={{ position: "absolute", inset: 0, borderRadius: 30, background: "linear-gradient(180deg,#F26A5E,#C9383B)", boxShadow: "0 30px 50px rgba(150,40,40,0.3), inset 0 -14px 0 rgba(0,0,0,0.15)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", filter: s > 0.5 ? "grayscale(0.7)" : undefined }}>
-        <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 84, letterSpacing: -2 }}>🧱 Chrome</div>
-        <div style={{ fontFamily: MONO, fontSize: 28, opacity: 0.85, marginTop: 6 }}>full browser underneath</div>
-      </div>
-      {strike !== undefined && <svg style={{ position: "absolute", left: -30, top: -30, overflow: "visible" }} width={w + 60} height={h + 60}>
-        <line x1={10} y1={h + 50} x2={10 + (w + 40) * s} y2={h + 50 - (h + 40) * s} stroke={INK} strokeWidth={22} strokeLinecap="round" />
-      </svg>}
-    </div>
-  );
-};
-
-/* ---------- beats (top area is 0..~990 in split shots; keep x300–780, y800–1010 clear for the head) ---------- */
-const Start: React.FC = () => ( // full face: "So, Claude Code is amazing"
-  <>
-    <Row y={150}><Pill at={2} bg={INK} color={GOLD}>⛏ GITHUB GOLDMINE</Pill></Row>
-    <Serif at={L(0.7, 0)} y={260} size={112} color="#fff">Claude Code ✨</Serif>
-  </>
+  </In>
 );
-const Slow: React.FC = () => { // "…how painfully slow" (the AI clip takes over at 2.95)
-  const frame = useCurrentFrame(); const a = 1.94;
-  const p = interpolate(frame, [0, 60], [0.05, 0.22], clamp);
-  return (
-    <>
-      <Serif at={L(2.06, a)} y={130} size={100}>have you <span style={{ color: OR }}>noticed</span>…</Serif>
-      <Card x={140} y={330} w={800} h={300} at={L(2.4, a)}>
-        <MacBar title="claude · browsing" dark={false} />
-        <div style={{ padding: "40px 40px", display: "flex", alignItems: "center", gap: 26 }}><Spinner size={64} /><div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 44, color: INK }}>loading website…</div></div>
-        <div style={{ margin: "0 40px", height: 22, borderRadius: 99, background: "#EEE9E0" }}><div style={{ width: `${p * 100}%`, height: "100%", borderRadius: 99, background: RED }} /></div>
-      </Card>
-      <Serif at={L(3.06, a)} y={680} size={110} color={RED}>painfully slow</Serif>
-    </>
-  );
+const Timer: React.FC<{ from: number; max?: number; color?: string }> = ({ from, max, color = BAD }) => {
+  const frame = useCurrentFrame(); let s = Math.max(0, (frame - from) / FPS); if (max) s = Math.min(s, max);
+  return <span style={{ fontFamily: MONO, fontWeight: 700, color, fontVariantNumeric: "tabular-nums" }}>{s.toFixed(1)} s</span>;
 };
-const Tabs: React.FC = () => { // "…when you ask it to browse multiple websites"
-  const frame = useCurrentFrame(); const a = 4.85;
-  const tabs = ["news site", "store page", "docs", "forum", "blog", "reviews"];
-  return (
-    <>
-      <Serif at={L(5.44, a)} y={100} size={96}>browse <span style={{ color: OR }}>multiple</span> sites</Serif>
-      {tabs.map((t, i) => {
-        const at = L(5.5, a) + i * 3; const k = pop(frame, at, 8); if (frame < at) return null;
-        const x = 70 + (i % 3) * 320, y = 300 + Math.floor(i / 3) * 230;
-        return <div key={i} style={{ position: "absolute", left: x, top: y + (1 - k) * 40, width: 300, height: 200, borderRadius: 22, background: "#fff", boxShadow: "0 18px 36px rgba(40,30,20,0.14)", opacity: Math.min(1, k * 1.5), overflow: "hidden" }}>
-          <div style={{ height: 40, background: "#F3F1EC", display: "flex", alignItems: "center", gap: 8, padding: "0 14px" }}>{["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 11, height: 11, borderRadius: 99, background: c }} />)}<span style={{ fontFamily: MONO, fontSize: 18, color: "#6B6F78", marginLeft: 6 }}>{t}</span></div>
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: 160 }}><Spinner size={54} color={i % 2 ? GOLD : OR} /></div>
-        </div>;
-      })}
-      <Mascot x={60} y={800} prop="glass" at={L(6.2, a)} px={8} />
-      <div style={{ position: "absolute", right: 60, top: 830 }}><Pill at={L(6.2, a)} bg="#fff" color={RED} size={30}>⏳ still loading…</Pill></div>
-    </>
-  );
+const Loader: React.FC<{ size?: number }> = ({ size = 26 }) => {
+  const frame = useCurrentFrame();
+  return <div style={{ width: size, height: size, borderRadius: 99, border: `3px solid ${LINE}`, borderTopColor: AC, transform: `rotate(${frame * 16}deg)` }} />;
 };
-const Someone: React.FC = () => <Serif at={L(7.3, 6.9)} y={220} size={92} color="#fff">someone on GitHub 👀</Serif>;
+const Source: React.FC<{ at: number; y: number; children: React.ReactNode }> = ({ at, y, children }) => {
+  const frame = useCurrentFrame();
+  return <div style={{ position: "absolute", left: 60, right: 60, top: y, fontFamily: INTER, fontSize: 22, color: MUTED, opacity: fade(frame, at) }}>{children}</div>;
+};
+
+/* ---------- beats ---------- */
+const Start: React.FC = () => {
+  const frame = useCurrentFrame();
+  return <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: fade(frame, 3) }}>
+    <div style={{ padding: "10px 22px", borderRadius: 999, background: "rgba(10,11,13,0.6)", border: "1px solid rgba(255,255,255,0.15)", fontFamily: MONO, fontSize: 24, letterSpacing: 3, color: "#fff" }}>GITHUB FIND</div>
+  </div>;
+};
+const LoadWin: React.FC<{ src: string; url: string; at: number; y?: number; h?: number }> = ({ src, url, at, y = 250, h = 560 }) => (
+  <In at={at} x={60} y={y} w={960}>
+    <Win url={url} h={h}>
+      <OffthreadVideo src={staticFile(src)} muted style={{ width: 960, height: 600, objectFit: "cover", objectPosition: "50% 0%", background: "#fff" }} />
+      <div style={{ position: "absolute", right: 16, bottom: 16, display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderRadius: 12, background: "rgba(10,11,13,0.85)", fontSize: 26 }}><Loader /><Timer from={at} /></div>
+    </Win>
+  </In>
+);
+const Slow: React.FC = () => {
+  const a = 1.94;
+  return <>
+    <Title at={L(2.06, a)} y={100} size={80}>Painfully <A c={BAD}>slow</A>.</Title>
+    <LoadWin src="b/r26/load0.mp4" url="wired.com" at={2} />
+  </>;
+};
+const Tabs: React.FC = () => {
+  const a = 4.85; const frame = useCurrentFrame();
+  const tabs = ["nasa.gov", "wired.com", "theverge.com", "bbc.com"];
+  return <>
+    <Title at={L(5.44, a)} y={90} size={74}>Browsing <A>multiple</A> websites</Title>
+    <div style={{ position: "absolute", left: 60, top: 196, display: "flex", gap: 6 }}>
+      {tabs.map((t, i) => <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: "12px 12px 0 0", background: i === 0 ? "#1C1E23" : "#121317", border: `1px solid ${LINE}`, borderBottom: "none", fontFamily: INTER, fontSize: 20, color: i === 0 ? TXT : MUTED, opacity: fade(frame, 2 + i * 3) }}><Loader size={18} />{t}</div>)}
+    </div>
+    <LoadWin src="b/r26/load1.mp4" url="nasa.gov" at={1} y={240} h={540} />
+  </>;
+};
+const Someone: React.FC = () => {
+  const frame = useCurrentFrame();
+  return <div style={{ position: "absolute", left: 0, right: 0, top: 160, display: "flex", justifyContent: "center", opacity: fade(frame, L(7.3, 6.9)) }}>
+    <div style={{ padding: "14px 26px", borderRadius: 16, background: "rgba(10,11,13,0.7)", border: "1px solid rgba(255,255,255,0.15)", fontFamily: INTER, fontWeight: 700, fontSize: 40, color: "#fff" }}>someone on <span style={{ color: AC }}>GitHub</span></div>
+  </div>;
+};
 const Clever: React.FC = () => {
-  const frame = useCurrentFrame(); const a = 8.45;
-  return (
-    <>
-      <Row y={120}><Pill at={2} bg={INK} color={GOLD}>⛏ GITHUB GOLDMINE</Pill></Row>
-      <Serif at={L(9.14, a)} y={250} size={130}>a <span style={{ color: OR }}>clever</span> way</Serif>
-      <Serif at={L(9.7, a)} y={410} size={96}>around it 💡</Serif>
-      <Mascot x={90} y={640} prop="pick" at={L(8.6, a)} px={11} />
-      <Burst x={830} y={700} at={L(9.2, a)} items={["✨", "💡", "⭐"]} n={9} dist={150} />
-    </>
-  );
+  const a = 8.45;
+  return <>
+    <Title at={L(9.14, a)} y={110} size={84}>A clever way<br />around it.</Title>
+    <In at={L(8.7, a)} x={60} y={340} w={960}>
+      <Win url="github.com/h4ckf0r0day/obscura" h={430}>
+        <OffthreadVideo src={staticFile("b/r26/gh_top.mp4")} muted style={{ position: "absolute", left: -560, top: -150, width: 1600, height: 1000, objectFit: "cover", filter: "blur(10px)" }} />
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 30, color: "#fff", background: "rgba(10,11,13,0.35)" }}>repository · revealed in a moment</div>
+      </Win>
+    </In>
+  </>;
 };
-
-/* "imagine asking Claude to visit 50 websites…" : a small Three.js ring of browser tabs, then the spreadsheet fills */
-const TabRing: React.FC = () => {
-  const frame = useCurrentFrame();
-  const spin = interpolate(frame, [0, 90], [0, Math.PI * 1.4], { ...clamp, easing: Easing.inOut(Easing.cubic) }) + frame * 0.004;
-  const N = 14;
-  return (
-    <ThreeCanvas width={1080} height={560} camera={{ position: [0, 1.6, 7.4], fov: 38 }} style={{ position: "absolute", left: 0, top: 250 }}>
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[3, 6, 5]} intensity={1.3} />
-      <group rotation={[0.1, spin, 0]}>
-        {Array.from({ length: N }, (_, i) => {
-          const ang = (i / N) * Math.PI * 2; const k = interpolate(frame - i * 1.5, [0, 8], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.6)) });
-          return (
-            <group key={i} position={[Math.sin(ang) * 3, 0, Math.cos(ang) * 3]} rotation={[0, ang, 0]} scale={k}>
-              <mesh><boxGeometry args={[1.25, 0.85, 0.05]} /><meshStandardMaterial color="#FFFFFF" roughness={0.6} /></mesh>
-              <mesh position={[0, 0.34, 0.03]}><boxGeometry args={[1.25, 0.16, 0.02]} /><meshStandardMaterial color={i % 4 === 0 ? OR : "#E4DED3"} /></mesh>
-              <mesh position={[-0.2, 0.02, 0.03]}><boxGeometry args={[0.7, 0.08, 0.02]} /><meshStandardMaterial color="#C9C2B5" /></mesh>
-              <mesh position={[-0.05, -0.16, 0.03]}><boxGeometry args={[1.0, 0.08, 0.02]} /><meshStandardMaterial color="#DDD6CA" /></mesh>
-            </group>
-          );
-        })}
-      </group>
-    </ThreeCanvas>
-  );
-};
-const SITES = ["shop-a.com", "news-b.io", "docs-c.dev", "store-d.net", "blog-e.org", "deals-f.com", "wiki-g.org", "mart-h.co", "review-i.com", "price-j.io"];
-const Sheet: React.FC<{ rows: number; x?: number; y?: number; w?: number; at?: number; title?: string }> = ({ rows, x = 90, y = 300, w = 900, at = 0, title = "research.xlsx" }) => {
-  const vis = 7; const first = Math.max(0, Math.floor(rows) - vis);
-  return (
-    <Card x={x} y={y} w={w} h={470} at={at}>
-      <MacBar title={title} dark={false} />
-      <div style={{ display: "grid", gridTemplateColumns: "70px 1fr 1fr 1fr", fontFamily: MONO, fontSize: 24, color: "#6B6F78", background: "#F7F5F0", borderBottom: "2px solid #E4E0D8" }}>
-        {["#", "site", "info", "status"].map((h) => <div key={h} style={{ padding: "10px 14px", fontWeight: 700 }}>{h}</div>)}
-      </div>
-      {Array.from({ length: vis }, (_, r) => {
-        const n = first + r + 1; const filled = n <= rows; const part = Math.min(1, Math.max(0, rows - (n - 1)));
-        return <div key={r} style={{ display: "grid", gridTemplateColumns: "70px 1fr 1fr 1fr", fontFamily: MONO, fontSize: 24, color: INK, borderBottom: "1px solid #EEE9E0", height: 47, alignItems: "center", opacity: filled ? 1 : part }}>
-          <div style={{ padding: "0 14px", color: "#9AA0AA" }}>{n}</div>
-          <div style={{ padding: "0 14px" }}>{SITES[(n - 1) % SITES.length]}</div>
-          <div style={{ padding: "0 14px" }}><div style={{ height: 14, width: `${50 + ((n * 37) % 45)}%`, borderRadius: 99, background: "#DDD6CA" }} /></div>
-          <div style={{ padding: "0 14px", color: MINT, fontWeight: 700 }}>{filled ? "✓ done" : ""}</div>
-        </div>;
-      })}
-    </Card>
-  );
-};
+const LOG = RUN.rows;
 const Fifty: React.FC = () => {
   const frame = useCurrentFrame(); const a = 10.3;
-  const st = useGsap({ rows: 0, n: 1 }, (tl, s) => {
-    tl.to(s, { n: 50, duration: 1.6, ease: "power2.out" }, L(11.6, a) / FPS);
-    tl.to(s, { rows: 50, duration: 2.3, ease: "power1.inOut" }, L(13.6, a) / FPS);
-  });
-  const sheetAt = L(13.3, a); const ringOut = interpolate(frame, [sheetAt - 6, sheetAt], [1, 0], clamp);
-  return (
-    <>
-      <Serif at={L(11.56, a)} y={90} size={92}>Claude, visit <span style={{ color: OR }}>{Math.round(st.n)}</span> sites</Serif>
-      {frame < sheetAt && <div style={{ opacity: ringOut }}><TabRing /></div>}
-      {frame >= sheetAt - 2 && <Sheet rows={st.rows} at={sheetAt} y={250} />}
-      <div style={{ position: "absolute", left: 70, top: 800 }}><Pill at={L(13.6, a)} bg="#fff" color={INK} size={30}>📋 collect info</Pill></div>
-      <div style={{ position: "absolute", right: 70, top: 800 }}><Pill at={L(15.94, a)} bg={MINT} size={30}>📊 spreadsheet</Pill></div>
-    </>
-  );
+  const t0 = L(11.6, a), t1 = L(13.9, a);
+  const shown = Math.round(interpolate(frame, [t0, t1], [0, 50], clamp));
+  const gridAt = L(13.9, a);
+  const okShots = LOG.filter((r) => r.ok);
+  return <>
+    <Title at={L(11.56, a)} y={90} size={72}>Claude, visit <A>{frame < t0 ? 50 : Math.max(1, shown)}</A> websites</Title>
+    {frame < gridAt + 4 && <In at={1} x={60} y={220} w={960}>
+      <Win title="terminal · node visit50.js  (real run, sped up)" h={560}>
+        <div style={{ padding: "16px 22px", fontFamily: MONO, fontSize: 21, lineHeight: 1.5, color: "#C4C7CE", opacity: interpolate(frame, [gridAt, gridAt + 4], [1, 0], clamp) }}>
+          {LOG.slice(Math.max(0, shown - 13), shown).map((r) => (
+            <div key={r.n} style={{ whiteSpace: "nowrap", overflow: "hidden" }}>
+              <span style={{ color: MUTED }}>[{String(r.n).padStart(2, " ")}/50]</span>{" "}
+              <span style={{ color: r.ok ? (blocked(r) ? "#FEBC2E" : GOOD) : BAD }}>{r.ok ? (blocked(r) ? "blk" : "ok ") : "ERR"}</span>{" "}
+              <span style={{ color: TXT }}>{String(r.ms).padStart(6, " ")} ms</span>  {r.site}
+            </div>
+          ))}
+        </div>
+      </Win>
+    </In>}
+    {frame >= gridAt && <div style={{ position: "absolute", left: 60, top: 230, width: 960, display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 8 }}>
+      {okShots.slice(0, 48).map((r, i) => {
+        const at = gridAt + Math.floor(i * 0.9); const k = pop(frame, at, 6);
+        return <div key={r.n} style={{ aspectRatio: "16 / 10", borderRadius: 6, overflow: "hidden", background: PANEL, border: `1px solid ${LINE}`, opacity: frame < at ? 0 : Math.min(1, k * 1.6), transform: `scale(${0.85 + 0.15 * k})` }}>
+          <Img src={staticFile(`b/r26/shots/${String(r.n).padStart(2, "0")}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        </div>;
+      })}
+    </div>}
+    {frame >= gridAt && <Source at={gridAt + 10} y={720}>Real screenshots from our test run · 10 Dec 2026</Source>}
+  </>;
 };
 const Simple: React.FC = () => {
-  const frame = useCurrentFrame(); const a = 16.55;
-  return (
-    <>
-      <Serif at={L(16.7, a)} y={220} size={130}>sounds <span style={{ color: OR }}>simple</span></Serif>
-      <Serif at={L(17.46, a)} y={390} size={100}>right? 🙂</Serif>
-      <Mascot x={420} y={560} prop="star" at={L(16.7, a)} px={10} />
-    </>
-  );
+  const a = 16.55;
+  return <>
+    <Title at={L(16.7, a)} y={200} size={96}>Sounds simple,<br /><A>right?</A></Title>
+    <In at={L(16.9, a)} x={60} y={470} w={960}>
+      <Win title="terminal" h={150}>
+        <div style={{ padding: "22px 24px", fontFamily: MONO, fontSize: 28, color: TXT }}><span style={{ color: GOOD }}>✓</span> done · 50 sites</div>
+      </Win>
+    </In>
+  </>;
 };
-const Heavy: React.FC = () => { // "behind the scenes… loading pages and running Chrome"
-  const frame = useCurrentFrame(); const a = 17.7;
-  const crawl = interpolate(frame, [L(20.98, a), L(22.8, a)], [0.04, 0.31], clamp);
-  return (
-    <>
-      <Serif at={L(17.94, a)} y={90} size={92}>behind the <span style={{ color: OR }}>scenes</span></Serif>
-      <Card x={90} y={250} w={900} h={210} at={L(18.9, a)} dark>
-        <MacBar title="browser automation" />
-        <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 30, color: "#C7CBD3", display: "flex", alignItems: "center", gap: 18 }}>
-          <Spinner size={40} color={GOLD} /> {frame >= L(20.98, a) ? "loading pages…" : "starting browser…"}
-        </div>
-      </Card>
-      <ChromeBlock x={90} y={500} w={560} h={260} at={L(22.04, a)} />
-      <div style={{ position: "absolute", left: 690, top: 520, width: 300 }}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 30, color: INK, opacity: fadeIn(frame, L(20.98, a)) }}>page load</div>
-        <div style={{ marginTop: 12, height: 26, borderRadius: 99, background: "#E4DED3", opacity: fadeIn(frame, L(20.98, a)) }}><div style={{ width: `${crawl * 100}%`, height: "100%", borderRadius: 99, background: RED }} /></div>
-        <div style={{ marginTop: 16, fontSize: 64, opacity: fadeIn(frame, L(20.68, a)) }}>🐢</div>
-      </div>
-    </>
-  );
+const MemChart: React.FC<{ at: number }> = ({ at }) => {
+  const frame = useCurrentFrame(); const W = 960, H = 200; const max = 2200;
+  const k = interpolate(frame, [at, at + 30], [0, 1], { ...clamp, easing: ease });
+  const pts = LOG.map((r, i) => [(i / (LOG.length - 1)) * W, H - (r.mem_mb / max) * H]);
+  const n = Math.max(2, Math.round(pts.length * k));
+  const d = pts.slice(0, n).map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  return <svg width={W} height={H} style={{ overflow: "visible", opacity: frame < at ? 0 : 1 }}>
+    {[0.5, 1, 1.5, 2].map((g) => <g key={g}><line x1={0} x2={W} y1={H - (g * 1024 / max) * H} y2={H - (g * 1024 / max) * H} stroke={LINE} strokeDasharray="4 6" /><text x={W - 4} y={H - (g * 1024 / max) * H - 6} textAnchor="end" fill={MUTED} fontFamily="Inter" fontSize={18}>{g} GB</text></g>)}
+    <path d={`${d} L${pts[n - 1][0]},${H} L0,${H} Z`} fill="rgba(255,92,92,0.15)" />
+    <path d={d} fill="none" stroke={BAD} strokeWidth={4} strokeLinejoin="round" />
+  </svg>;
+};
+const Heavy: React.FC = () => {
+  const a = 17.7; const mins = Math.floor(RUN.total_s / 60), secs = Math.round(RUN.total_s % 60);
+  return <>
+    <Title at={L(17.94, a)} y={80} size={72}>Behind the scenes</Title>
+    <Stat at={L(20.68, a)} x={60} y={200} w={468} label="50 pages took" value={`${mins} min ${secs} s`} color={BAD} />
+    <Stat at={L(22.04, a)} x={552} y={200} w={468} label="Chromium memory" value={`${(RUN.peak_mem_mb / 1024).toFixed(1)} GB`} color={BAD} note="peak, all processes" />
+    <In at={L(18.9, a)} x={60} y={450} w={960}>
+      <div style={{ padding: "20px 0 0" }}><Tag>Chromium memory during the run</Tag><div style={{ height: 14 }} /><MemChart at={L(19.2, a)} /></div>
+    </In>
+    <Source at={L(19.5, a)} y={740}>Our test: headless Chromium via Playwright, 50 public sites, 10 Dec 2026</Source>
+  </>;
 };
 const Problem: React.FC = () => {
   const frame = useCurrentFrame(); const a = 22.85;
-  return (
-    <>
-      <Serif at={L(23.36, a)} y={150} size={100}>exactly the</Serif>
-      <Serif at={L(24.1, a)} y={270} size={170} color={RED}>problem</Serif>
-      <Row y={520}><Pill at={L(24.76, a)} bg="#fff" color={INK}>🐙 a GitHub project</Pill><Pill at={L(26.14, a)} bg={MINT}>🛠 trying to solve it</Pill></Row>
-      <Mascot x={90} y={690} prop="glass" at={L(24.5, a)} px={9} />
-      <div style={{ position: "absolute", left: 820, top: 700, fontSize: 80, opacity: fadeIn(frame, L(24.1, a)), transform: `rotate(${Math.sin(frame / 4) * 6}deg)` }}>🧩</div>
-    </>
-  );
+  const slow = [...LOG].sort((x, y) => y.ms - x.ms).slice(0, 5);
+  return <>
+    <Title at={L(23.36, a)} y={80} size={80}>That's the <A c={BAD}>problem</A>.</Title>
+    <In at={L(23.6, a)} x={60} y={220} w={960}>
+      <div style={{ padding: "24px 28px", borderRadius: 18, background: PANEL, border: `1px solid ${LINE}` }}>
+        <Tag>Slowest pages in our run</Tag>
+        {slow.map((r, i) => {
+          const k = interpolate(frame, [L(23.8, a) + i * 4, L(23.8, a) + i * 4 + 16], [0, 1], { ...clamp, easing: ease });
+          return <div key={r.n} style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 18 }}>
+            <div style={{ width: 210, fontFamily: INTER, fontWeight: 600, fontSize: 26, color: TXT }}>{r.site}</div>
+            <div style={{ flex: 1, height: 26, borderRadius: 6, background: "#1E2025" }}><div style={{ width: `${(r.ms / 20002) * 100 * k}%`, height: "100%", borderRadius: 6, background: BAD }} /></div>
+            <div style={{ width: 150, textAlign: "right", fontFamily: MONO, fontSize: 24, color: r.ok ? TXT : BAD }}>{r.ok ? `${(r.ms / 1000).toFixed(1)} s` : "timeout"}</div>
+          </div>;
+        })}
+      </div>
+    </In>
+    <Source at={L(25.0, a)} y={700}>Time to the page's load event, one visit each</Source>
+  </>;
 };
-const Reveal: React.FC = () => { // full cream: the real repo
+const Reveal: React.FC = () => {
   const frame = useCurrentFrame(); const a = 26.45;
-  const stars = interpolate(frame, [L(27.1, a), L(28.2, a)], [0, 39.5], { ...clamp, easing: Easing.out(Easing.cubic) });
-  return (
-    <Stage>
-      <Row y={90}><Pill at={2} bg={INK} color={GOLD}>⛏ GITHUB GOLDMINE</Pill></Row>
-      <Serif at={L(27.1, a)} y={190} size={170} color={INK}>Obscura</Serif>
-      <Card x={60} y={440} w={960} h={654} at={3}>
-        <MacBar title="github.com/h4ckf0r0day/obscura" dark={false} />
+  const stars = interpolate(frame, [L(27.1, a), L(28.2, a)], [0, 39.5], { ...clamp, easing: ease });
+  return <Stage>
+    <div style={{ position: "absolute", left: 60, top: 120 }}><Tag color={AC}>Open-source · GitHub</Tag></div>
+    <Title at={L(27.1, a)} y={160} size={150}>Obscura</Title>
+    <In at={2} x={60} y={380} w={960}>
+      <Win url="github.com/h4ckf0r0day/obscura" h={650}>
         <OffthreadVideo src={staticFile("b/r26/gh_top.mp4")} muted style={{ width: 960, height: 600, objectFit: "cover", objectPosition: "50% 0%" }} />
-      </Card>
-      <Row y={1140}><Pill at={L(27.1, a)} bg={INK} color={GOLD}>⭐ {stars.toFixed(1)}K stars</Pill><Pill at={L(27.6, a)} bg="#fff" color={INK}>🔓 Apache-2.0</Pill></Row>
-      <Mascot x={800} y={1250} prop="star" at={L(27.4, a)} px={8} />
-      <Burst x={540} y={1170} at={L(28.2, a)} n={10} items={["⭐", "✨"]} />
-    </Stage>
-  );
+      </Win>
+    </In>
+    <div style={{ position: "absolute", left: 60, top: 1070, display: "flex", gap: 16 }}>
+      <Chip at={L(27.1, a)} on>★ {stars.toFixed(1)}k stars</Chip><Chip at={L(27.5, a)}>Apache-2.0</Chip><Chip at={L(27.8, a)}>3.2k forks</Chip>
+    </div>
+    <Source at={L(28.0, a)} y={1150}>Read from the repository page on 10 Dec 2026</Source>
+  </Stage>;
 };
 const Rust: React.FC = () => {
-  const frame = useCurrentFrame(); const a = 29.35;
-  const chips: [number, string, string, string][] = [[28.48, "🔓 open source", "#fff", INK], [29.46, "🦀 built in Rust", OR, "#fff"], [31.74, "🤖 for AI agents", INK, "#fff"], [32.6, "⚙️ automation", MINT, "#fff"]];
-  return (
-    <>
-      <Serif at={0} y={110} size={92}>a <span style={{ color: OR }}>browser</span> built</Serif>
-      <Serif at={L(30.02, a)} y={220} size={150} color={OR}>in Rust 🦀</Serif>
-      {chips.map(([t, txt, bg, c], i) => <div key={i} style={{ position: "absolute", left: i % 2 ? 560 : 90, top: 470 + Math.floor(i / 2) * 110 }}><Pill at={Math.max(1, L(t, a))} bg={bg} color={c} size={38}>{txt}</Pill></div>)}
-      <div style={{ position: "absolute", left: 870, top: 760, fontSize: 70, opacity: fadeIn(frame, L(31.74, a)), transform: `translateY(${Math.sin(frame / 6) * 6}px)` }}>🤖</div>
-    </>
-  );
+  const a = 29.35;
+  return <>
+    <Title at={0} y={80} size={70}>Open source. Built in <A>Rust</A>.</Title>
+    <In at={2} x={60} y={190} w={960}>
+      <Win url="github.com/h4ckf0r0day/obscura#readme" h={430} light>
+        <OffthreadVideo src={staticFile("b/r26/gh_native.mp4")} muted style={{ position: "absolute", left: -30, top: -60, width: 1440, height: 900 }} />
+      </Win>
+    </In>
+    <div style={{ position: "absolute", left: 60, right: 60, top: 660, display: "flex", flexWrap: "wrap", gap: 12 }}>
+      <Chip at={L(30.02, a)} on>rust</Chip><Chip at={L(30.4, a)}>headless</Chip><Chip at={L(31.74, a)} on>AI agents</Chip><Chip at={L(32.2, a)}>playwright</Chip><Chip at={L(32.5, a)}>puppeteer</Chip><Chip at={L(32.7, a)}>cdp</Chip>
+    </div>
+  </>;
 };
-const Attention: React.FC = () => <Serif at={L(34.22, 33.4)} y={220} size={84} color="#fff">this caught my attention 👀</Serif>;
+const Attention: React.FC = () => {
+  const frame = useCurrentFrame();
+  return <div style={{ position: "absolute", left: 0, right: 0, top: 160, display: "flex", justifyContent: "center", opacity: fade(frame, L(34.0, 33.4)) }}>
+    <div style={{ padding: "14px 26px", borderRadius: 16, background: "rgba(10,11,13,0.7)", border: "1px solid rgba(255,255,255,0.15)", fontFamily: INTER, fontWeight: 700, fontSize: 40, color: "#fff" }}>what caught my attention</div>
+  </div>;
+};
 const NoChrome: React.FC = () => {
-  const a = 35.3;
-  return (
-    <>
-      <Serif at={L(35.5, a)} y={90} size={96}>doesn't <span style={{ color: OR }}>need</span></Serif>
-      <ChromeBlock x={260} y={240} w={560} h={250} at={1} strike={L(36.08, a)} />
-      <Row y={560} gap={18}><Pill at={L(36.4, a)} bg={INK} color={GOLD}>🦀 own engine</Pill><Pill at={L(36.6, a)} bg="#fff" color={INK}>⚡ V8 for JS</Pill></Row>
-      <Row y={670}><Pill at={L(36.8, a)} bg={MINT} size={30}>🔌 Chrome DevTools Protocol endpoint</Pill></Row>
-    </>
-  );
+  const frame = useCurrentFrame(); const a = 35.3; const s = interpolate(frame, [L(36.08, a), L(36.08, a) + 8], [0, 1], { ...clamp, easing: ease });
+  return <>
+    <Title at={L(35.5, a)} y={80} size={76}>No Chrome <A>underneath</A>.</Title>
+    <In at={2} x={60} y={220} w={960}>
+      <div style={{ padding: "30px 34px", borderRadius: 18, background: PANEL, border: `1px solid ${LINE}` }}>
+        <Tag>From the Obscura README</Tag>
+        <div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 46, lineHeight: 1.2, color: TXT, marginTop: 14 }}>“Native rendering without a <span style={{ position: "relative", color: BAD }}>Chromium browser process<span style={{ position: "absolute", left: 0, top: "54%", height: 5, width: `${s * 100}%`, background: BAD }} /></span>.”</div>
+        <div style={{ fontFamily: INTER, fontSize: 28, color: MUTED, marginTop: 18 }}>Runs JavaScript through V8 and exposes a Chrome DevTools Protocol endpoint.</div>
+      </div>
+    </In>
+  </>;
 };
 const BENCH: [string, number, number][] = [["Static HTML", 51, 500], ["JS + XHR + fetch", 84, 800], ["Dynamic scripts", 78, 700]];
-const Speed: React.FC = () => { // full cream: the README's page-load table, raced
-  const frame = useCurrentFrame(); const a = 37.3; const go = L(38.02, a);
-  const ms = Math.max(0, frame - go) * 24; // 24 ms of "page load" per frame, so Chrome visibly crawls
-  return (
-    <Stage>
-      <Serif at={2} y={120} size={120}>page loads</Serif>
-      <Serif at={L(39.02, a)} y={250} size={150} color={OR}>~9–10× faster</Serif>
-      <div style={{ position: "absolute", left: 70, right: 70, top: 470 }}>
-        {BENCH.map(([name, o, c], i) => (
-          <div key={i} style={{ marginBottom: 34, opacity: fadeIn(frame, 4 + i * 4) }}>
-            <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 32, color: INK, marginBottom: 10 }}>{name}</div>
-            {([["Obscura", o, MINT], ["Chrome", c, RED]] as [string, number, string][]).map(([who, v, col]) => {
-              const p = Math.min(1, ms / v); const done = p >= 1;
-              return <div key={who} style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 8 }}>
-                <div style={{ width: 150, fontFamily: MONO, fontSize: 24, color: "#6B6F78" }}>{who}</div>
-                <div style={{ flex: 1, height: 34, borderRadius: 99, background: "#E4DED3", overflow: "hidden" }}><div style={{ width: `${p * (v / 800) * 100}%`, minWidth: p > 0 ? 34 : 0, height: "100%", borderRadius: 99, background: col }} /></div>
-                <div style={{ width: 140, fontFamily: MONO, fontWeight: 700, fontSize: 28, color: done ? col : "#9AA0AA" }}>{done ? `${who === "Chrome" ? "~" : ""}${v} ms` : "…"}</div>
-              </div>;
-            })}
-          </div>
-        ))}
-      </div>
-      <Card x={160} y={1090} w={760} h={300} at={L(38.6, a)}>
-        <MacBar title="obscura · README · Benchmarks" dark={false} />
-        <OffthreadVideo src={staticFile("b/r26/gh_bench.mp4")} muted style={{ width: 760, height: 250, objectFit: "cover", objectPosition: "0% 10%" }} />
-      </Card>
-      <Row y={1420}><Pill at={L(38.4, a)} bg="#fff" color={INK} size={28}>📊 source: Obscura README, page-load benchmarks</Pill></Row>
-    </Stage>
-  );
+const Speed: React.FC = () => {
+  const frame = useCurrentFrame(); const a = 37.3; const go = L(38.02, a); const ms = Math.max(0, frame - go) * 24;
+  return <Stage>
+    <div style={{ position: "absolute", left: 60, top: 120 }}><Tag color={AC}>Page load · Obscura vs Chrome</Tag></div>
+    <Title at={2} y={160} size={110}>~9–10× <A>faster</A></Title>
+    <div style={{ position: "absolute", left: 60, right: 60, top: 340 }}>
+      {BENCH.map(([name, o, c], i) => <div key={i} style={{ marginBottom: 30, opacity: fade(frame, 4 + i * 4) }}>
+        <div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 30, color: TXT, marginBottom: 10 }}>{name}</div>
+        {([["Obscura", o, GOOD], ["Chrome", c, BAD]] as [string, number, string][]).map(([who, v, col]) => {
+          const p = Math.min(1, ms / v);
+          return <div key={who} style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 8 }}>
+            <div style={{ width: 140, fontFamily: INTER, fontSize: 24, color: MUTED }}>{who}</div>
+            <div style={{ flex: 1, height: 30, borderRadius: 6, background: "#1E2025" }}><div style={{ width: `${p * (v / 800) * 100}%`, minWidth: p > 0 ? 8 : 0, height: "100%", borderRadius: 6, background: col }} /></div>
+            <div style={{ width: 130, textAlign: "right", fontFamily: MONO, fontSize: 26, color: p >= 1 ? col : MUTED }}>{p >= 1 ? `${who === "Chrome" ? "~" : ""}${v} ms` : "…"}</div>
+          </div>;
+        })}
+      </div>)}
+    </div>
+    <In at={L(38.6, a)} x={60} y={1010} w={960}>
+      <Win url="github.com/h4ckf0r0day/obscura#benchmarks" h={330} light>
+        <OffthreadVideo src={staticFile("b/r26/gh_bench.mp4")} muted style={{ width: 1200, height: 750, objectFit: "cover", objectPosition: "0% 0%", marginLeft: -20 }} />
+      </Win>
+    </In>
+    <Source at={L(38.4, a)} y={1365}>Source: Obscura README, page-load benchmarks. Our ratio: 500/51, 800/84, 700/78.</Source>
+  </Stage>;
 };
-const Best: React.FC = () => {
-  const a = 40.6;
-  return (
-    <>
-      <Serif at={L(40.92, a)} y={250} size={150}>the <span style={{ color: OR }}>best</span> part</Serif>
-      <Mascot x={430} y={480} prop="key" at={L(41.0, a)} px={11} />
-    </>
-  );
-};
-const CODE = [
-  "$ obscura serve --port 9222",
-  "",
-  "import puppeteer from 'puppeteer-core';",
-  "const browser = await puppeteer.connect({",
-  "  browserWSEndpoint:",
-  "    'ws://127.0.0.1:9222/devtools/browser',",
-  "});",
+const Best: React.FC = () => <Title at={L(40.92, 40.6)} y={300} size={110}>The <A>best</A> part:</Title>;
+const CODE: [string, string][] = [
+  ["kw", "import puppeteer from 'puppeteer-core';"],
+  ["", ""],
+  ["kw", "const browser = await puppeteer.connect({"],
+  ["hl", "  browserWSEndpoint: 'ws://127.0.0.1:9222/devtools/browser',"],
+  ["", "});"],
+  ["", ""],
+  ["", "const page = await browser.newPage();"],
+  ["", "await page.goto('https://news.ycombinator.com');"],
 ];
 const Connect: React.FC = () => {
   const frame = useCurrentFrame(); const a = 41.95;
-  const total = CODE.join("\n").length; const typed = Math.round(interpolate(frame, [L(42.3, a), L(46.9, a)], [0, total], clamp));
-  let left = typed;
-  const linked = frame >= L(48.0, a);
-  return (
-    <>
-      <Row y={70} gap={20}><Pill at={L(43.82, a)} bg="#fff" color={INK} size={38}>🎭 Puppeteer</Pill><Pill at={L(44.64, a)} bg="#fff" color={INK} size={38}>🎬 Playwright</Pill></Row>
-      <Card x={60} y={190} w={960} h={430} at={2} dark>
-        <MacBar title="your existing script · from the Obscura README" />
-        <div style={{ padding: "22px 30px", fontFamily: MONO, fontSize: 29, lineHeight: 1.45, color: "#C7CBD3", whiteSpace: "pre" }}>
-          {CODE.map((ln, i) => { const show = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; return <div key={i} style={{ color: ln.startsWith("$") ? GOLD : ln.includes("ws://") ? "#5CF2C8" : "#C7CBD3", minHeight: 42 }}>{show}{left < 0 && left > -ln.length - 2 && frame % 16 < 8 ? "▌" : ""}</div>; })}
+  const total = CODE.reduce((s, [, l]) => s + l.length + 1, 0);
+  const typed = Math.round(interpolate(frame, [L(42.3, a), L(45.4, a)], [0, total], clamp)); let left = typed;
+  const hl = frame >= L(46.4, a);
+  return <>
+    <div style={{ position: "absolute", left: 60, top: 80, display: "flex", gap: 12 }}><Chip at={L(43.82, a)} on={frame >= L(43.82, a) && frame < L(44.64, a)}>Puppeteer</Chip><Chip at={L(44.64, a)} on={frame >= L(44.64, a)}>Playwright</Chip></div>
+    <In at={2} x={60} y={170} w={960}>
+      <Win title="scrape.js · code from the Obscura README" h={440}>
+        <div style={{ padding: "16px 0", fontFamily: MONO, fontSize: 23, lineHeight: 1.6 }}>
+          {CODE.map(([k, ln], i) => { const show = ln.slice(0, Math.max(0, left)); left -= ln.length + 1;
+            return <div key={i} style={{ display: "flex", background: k === "hl" && hl ? "rgba(255,106,61,0.14)" : undefined, borderLeft: `4px solid ${k === "hl" && hl ? AC : "transparent"}` }}>
+              <span style={{ width: 54, textAlign: "right", paddingRight: 18, color: "#4B4F58" }}>{i + 1}</span>
+              <span style={{ whiteSpace: "pre", color: k === "hl" ? "#9AD9FF" : k === "kw" ? "#E8A0FF" : "#D4D6DB" }}>{show}</span>
+            </div>; })}
         </div>
-      </Card>
-      <div style={{ position: "absolute", left: 90, top: 660, display: "flex", alignItems: "center", gap: 18, opacity: fadeIn(frame, L(46.4, a)) }}>
-        <Pill at={L(46.4, a)} bg="#fff" color={INK} size={32}>⚙️ your automation</Pill>
-        <div style={{ width: interpolate(frame, [L(46.6, a), L(47.9, a)], [0, 120], clamp), height: 8, borderRadius: 9, background: linked ? MINT : "#C9C2B5" }} />
-      </div>
-      <div style={{ position: "absolute", left: 90, top: 760 }}><Pill at={L(48.0, a)} bg={OR} size={40}>🦀 Obscura ✓ connected</Pill></div>
-      <Burst x={230} y={790} at={L(48.34, a)} n={8} items={["✨", "⚡"]} dist={150} />
-    </>
-  );
+      </Win>
+    </In>
+    <In at={L(46.4, a)} x={60} y={640} w={960}>
+      <Win title="terminal" h={130}>
+        <div style={{ padding: "18px 24px", fontFamily: MONO, fontSize: 26, color: TXT }}><span style={{ color: GOOD }}>$</span> obscura serve --port 9222 {frame >= L(48.0, a) && <span style={{ color: GOOD }}>  ● ready</span>}</div>
+      </Win>
+    </In>
+  </>;
 };
-const Lighter: React.FC = () => { // "Claude researching 50 websites using a lighter browser setup…"
+const Wall: React.FC = () => { // full screen: all real screenshots
+  const frame = useCurrentFrame(); const shots = LOG.filter((r) => r.ok);
+  return <Stage>
+    <div style={{ position: "absolute", left: 40, top: 300, width: 1000, display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 10, transform: `scale(${interpolate(frame, [0, 50], [1.06, 1], clamp)})` }}>
+      {shots.slice(0, 48).map((r, i) => <div key={r.n} style={{ aspectRatio: "16 / 10", borderRadius: 8, overflow: "hidden", border: `1px solid ${LINE}`, opacity: fade(frame, Math.floor(i * 0.5), 4) }}>
+        <Img src={staticFile(`b/r26/shots/${String(r.n).padStart(2, "0")}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>)}
+    </div>
+    <div style={{ position: "absolute", left: 60, top: 150 }}><Tag color={AC}>Claude researching 50 websites</Tag></div>
+  </Stage>;
+};
+const Lighter: React.FC = () => {
   const frame = useCurrentFrame(); const a = 48.95;
-  const st = useGsap({ rows: 0 }, (tl, s) => { tl.to(s, { rows: 50, duration: 2.6, ease: "power2.out" }, L(50.9, a) / FPS); });
-  return (
-    <>
-      <Serif at={L(51.76, a)} y={70} size={110}>a <span style={{ color: MINT }}>lighter</span> setup 🪶</Serif>
-      <Sheet rows={st.rows} at={L(50.6, a)} y={230} title={`claude · ${Math.round(st.rows)} / 50 websites`} />
-      <div style={{ position: "absolute", left: 70, top: 750 }}><Pill at={L(52.94, a)} bg="#fff" color={INK} size={30}>✅ no rewrite needed</Pill></div>
-      <div style={{ position: "absolute", right: 60, top: 750, fontSize: 70, opacity: fadeIn(frame, L(52.0, a)), transform: `translateY(${Math.sin(frame / 7) * 10}px) rotate(${Math.sin(frame / 11) * 14}deg)` }}>🪶</div>
-    </>
-  );
+  const rows = interpolate(frame, [L(50.8, a), L(53.6, a)], [0, 50], { ...clamp, easing: Easing.inOut(Easing.quad) });
+  const vis = 9; const first = Math.max(0, Math.floor(rows) - vis);
+  return <>
+    <Title at={L(51.76, a)} y={80} size={70}>A <A c={GOOD}>lighter</A> browser setup</Title>
+    <In at={L(50.7, a)} x={60} y={190} w={960}>
+      <Win title={`research.csv · ${Math.floor(rows)} / 50 rows`} h={560}>
+        <div style={{ display: "grid", gridTemplateColumns: "54px 250px 1fr 120px", fontFamily: INTER, fontWeight: 600, fontSize: 20, color: MUTED, padding: "12px 16px", borderBottom: `1px solid ${LINE}` }}><div>#</div><div>site</div><div>title</div><div style={{ textAlign: "right" }}>load</div></div>
+        {Array.from({ length: vis }, (_, i) => { const r = LOG[first + i]; if (!r || r.n > rows + 1) return null; const op = Math.min(1, rows - (r.n - 1));
+          return <div key={r.n} style={{ display: "grid", gridTemplateColumns: "54px 250px 1fr 120px", alignItems: "center", height: 50, padding: "0 16px", borderBottom: `1px solid #1E2025`, fontFamily: INTER, fontSize: 21, color: TXT, opacity: op }}>
+            <div style={{ color: MUTED }}>{r.n}</div><div>{r.site}</div>
+            <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 12, color: !r.ok ? BAD : blocked(r) ? "#FEBC2E" : "#C4C7CE" }}>{!r.ok ? shortTitle(r) : blocked(r) ? `blocked · ${r.title}` : shortTitle(r)}</div>
+            <div style={{ textAlign: "right", fontFamily: MONO, color: MUTED }}>{(r.ms / 1000).toFixed(1)} s</div>
+          </div>; })}
+      </Win>
+    </In>
+    <Source at={L(51.0, a)} y={770}>Real data from our Chromium test run. Obscura not benchmarked here.</Source>
+  </>;
 };
-const Worth: React.FC = () => {
-  const a = 54.85;
-  return (
-    <>
-      <Serif at={L(55.48, a)} y={210} size={120}>worth <span style={{ color: OR }}>testing</span></Serif>
-      <Serif at={L(56.1, a)} y={360} size={110}>🧪</Serif>
-      <Mascot x={110} y={620} prop="pick" at={2} px={10} />
-    </>
-  );
-};
+const Worth: React.FC = () => <Title at={L(55.48, 54.85)} y={300} size={110}>Worth <A>testing</A>.</Title>;
 const Follow: React.FC = () => {
-  const a = 62.75;
-  return (
-    <>
-      {(() => { const frame = useCurrentFrame(); const tap = L(63.1, a); const on = frame >= tap; const press = interpolate(frame, [tap - 3, tap, tap + 5], [1, 0.9, 1], clamp); return <>
-        <Row y={110}><div style={{ transform: `scale(${press})` }}><Pill at={1} bg={on ? "#fff" : INK} color={on ? INK : "#fff"}>{on ? "✓ following" : "➕ follow"}</Pill></div></Row>
-        <div style={{ position: "absolute", left: interpolate(frame, [0, tap], [760, 590], clamp), top: interpolate(frame, [0, tap], [260, 150], clamp), fontSize: 64, opacity: frame < tap + 18 ? 1 : 0 }}>👆</div>
-        <Burst x={540} y={140} at={tap} items={["💛", "✨"]} n={10} dist={170} />
-      </>; })()}
-      <Serif at={L(63.26, a)} y={220} size={110}>AI with Kalyan</Serif>
-      <Row y={400} gap={22}><Pill at={L(63.7, a)} bg="#fff" color={INK}>📸 Instagram</Pill><Pill at={L(64.0, a)} bg={RED} color="#fff">▶ YouTube</Pill></Row>
-      <Serif at={L(64.9, a)} y={560} size={88} color={OR}>more GitHub finds 💎</Serif>
-      <Mascot x={70} y={700} prop="star" at={L(64.2, a)} px={9} />
-    </>
-  );
+  const frame = useCurrentFrame(); const a = 62.75; const tap = L(63.1, a); const on = frame >= tap;
+  const press = interpolate(frame, [tap - 3, tap, tap + 5], [1, 0.94, 1], clamp);
+  return <>
+    <In at={1} x={140} y={220} w={800}>
+      <div style={{ padding: "28px 30px", borderRadius: 22, background: PANEL, border: `1px solid ${LINE}`, display: "flex", alignItems: "center", gap: 22 }}>
+        <div style={{ width: 96, height: 96, borderRadius: 99, background: `linear-gradient(135deg, ${AC}, #FFB86B)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 800, fontSize: 40, color: "#fff" }}>AK</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 36, color: TXT }}>AI with Kalyan</div>
+          <div style={{ fontFamily: INTER, fontSize: 24, color: MUTED }}>@ai_with_kalyan · GitHub finds</div>
+        </div>
+        <div style={{ transform: `scale(${press})`, padding: "14px 28px", borderRadius: 12, background: on ? "#2A2D34" : "#0095F6", fontFamily: INTER, fontWeight: 700, fontSize: 28, color: "#fff" }}>{on ? "Following" : "Follow"}</div>
+      </div>
+    </In>
+    <Title at={L(64.9, a)} y={470} size={70}>More useful <A>GitHub</A> finds.</Title>
+  </>;
 };
 const Outro: React.FC = () => {
   const frame = useCurrentFrame(); const out = interpolate(frame, [f(OUTRO) - 16, f(OUTRO)], [1, 0], clamp);
-  return (
-    <Stage>
-      <div style={{ position: "absolute", inset: 0, opacity: out }}>
-        <Row y={520}><Pill at={2} bg={INK} color={GOLD}>⛏ GITHUB GOLDMINE</Pill></Row>
-        <Serif at={6} y={640} size={170}>Obscura</Serif>
-        <Row y={880}><Pill at={12} bg={OR}>💬 comment CLAUDE</Pill></Row>
-        <Row y={980}><Pill at={18} bg="#fff" color={INK} size={30}>📘 full setup guide · aiwithkalyan.com</Pill></Row>
-        <Mascot x={470} y={1120} prop="pick" at={14} px={11} />
-      </div>
-    </Stage>
-  );
+  return <Stage><div style={{ position: "absolute", inset: 0, opacity: out }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 560, textAlign: "center" }}><Tag color={AC}>GitHub find</Tag></div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 610, textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 150, letterSpacing: -6, color: TXT, opacity: fade(frame, 3) }}>Obscura</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 830, display: "flex", justifyContent: "center", gap: 14 }}><Chip at={10} on>Comment CLAUDE</Chip></div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 920, display: "flex", justifyContent: "center" }}><Chip at={16}>Full setup guide · aiwithkalyan.com</Chip></div>
+  </div></Stage>;
 };
 
-/* ---------- premium layer: Higgsfield clips (see demo/ASSETS.md) ---------- */
-type AiClip = { a: number; b: number; src: string; from: number; tag?: string };
-const AI: AiClip[] = [
-  { a: 2.95, b: 4.85, src: "b/r26/ai_slow.mp4", from: 0.6, tag: "🐢 so slow…" },
-  { a: 48.95, b: 50.6, src: "b/r26/ai_fast.mp4", from: 0.5, tag: "🤖 50 websites → 1 sheet" },
-];
-const AiShot: React.FC<{ c: AiClip }> = ({ c }) => {
-  const frame = useCurrentFrame(); const dur = f(c.b - c.a);
-  const z = interpolate(frame, [0, dur], [1.0, 1.08], clamp);
+/* ---------- photoreal AI shot ---------- */
+const AiShot: React.FC = () => {
+  const frame = useCurrentFrame(); const dur = f(4.85 - 2.95);
   const k = Math.min(interpolate(frame, [0, 4], [0, 1], clamp), interpolate(frame, [dur - 3, dur], [1, 0], clamp));
-  return (
-    <AbsoluteFill style={{ opacity: k, background: CREAM }}>
-      <AbsoluteFill style={{ transform: `scale(${z})` }}><OffthreadVideo src={staticFile(c.src)} muted startFrom={Math.round(c.from * FPS)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></AbsoluteFill>
-      {c.tag && <Row y={170}><Pill at={4} bg={INK} color={GOLD} size={46}>{c.tag}</Pill></Row>}
-    </AbsoluteFill>
-  );
+  return <AbsoluteFill style={{ opacity: k, background: "#000" }}>
+    <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1.0, 1.06], clamp)})` }}><OffthreadVideo src={staticFile("b/r26/ai_real.mp4")} muted startFrom={Math.round(1.9 * FPS)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></AbsoluteFill>
+    <div style={{ position: "absolute", left: 40, top: 120, padding: "6px 12px", borderRadius: 8, background: "rgba(0,0,0,0.55)", fontFamily: INTER, fontSize: 20, color: "rgba(255,255,255,0.8)" }}>AI footage</div>
+  </AbsoluteFill>;
 };
 
 /* ---------- layouts ---------- */
@@ -502,7 +447,8 @@ const SEGS: Seg[] = [
   { a: 37.3, b: 40.6, kind: "full", C: Speed },
   { a: 40.6, b: 41.95, kind: "split", C: Best },
   { a: 41.95, b: 48.95, kind: "split", C: Connect },
-  { a: 48.95, b: 54.85, kind: "split", C: Lighter },
+  { a: 48.95, b: 50.6, kind: "full", C: Wall },
+  { a: 50.6, b: 54.85, kind: "split", C: Lighter },
   { a: 54.85, b: 56.5, kind: "split", C: Worth },
   { a: 56.5, b: 62.75, kind: "face" },
   { a: 62.75, b: D.duration, kind: "split", C: Follow },
@@ -510,90 +456,71 @@ const SEGS: Seg[] = [
 ];
 const segAt = (t: number) => SEGS.find((s) => t >= s.a && t < s.b) ?? SEGS[SEGS.length - 1];
 
-/* split: cream top graphics + speaker in a rounded bottom card, head popping out over the graphics */
 const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ offset, children }) => {
   const frame = useCurrentFrame(); const t = (frame + offset) / FPS; const p = placement(t);
   const vw = 1080 * SC, vh = 1920 * SC;
-  return (
-    <Stage>
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 40 }}>{children}</div>
-      <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD.r, overflow: "hidden", boxShadow: "0 30px 60px rgba(40,30,20,0.22)", background: "#000" }}>
-        <OffthreadVideo src={staticFile(BASE)} muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
-      </div>
-      {/* the pop-out: the cut-out person, only above the card edge */}
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 10px 14px rgba(40,30,20,0.25))" }}>
-        <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
-      </div>
-    </Stage>
-  );
+  return <Stage>
+    <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 40 }}>{children}</div>
+    <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD.r, overflow: "hidden", border: `1px solid ${LINE}`, boxShadow: "0 30px 70px rgba(0,0,0,0.6)", background: "#000" }}>
+      <OffthreadVideo src={staticFile(BASE)} muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
+    </div>
+    <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.5))" }}>
+      <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
+    </div>
+  </Stage>;
 };
 const Shot: React.FC<{ s: Seg; prev?: Seg }> = ({ s, prev }) => {
-  const frame = useCurrentFrame(); const { durationInFrames: dur } = useVideoConfig(); void dur;
-  const k = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 5], [0, 1], clamp);
-  const z = prev && prev.kind === s.kind ? 1 : interpolate(frame, [0, 8], [1.04, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const off = f(s.a);
-  return (
-    <AbsoluteFill style={{ opacity: k, transform: `scale(${z})` }}>
-      {s.kind === "split" ? <SplitShot offset={off}>{s.C && <s.C />}</SplitShot> : s.kind === "full" ? (s.C ? <s.C /> : null) : s.C ? <s.C /> : null}
-    </AbsoluteFill>
-  );
+  const frame = useCurrentFrame(); const same = prev && prev.kind === s.kind;
+  const k = same ? 1 : interpolate(frame, [0, 5], [0, 1], clamp);
+  const z = same ? 1 : interpolate(frame, [0, 8], [1.03, 1], { ...clamp, easing: ease });
+  return <AbsoluteFill style={{ opacity: k, transform: `scale(${z})` }}>
+    {s.kind === "split" ? <SplitShot offset={f(s.a)}>{s.C && <s.C />}</SplitShot> : s.C ? <s.C /> : null}
+  </AbsoluteFill>;
 };
 
-
-/* captions: bold white word chunks over the chest (face/split), a black pill on full graphics */
+/* captions: clean, smaller; the word being spoken in the accent colour */
 const chunks = chunkWords(D.words, 3, 16);
-const KEY = /^(Obscura|CLAUDE|Claude|Chrome|Rust|GitHub|Puppeteer|Playwright|50|slow|lighter|faster)/i;
 const CTA = [56.55, 62.7];
 const Captions: React.FC = () => {
   const t = useCurrentFrame() / FPS;
   if ((t >= CTA[0] && t < CTA[1]) || t >= D.duration) return null;
   const c = activeChunk(chunks, t); if (!c) return null;
-  const s = segAt(t); const inCut = AI.some((c) => t >= c.a && t < c.b);
-  const top = inCut ? 1500 : s.kind === "split" ? 1640 : s.kind === "face" ? 1450 : 1700;
-  return (
-    <div style={{ position: "absolute", top, left: 40, right: 40, display: "flex", justifyContent: "center" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 16px", ...(s.kind === "full" && !inCut ? { background: INK, borderRadius: 999, padding: "10px 30px" } : {}) }}>
-        {c.words.map((w, i) => {
-          const on = t >= w.s - 0.03, now = on && (i === c.words.length - 1 || t < c.words[i + 1].s - 0.03);
-          const word = w.w.replace(/[,.?]$/, "");
-          return <span key={i} style={{ fontFamily: INTER, fontWeight: 900, fontSize: 68, letterSpacing: -1.5, color: KEY.test(word) ? GOLD : "#fff", opacity: on ? 1 : 0.55, transform: `scale(${now ? 1.06 : 1})`, display: "inline-block", textShadow: s.kind === "full" && !inCut ? undefined : "0 4px 14px rgba(0,0,0,0.65), 0 0 2px rgba(0,0,0,0.8)" }}>{word}</span>;
-        })}
-      </div>
+  const s = segAt(t); const inAi = t >= 2.95 && t < 4.85;
+  const top = inAi ? 1560 : s.kind === "split" ? 1680 : s.kind === "face" ? 1500 : 1720;
+  return <div style={{ position: "absolute", top, left: 60, right: 60, display: "flex", justifyContent: "center" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 12px", ...(s.kind === "full" && !inAi ? { background: "rgba(21,23,27,0.9)", border: `1px solid ${LINE}`, borderRadius: 14, padding: "8px 22px" } : {}) }}>
+      {c.words.map((w, i) => {
+        const on = t >= w.s - 0.03, now = on && (i === c.words.length - 1 || t < c.words[i + 1].s - 0.03);
+        return <span key={i} style={{ fontFamily: INTER, fontWeight: 800, fontSize: 54, letterSpacing: -1, color: now ? AC : "#fff", opacity: on ? 1 : 0.5, textShadow: "0 2px 10px rgba(0,0,0,0.55)" }}>{w.w.replace(/[,.?]$/, "")}</span>;
+      })}
     </div>
-  );
+  </div>;
 };
 
 export const Reel26: React.FC = () => {
   const frame = useCurrentFrame();
   const faces = SEGS.filter((s) => s.kind === "face").map((s) => f(s.a));
   const since = Math.min(...faces.map((b) => (frame >= b ? frame - b : 999)));
-  const zf = since < 10 ? interpolate(since, [0, 9], [1.06, 1.0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
+  const zf = since < 10 ? interpolate(since, [0, 9], [1.04, 1.0], { ...clamp, easing: ease }) : 1;
+  /* one small sound family: soft click on layout changes, typing on code/terminal, a low hit on the problem beats */
   const sfx: [number, string, number][] = [
-    [0.05, "pop", 0.12], [0.7, "ding", 0.08], [1.94, "swish", 0.07], [2.4, "pop", 0.1], [2.95, "impact", 0.07], [3.4, "8bit_gameover", 0.05],
-    [4.85, "whoosh", 0.06], [5.5, "pop", 0.08], [5.9, "pop", 0.08], [6.2, "blip", 0.08], [6.9, "pop", 0.1], [8.45, "click", 0.1], [9.2, "ding", 0.09],
-    [10.3, "swish", 0.07], [11.56, "pop", 0.09], [12.62, "riser", 0.05], [13.3, "click", 0.1], [13.6, "typing", 0.09], [15.94, "8bit_coin", 0.07],
-    [16.55, "click", 0.09], [17.7, "whoosh", 0.06], [18.9, "pop", 0.09], [22.04, "impact", 0.07], [22.85, "click", 0.09], [24.1, "glitch", 0.06],
-    [26.45, "swish", 0.07], [27.1, "8bit_coin", 0.08], [28.2, "ding", 0.1], [29.35, "click", 0.09], [30.02, "pop", 0.1], [31.74, "pop", 0.08], [32.6, "pop", 0.08],
-    [33.4, "pop", 0.09], [35.3, "click", 0.09], [36.08, "glitch", 0.07], [36.4, "pop", 0.08], [37.3, "swish", 0.07], [38.02, "riser", 0.05], [38.25, "ding", 0.08],
-    [40.6, "click", 0.09], [41.0, "8bit_powerup", 0.06], [42.3, "typing", 0.1], [43.82, "pop", 0.09], [44.64, "pop", 0.09], [48.0, "8bit_coin", 0.08],
-    [48.95, "whoosh", 0.06], [50.6, "click", 0.09], [50.9, "typing", 0.08], [52.0, "swish", 0.06], [54.85, "click", 0.09], [56.1, "pop", 0.1],
-    [62.75, "click", 0.1], [63.1, "pop", 0.1], [D.duration + 0.05, "8bit_levelup", 0.08],
+    [1.94, "click", 0.08], [2.95, "impact", 0.05], [4.85, "click", 0.08], [8.45, "click", 0.08], [10.3, "click", 0.08], [11.6, "typing", 0.08],
+    [13.9, "swish", 0.05], [16.55, "click", 0.08], [17.7, "click", 0.08], [20.68, "blip", 0.06], [22.04, "blip", 0.06], [22.85, "click", 0.08],
+    [26.45, "swish", 0.06], [27.1, "ding", 0.06], [29.35, "click", 0.08], [35.3, "click", 0.08], [36.08, "swish", 0.05], [37.3, "swish", 0.06],
+    [40.6, "click", 0.08], [41.95, "click", 0.08], [42.3, "typing", 0.08], [46.4, "typing", 0.06], [48.0, "ding", 0.06], [48.95, "swish", 0.06],
+    [50.6, "click", 0.08], [54.85, "click", 0.08], [62.75, "click", 0.08], [63.1, "pop", 0.07], [D.duration + 0.05, "swish", 0.06],
   ];
-  return (
-    <AbsoluteFill style={{ background: "#000" }}>
-      <AbsoluteFill style={{ transform: `scale(${zf})`, transformOrigin: "50% 38%" }}>
-        <OffthreadVideo src={staticFile(BASE)} muted style={{ width: "100%", height: "100%" }} />
-      </AbsoluteFill>
-      {SEGS.map((s, i) => (s.kind === "face" && !s.C ? null : (
-        <Sequence key={i} from={f(s.a)} durationInFrames={Math.max(1, f(s.b) - f(s.a))}>
-          {s.kind === "face" ? s.C && <s.C /> : <Shot s={s} prev={SEGS[i - 1]} />}
-        </Sequence>
-      )))}
-      {AI.map((c, i) => <Sequence key={`ai${i}`} from={f(c.a)} durationInFrames={f(c.b) - f(c.a)}><AiShot c={c} /></Sequence>)}
-      <Captions />
-      <Audio src={staticFile(BASE)} />
-      <Music src="r/r26_music.wav" total={END} base={0.07} boosts={[[D.duration, END, 0.12]]} />
-      {sfx.map(([t, n, v], i) => <Sfx key={i} at={t} name={n} vol={v} />)}
-    </AbsoluteFill>
-  );
+  return <AbsoluteFill style={{ background: "#000" }}>
+    <AbsoluteFill style={{ transform: `scale(${zf})`, transformOrigin: "50% 38%" }}><OffthreadVideo src={staticFile(BASE)} muted style={{ width: "100%", height: "100%" }} /></AbsoluteFill>
+    {SEGS.map((s, i) => (s.kind === "face" && !s.C ? null : (
+      <Sequence key={i} from={f(s.a)} durationInFrames={Math.max(1, f(s.b) - f(s.a))}>
+        {s.kind === "face" ? s.C && <s.C /> : <Shot s={s} prev={SEGS[i - 1]} />}
+      </Sequence>
+    )))}
+    <Sequence from={f(2.95)} durationInFrames={f(4.85) - f(2.95)}><AiShot /></Sequence>
+    <Captions />
+    <Audio src={staticFile(BASE)} />
+    <Music src="r/r26_music.wav" total={END} base={0.06} boosts={[[D.duration, END, 0.11]]} />
+    {sfx.map(([t, n, v], i) => <Sfx key={i} at={t} name={n} vol={v} />)}
+  </AbsoluteFill>;
 };

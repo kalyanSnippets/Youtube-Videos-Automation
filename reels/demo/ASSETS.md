@@ -115,3 +115,8 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - `public/b/r26/ai_slow.mp4`: Higgsfield seedance_2_5, 720p, 4 s, no audio, 28 credits, 2026-12-10, job f58c3aac-149d-4bba-8f66-53d7d0d8b862. Original clay robot with a loading-wheel face and a snail; no people, text or logos.
 - `public/b/r26/ai_fast.mp4`: Higgsfield magi_2, 1080p, 4 s, no audio, 10 credits, 2026-12-10, job 6c0836b0-3870-4e4c-9f09-71cb3284a3b2. Original clay robot on a rocket skateboard filing web-page cards into a sheet.
 - Reel total: 38 Higgsfield credits (cap 60). No stock clips used.
+- v2 "real" look (2026-12-10, user asked for realistic): clay clips and mascot removed from the edit.
+  - `public/b/r26/ai_real.mp4`: Higgsfield seedance_2_5, 720p, 4 s, no audio, 28 credits, job c7b5cef5-97e4-48d8-bf4b-ad7b7e1fe84c. Photoreal developer waiting at a slow laptop; labelled "AI footage" on screen. Reel total now 66 credits (user approved going over the 60 cap).
+  - `public/b/r26/load0-2.mp4`: our own screencasts of wired.com, nasa.gov and theverge.com loading in headless Chromium (editorial use of public pages).
+  - `public/b/r26/shots/*.jpg`: our own screenshots of 48 public home pages from a real Playwright run (data in `public/r/r26_run.json`).
+  - `public/b/r26/gh_native.mp4`: our own recording of the Obscura README intro.
