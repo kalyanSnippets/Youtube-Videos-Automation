@@ -240,8 +240,8 @@ const Sheet: React.FC<{ rows: number; x?: number; y?: number; w?: number; at?: n
 };
 const Fifty: React.FC = () => {
   const frame = useCurrentFrame(); const a = 10.3;
-  const st = useGsap({ rows: 0, n: 0 }, (tl, s) => {
-    tl.to(s, { n: 50, duration: 1.4, ease: "power2.out" }, L(12.62, a) / FPS);
+  const st = useGsap({ rows: 0, n: 1 }, (tl, s) => {
+    tl.to(s, { n: 50, duration: 1.6, ease: "power2.out" }, L(11.6, a) / FPS);
     tl.to(s, { rows: 50, duration: 2.3, ease: "power1.inOut" }, L(13.6, a) / FPS);
   });
   const sheetAt = L(13.3, a); const ringOut = interpolate(frame, [sheetAt - 6, sheetAt], [1, 0], clamp);
