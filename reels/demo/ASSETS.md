@@ -123,3 +123,11 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - v3 motion layer (2026-12-10):
   - `public/b/r26/emoji/*.png`: Microsoft Fluent UI Emoji, 3D style (MIT licence, github.com/microsoft/fluentui-emoji), resized.
   - `public/b/r26/logo/`: claude.svg, github.svg, rust.svg, puppeteer.svg from Simple Icons 16.40.0 (CC0 icon data; marks belong to their owners); chrome.svg from Wikimedia Commons (Google Chrome icon, Feb 2022); playwright.svg from playwright.dev; obscura.png from the Obscura repo's assets/icon.png (Apache-2.0 repo). Logos are used only to name the products (nominative use).
+
+## Reel 27: Claude + Blender street (2026-12-10)
+- Source video: user's own render `AI_with_Kalyan_street_reel.mp4` (Drive uploads folder).
+- Voiceover: ElevenLabs, user's own voice "Kalyan South Indian Voice", eleven_multilingual_v2 (final). Credits spent: 408 (v2 takes A/B) + 410 (v3 takes) + 704 (final v2 script) = 1,522.
+- Music: the track already in the user's video (looped with a crossfade to fit 37 s).
+- Claude mark: Simple Icons 16.40.0 `claude.svg` (CC0 icon data; trademark of Anthropic, used to refer to Claude).
+- Blender logo: official file https://download.blender.org/branding/blender_logo_socket.png (icon cropped from the full logo); Blender logo is a trademark of the Blender Foundation, used per its logo guidelines to refer to Blender.
+- Camera "handheld walk" motion: added in the edit (zoom push + step bob), no AI video.
