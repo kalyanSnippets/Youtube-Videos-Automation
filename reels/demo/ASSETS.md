@@ -134,5 +134,5 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 
 ## Reel 28: Claude + Blender street walk (2026-12-11)
 - Source video: user's own render `AI_with_Kalyan_street_walk_reel.mp4` (Drive uploads folder), logos already in the render.
-- Voiceover: reused the Reel 27 eleven_multilingual_v2 take (Kalyan South Indian Voice), no new credits.
+- Voiceover: Reel 27 eleven_multilingual_v2 take (Kalyan South Indian Voice) + new CTA line "Follow me on Instagram…" (112 credits, 2 takes).
 - Music: the track already in the user's video (looped with a crossfade).
