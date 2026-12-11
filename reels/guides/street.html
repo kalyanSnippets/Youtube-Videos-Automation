@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Build a 3D Street with Claude + Blender – Full Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🛠 CLAUDE + BLENDER BUILD</span>
+  <h1>Build a Whole 3D Street<br>with Claude and Blender</h1>
+  <p class="sub">No scans, no downloaded textures, no AI video. Claude writes Python scripts, Blender runs them, and the street is built in 8 steps: blockout, model, colour, texture, materials, sky, sun and air.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Guide for the "This whole street is code" reel</div>
+</div>
+<main>
+<h2>1. How it works</h2>
+<p>Blender has a built-in Python API called <b>bpy</b>. Anything you can click in Blender, a script can do too: add shapes, edit meshes, make materials, set up the sky and lights, and render. You describe each stage to <b>Claude</b>, Claude writes the script, and you run it in Blender. Each script builds on the one before, so you can redo any step without starting over.</p>
+<table>
+<tr><th>Step</th><th>Script</th><th>What it does (numbers from the reel)</th></tr>
+<tr><td>1. Blockout</td><td><code>s1_blockout.py</code></td><td>Rough layout with simple boxes: 37 shapes</td></tr>
+<tr><td>2. Model</td><td><code>s2_model.py</code></td><td>Real buildings, wires, auto, carts: 667K triangles</td></tr>
+<tr><td>3. Color</td><td><code>s3_color.py</code></td><td>Flat colours, no lighting yet</td></tr>
+<tr><td>4. Texture</td><td><code>s4_texture.py</code></td><td>Procedural textures: 0 image files</td></tr>
+<tr><td>5. Materials</td><td><code>s5_materials.py</code></td><td>Full shader materials: 136 materials</td></tr>
+<tr><td>6. Sky</td><td><code>s6_sky.py</code></td><td>Sky with 3 cloud layers</td></tr>
+<tr><td>7. Sun</td><td><code>s7_sun.py</code></td><td>Sun from afternoon to sunset</td></tr>
+<tr><td>8. Air</td><td><code>s8_air.py</code></td><td>Haze, sun rays and dust</td></tr>
+</table>
+
+<h2>2. What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Blender</td><td>Free from blender.org (Windows, macOS, Linux). Any recent version.</td></tr>
+<tr><td>Claude</td><td>claude.ai or the Claude app to write the scripts. Claude Code is handy if you want it to save and run the files for you.</td></tr>
+<tr><td>Computer</td><td>A machine with a decent graphics card helps with rendering. Steps 1–5 run fine on most laptops.</td></tr>
+</table>
+
+<h2>3. Running a script in Blender</h2>
+<p><b>Inside Blender:</b> open the <b>Scripting</b> tab at the top, click <b>New</b> in the text editor, paste the script, and press <b>Run Script</b> (▶).</p>
+<p><b>From a terminal</b> (good with Claude Code), run each step against the same file:</p>
+<pre>blender street.blend --background --python s1_blockout.py
+blender street.blend --background --python s2_model.py
+# ...and so on up to s8_air.py</pre>
+<div class="box info"><b>Tip.</b> Ask Claude to end every script with <code>bpy.ops.wm.save_mainfile()</code> so each step is saved, and to render a small preview image so you can check it before the next step.</div>
+
+<h2>4. Starter prompts for each step</h2>
+<p>These are starter prompts written for this guide, not the exact ones used in the reel. Paste the first one into Claude, run the script, then go step by step. If something looks wrong, tell Claude what you see and ask it to fix that script.</p>
+<pre><b>Step 0 – brief (send first)</b>
+You are my Blender Python (bpy) assistant. We will build a narrow,
+colourful Indian market street at golden hour, camera at eye level
+looking down the street to a temple tower at the end. Write one
+script per step. Every script must run on the saved file from the
+step before, be safe to run twice, and save the file at the end.</pre>
+<pre><b>Step 1 – blockout</b>
+Write s1_blockout.py: block out the street with simple boxes only:
+road, footpaths, two rows of buildings of different heights, the
+temple tower at the end, an auto rickshaw and a food cart as boxes.
+Add the camera at eye height. Keep it under 40 shapes.</pre>
+<pre><b>Step 2 – model</b>
+Write s2_model.py: replace each box with a real model: balconies,
+windows, shop shutters, electric poles with sagging wires, festival
+flag strings across the street, a detailed auto and cart. Report
+the total triangle count at the end.</pre>
+<pre><b>Step 3 – colour</b>
+Write s3_color.py: give every object a flat base colour (bright
+Indian street palette: pinks, yellows, teal, orange). No lights,
+no textures yet, so I can check the colour layout.</pre>
+<pre><b>Step 4 – texture</b>
+Write s4_texture.py: add procedural textures only (noise, voronoi,
+brick, wave nodes): plaster walls, road asphalt, rust, painted
+metal. Do not load any image files.</pre>
+<pre><b>Step 5 – materials</b>
+Write s5_materials.py: turn the textures into full Principled BSDF
+materials with roughness, bump and wear. Print how many materials
+the scene has.</pre>
+<pre><b>Step 6 – sky</b>
+Write s6_sky.py: build a sky in the World shader with three
+separate cloud layers at different heights and speeds.</pre>
+<pre><b>Step 7 – sun</b>
+Write s7_sun.py: add a sun lamp and animate it from afternoon to
+sunset, warming the colour and lengthening the shadows.</pre>
+<pre><b>Step 8 – air</b>
+Write s8_air.py: add atmosphere: volumetric haze, visible sun rays
+between the buildings and floating dust. Then set up a 1080x1920
+vertical render.</pre>
+<pre><b>Bonus – walk-through camera</b>
+Animate the camera walking forward down the street at eye height
+with a gentle hand-held bob, ending in front of the temple.</pre>
+
+<h2>5. Tips that save time</h2>
+<ul>
+<li><b>Go in order.</b> Fix the layout at step 1 before adding detail. Changes are cheap early and slow later.</li>
+<li><b>One problem per message.</b> "The wires go through the balcony on the left" works better than "it looks off".</li>
+<li><b>Send screenshots.</b> Claude can look at a preview render and suggest what to change.</li>
+<li><b>Keep renders small while testing</b> (lower samples and resolution), then do one final high-quality render.</li>
+<li><b>Name things.</b> Ask Claude to give every object a clear name so later scripts can find it.</li>
+</ul>
+
+<h2>6. Checklist</h2>
+<ul>
+<li>☐ Blender installed and opens</li>
+<li>☐ Step 0 brief sent to Claude</li>
+<li>☐ s1 to s8 run in order, each one saved</li>
+<li>☐ Preview checked after each step</li>
+<li>☐ Final vertical render (1080x1920) for Reels and Shorts</li>
+</ul>
+
+<h2>7. Links</h2>
+<ul>
+<li>Blender (free): blender.org</li>
+<li>Blender Python API docs: docs.blender.org/api/current</li>
+<li>Claude: claude.ai</li>
+<li>More guides: aiwithkalyan.com</li>
+</ul>
+</main></body></html>
