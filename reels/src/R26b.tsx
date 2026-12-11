@@ -215,7 +215,7 @@ const S1: React.FC = () => {
       </div>
     </Card>
     <Chip x={600} y={330} at={3.06} c={RED} solid size={28} rot={-3}>painfully slow</Chip>
-    {[[5.44, 40, 10], [5.62, 270, 20], [5.9, 500, 30], [6.14, 730, 40]].map(([at, x, n], i) => <Card key={i} x={x} y={612} w={230} at={at} style={{ background: "transparent", border: "none", boxShadow: "none", transform: `rotate(${(i - 1.5) * 2.5}deg)` }}><MiniWin n={n} w={230} loading /></Card>)}
+    {[[5.44, 40, 10], [5.62, 270, 20], [5.9, 500, 30], [6.14, 730, 41]].map(([at, x, n], i) => <Card key={i} x={x} y={612} w={230} at={at} style={{ background: "transparent", border: "none", boxShadow: "none", transform: `rotate(${(i - 1.5) * 2.5}deg)` }}><MiniWin n={n} w={230} loading /></Card>)}
     <Emo n="hourglass_not_done" at={6.3} x={890} y={560} size={90} />
   </>;
 };
