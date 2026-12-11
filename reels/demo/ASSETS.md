@@ -131,3 +131,8 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Claude mark: Simple Icons 16.40.0 `claude.svg` (CC0 icon data; trademark of Anthropic, used to refer to Claude).
 - Blender logo: official file https://download.blender.org/branding/blender_logo_socket.png (icon cropped from the full logo); Blender logo is a trademark of the Blender Foundation, used per its logo guidelines to refer to Blender.
 - Camera "handheld walk" motion: added in the edit (zoom push + step bob), no AI video.
+
+## Reel 28: Claude + Blender street walk (2026-12-11)
+- Source video: user's own render `AI_with_Kalyan_street_walk_reel.mp4` (Drive uploads folder), logos already in the render.
+- Voiceover: reused the Reel 27 eleven_multilingual_v2 take (Kalyan South Indian Voice), no new credits.
+- Music: the track already in the user's video (looped with a crossfade).
