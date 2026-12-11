@@ -26,6 +26,7 @@ import { Reel16, R16_FRAMES } from "./R16";
 import { Reel16b, R16B_FRAMES } from "./R16b";
 import { Reel17, R17_FRAMES } from "./R17";
 import { Reel26, R26_FRAMES, Cover26 } from "./R26";
+import { Reel26b, R26B_FRAMES } from "./R26b";
 import { Reel18, R18_FRAMES } from "./R18";
 import { Reel19, R19_FRAMES } from "./R19";
 import { Reel20, R20_FRAMES } from "./R20";
@@ -74,6 +75,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Reel17-Headroom" component={Reel17} durationInFrames={R17_FRAMES} {...common} />
     <Composition id="Reel26-Obscura" component={Reel26} durationInFrames={R26_FRAMES} {...common} />
     <Composition id="Cover26-Obscura" component={Cover26} durationInFrames={1} {...common} />
+    <Composition id="Reel26b-ObscuraCanvas" component={Reel26b} durationInFrames={R26B_FRAMES} {...common} />
     <Composition id="Reel18-AmexPlatinum" component={Reel18} durationInFrames={R18_FRAMES} {...common} />
     <Composition id="Reel19-SecurityAudit" component={Reel19} durationInFrames={R19_FRAMES} {...common} />
     <Composition id="Reel20-KimiSwarm" component={Reel20} durationInFrames={R20_FRAMES} {...common} />
