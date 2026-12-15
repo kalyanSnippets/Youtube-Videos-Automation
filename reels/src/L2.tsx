@@ -11,10 +11,10 @@ import cutsJson from "../public/r/l2_cuts.json";
    keyed to a spoken phrase in the cut's word timings. */
 
 export const FPS = 30000 / 1001;
-const GAP_AT = 436, GAP = 27; // a-roll frame where "Skydive" starts; silent beat before it
-const INS_AT = 11893, INS = 144; // a-roll frame after "export."; real clip length
+const GAP_AT = 451, GAP = 27; // a-roll frame where "Skydive" starts; silent beat before it
+const INS_AT = 12250, INS = 144; // a-roll frame after "export."; real clip length
 const SD_IN = 69.55; // "Let's raise Steve's audio by 2." in sd.mp4
-const AROLL = 13885;
+const AROLL = 14281;
 const TLF = (src: number) => src + (src >= GAP_AT ? GAP : 0) + (src >= INS_AT ? INS : 0);
 const T = (s: number) => TLF(Math.round(s * FPS));
 const VOICE_END = TLF(AROLL);
@@ -41,43 +41,43 @@ const endOf = (f: number, n: number) => { const i = WD.findIndex((w) => T(w.s) >
 const speaking = (f: number) => WD.some((w) => f >= T(w.s) && f <= T(w.e));
 
 const C = {
-  imagine: 0, laptop: q("laptop", 1), mouse: q("the mouse starts", 3), opens: q("it opens", 5), types: q("it types", 6), clicks: q("it clicks", 7),
-  draws: q("it even draws", 7.5), nokeyboard: q("no keyboard", 8), nomouse: q("no mouse", 9), voice: q("just your voice", 9.5), movie: q("thats not a movie", 10.5),
-  openai: q("openai just launched", 11.5), called: q("and its called", 13), sky: GAP_AT + GAP,
-  now: q("so now ai using", 15), notnew: q("is not new", 17), slow: q("painfully slow", 20), shot1: q("it takes a screenshot", 21), think: q("think click", 22.5),
-  shot2: q("take another screenshot", 23.5), thinks: q("again it thinks", 25), finger: q("like watching someone", 26), butnow: q("but now openai", 28.5), ten: q("10 times faster", 31),
-  demo1: q("and in the live demo", 32.5), swiss1: q("proper swiss", 36), never: q("never used illustrator", 39), realdeal: q("so is this the real deal", 42), shiny: q("shiny demo", 44.5), findout: q("lets find out", 45),
-  agenda: q("so here is what you will get", 46), a1: q("whats skydive actually", 49), a2: q("the best movements", 51), a3: q("why is it so fast", 53), a4: q("whether it is safe", 55), a5: q("who can use it today", 57),
-  a6: q("and five prompts", 59), stay: q("and stay till the end", 62), nothing: q("nothing to do with speed", 65.5),
-  ch1: q("so first things first", 69), newmode: q("is a new mode", 72), button: q("you press one button", 75), see: q("see your screen", 77.5), move: q("move the mouse", 78.5), clk: q("click type and open", 79.5),
-  talk: q("you can talk to it", 81), sw: q("can switch between", 84), interrupt: q("you can interrupt it", 87.5), wrong: q("if it is going the wrong way", 89), no: q("just say no", 90.5), other: q("the other one", 92.5), changes: q("and it changes direction", 93.5),
-  ch2: q("so first they opened", 95), g2048: q("2048", 96.5), moves: q("called out a few moves", 97), playit: q("play it yourself", 100.5), gofast: q("go go as fast", 101.5), own: q("playing on its own", 104),
-  gmail: q("then they went to gmail", 105), andrew: q("draft a new email", 107), subject: q("make the subject", 109.5), haiku: q("add a haiku", 111), underline: q("then underline every", 112.5), font: q("make each paragraph", 114.5),
-  detail: q("and here is the detail", 117), send: q("press send", 119.5), stopped: q("it just stopped", 120.5), confirm: q("confirm before sending", 122),
-  fun: q("then the fun one", 124.5), illus: q("opened illustrator", 126), square: q("new square document", 128), school: q("you see in a school", 130.5), ideas: q("show me ideas", 133.5), swiss2: q("swiss railway clock", 135),
-  wrote: q("it wrote ideas", 136.5), built: q("built each one", 138.5), tick: q("tick them off", 140), point: q("thats the real point", 142), software: q("need to know the software", 143.5), want: q("what you want", 146),
-  ch3: q("so how is it this fast", 147), three: q("explained three pieces", 149), n1: q("number 1 is speed", 150.5), model: q("the model the network", 153), n2: q("the number 2 is", 157), voicegoes: q("your voice goes straight", 159.5),
-  nottext: q("not converted to text", 162.5), n3: q("number 3 is it watches", 164), notone: q("not one screenshot", 167.5), looking: q("its looking listening", 169.5),
-  numbers: q("and the numbers from", 173), x17: q("17 times", 181.5), x26: q("26 times", 184.5), str300: q("in the stream they said the", 186.5), c300: q("300 times a minute", 189.5),
-  osworld: q("called os world", 193.5), dropped: q("dropped from around 11", 196), two: q("to around 2 minutes", 197.5), accuracy: q("similar accuracy", 199), human: q("a typical human", 200.5),
-  mid: q("okay so far", 202.5), would: q("would you let an ai", 207.5), mic: q("listen to your mic", 209.5), catch: q("one catch", 211.5), rightafter: q("and right after that", 215.5), noteveryone: q("its not everyone", 219),
-  ch4: q("on safety openai says", 219.8), checker: q("fast checker", 223), risky: q("if something looks risky", 227), slower: q("a second slower system", 228.5), goes: q("before the action goes through", 231),
-  pause: q("before things like sending", 232.5), seconds: q("it pauses for a few", 236), mousemove: q("the moment you move", 238.5), control: q("control back", 241), stop: q("press the stop button", 243), esc: q("escape twice", 245),
-  catch2: q("the catch is the", 246.5), notsaved: q("not saved", 251.5), flags: q("if a safety check", 252.5), transcript: q("a transcript of what", 255.5), summary: q("a text summary", 257), record: q("a record of what", 259.5),
-  train: q("they dont train", 263), advice: q("my advice is simple", 265.5), banking: q("close your banking", 267),
-  ch5: q("so who can use it and", 269.5), mac: q("its only on mac", 273), windows: q("windows is coming", 274.5), nodate: q("no date yet", 276), pro: q("available for chat gpt pro", 277.5), europe: q("except in europe", 279),
-  business: q("for business premium", 282), australia: q("australia india", 285.5), limits: q("normal chat gpt limits", 290), p100: q("pro 100 plan", 292), h5: q("around five hours", 295.5), p500: q("pro 500 plan", 297.5),
-  h25: q("around 25 hours", 300), fastest: q("only plan with the fastest", 303), plus: q("plus and business standard", 306), holidays: q("over the holidays", 309.5), notout: q("details are not out", 311.5),
-  start: q("to start update", 312.5), icon: q("new icon in", 316.5), bottomleft: q("bottom left corner", 318), clickit: q("click it and skydive", 320),
-  ch6: q("okay so now youve got", 321.5), fivep: q("five prompts", 324.5), shotpart: q("screenshot this part", 326), p1: q("so number 1 is open", 328), p2: q("number 2 is open gmail", 332.5), p3: q("and number 3 is", 340.5),
-  p4: q("and number four is", 346.5), p5: q("and the number 5 is", 355), pattern: q("you see the pattern", 360.5), cleartask: q("clear task", 361.5), sends: q("and for anything that sends", 363.5), stopwait: q("tell it to stop", 365.5),
-  ch7: q("now the part i promised", 368.5), ryan: q("skydive ryan shared", 371.5), pain: q("started getting serious", 374.5), impossible: q("close to impossible", 381), tools: q("building accessibility tools", 383.5),
-  video: q("then they played a video", 385.5), premiere: q("premiere pro only", 389.5), cut: q("cut here zoom", 392), zoom: q("zoom in on danny", 392.5), raise: q("raise steves audio", 393.5), exp: q("export", 395.5),
-  cantuse: q("for someone who cant", 396.5), notcool: q("not a cool demo", 398.5), workback: q("their work coming back", 400.5),
-  ch8: q("so is skydive a game", 402), jarvis: q("from what openai showed", 404), but: q("but its only for mac", 409), costs: q("it costs at least", 410.5), asfast: q("it only has fast", 413.5), notpro: q("if youre not on", 416), holiday: q("wait for that holiday", 417.5),
-  cta: q("if this saved you", 421), like: q("hit like", 424.5), share: q("share it with one", 425), comments: q("now tell me in the", 428), pick: q("ill pick the best", 433),
-  agent: q("skydive is just an ai agent", 435.5), whatis: q("what even is an", 437.5), chatbots: q("different from normal chatbots", 440.5), everyapp: q("showing up in every", 443), next: q("thats exactly what my next", 446.5),
-  breakdown: q("ill break down", 448.5), lost: q("never feel lost", 454), subscribe: q("subscribe to ai with", 459.5), bell: q("bell icon", 461), seeyou: q("see you in the next", 461.5),
+  imagine: 0, laptop: q("laptop", 1.4), mouse: q("the mouse starts", 3.4), opens: q("it opens", 5.2), types: q("it types", 6.3), clicks: q("it clicks", 7.0),
+  draws: q("it even draws", 7.6), nokeyboard: q("no keyboard", 8.6), nomouse: q("no mouse", 9.4), voice: q("just your voice", 10.0), movie: q("thats not a movie", 11.0),
+  openai: q("openai just launched", 12.3), called: q("and its called", 14.0), sky: GAP_AT + GAP,
+  now: q("so now ai using", 16.0), notnew: q("is not new", 18.0), slow: q("painfully slow", 21.8), shot1: q("it takes a screenshot", 23.0), think: q("think click", 24.3),
+  shot2: q("take another screenshot", 25.2), thinks: q("again it thinks", 26.5), finger: q("like watching someone", 27.6), butnow: q("but now openai", 29.8), ten: q("10 times faster", 32.5),
+  demo1: q("and in the live demo", 34.0), swiss1: q("proper swiss", 37.6), never: q("never used illustrator", 41.5), realdeal: q("so is this the real deal", 43.5), shiny: q("shiny demo", 46.2), findout: q("lets find out", 47.0),
+  agenda: q("so here is what you will get", 48.1), a1: q("whats skydive actually", 51.3), a2: q("the best movements", 52.9), a3: q("why is it so fast", 55.3), a4: q("whether it is safe", 56.9), a5: q("who can use it today", 59.4),
+  a6: q("and five prompts", 62.1), stay: q("and stay till the end", 64.8), nothing: q("nothing to do with speed", 68.6),
+  ch1: q("so first things first", 72.3), newmode: q("is a new mode", 74.7), button: q("you press one button", 78.3), see: q("see your screen", 80.1), move: q("move the mouse", 81.1), clk: q("click type and open", 82.0),
+  talk: q("you can talk to it", 84.5), sw: q("can switch between", 86.8), interrupt: q("you can interrupt it", 90.5), wrong: q("if it is going the wrong way", 91.8), no: q("just say no", 93.4), other: q("the other one", 95.7), changes: q("and it changes direction", 96.7),
+  ch2: q("so first they opened", 98.3), g2048: q("2048", 100.1), moves: q("called out a few moves", 101.5), playit: q("play it yourself", 103.9), gofast: q("go as fast", 104.8), own: q("playing on its own", 107.5),
+  gmail: q("then they went to gmail", 108.9), andrew: q("draft a new email", 110.9), subject: q("make the subject", 112.6), haiku: q("add a haiku", 114.1), underline: q("then underline every", 115.6), font: q("make each paragraph", 117.8),
+  detail: q("and here is the detail", 120.0), send: q("press send", 123.3), stopped: q("it just stopped", 124.0), confirm: q("confirm before sending", 126.6),
+  fun: q("then the fun one", 127.8), illus: q("opened illustrator", 129.7), square: q("new square document", 131.7), school: q("you see in a school", 134.7), ideas: q("show me ideas", 137.0), swiss2: q("swiss railway clock", 139.2),
+  wrote: q("it wrote ideas", 140.2), built: q("built each one", 142.4), tick: q("ticked them off", 144.4), point: q("thats the real point", 146.0), software: q("need to know the software", 147.7), want: q("what you want", 150.6),
+  ch3: q("so how is it this fast", 151.8), three: q("explained three pieces", 153.7), n1: q("number 1 is speed", 155.2), model: q("the model the network", 158.3), n2: q("so number 2 is", 162.3), voicegoes: q("your voice goes straight", 164.8),
+  nottext: q("not converted to text", 167.7), n3: q("number 3 is it watches", 169.6), notone: q("not one screenshot", 172.8), looking: q("its looking listening", 174.9),
+  numbers: q("and the numbers from", 178.7), x17: q("17 times", 186.7), x26: q("26 times", 190.0), str300: q("in the stream they said the", 192.5), c300: q("300 times a minute", 195.8),
+  osworld: q("called os world", 199.8), dropped: q("dropped from around 11", 202.0), two: q("to around 2 minutes", 203.8), accuracy: q("similar accuracy", 205.3), human: q("a typical human", 206.6),
+  mid: q("okay so far", 210.0), would: q("would you let an ai", 214.3), mic: q("listen to your mic", 216.4), catch: q("one catch", 218.1), rightafter: q("and right after that", 222.5), noteveryone: q("its not everyone", 226.0),
+  ch4: q("on safety openai says", 227.4), checker: q("fast checker", 229.7), risky: q("if something looks risky", 233.9), slower: q("a second slower system", 235.6), goes: q("before the action goes through", 238.3),
+  pause: q("before things like sending", 240.0), seconds: q("it pauses for a few", 243.5), mousemove: q("the moment you move", 246.1), control: q("control back", 248.3), stop: q("press the stop button", 250.5), esc: q("escape twice", 252.8),
+  catch2: q("the catch is the", 253.9), notsaved: q("not saved", 258.9), flags: q("if a safety check", 259.8), transcript: q("a transcript of what", 263.2), summary: q("a text summary", 265.0), record: q("a record of what", 267.6),
+  train: q("they dont train", 271.0), advice: q("my advice is simple", 273.7), banking: q("close your banking", 274.9),
+  ch5: q("so who can use it and", 278.3), mac: q("its only on mac", 281.6), windows: q("windows is coming", 282.8), nodate: q("no date yet", 284.2), pro: q("available for chat gpt pro", 285.4), europe: q("except in europe", 287.4),
+  business: q("for business premium", 290.5), australia: q("australia india", 294.1), limits: q("normal chat gpt limits", 298.6), p100: q("pro 100 plan", 300.6), h5: q("around five hours", 304.0), p500: q("pro 500 plan", 306.4),
+  h25: q("around 25 hours", 309.1), fastest: q("only plan with the fastest", 312.0), plus: q("plus and business standard", 315.2), holidays: q("over the holidays", 319.6), notout: q("details are not out", 321.0),
+  start: q("to start update", 322.5), icon: q("new icon in", 327.0), bottomleft: q("bottom left corner", 328.0), clickit: q("click it and skydive", 330.2),
+  ch6: q("okay so now you have got", 332.8), fivep: q("five prompts", 335.3), shotpart: q("screenshot this part", 337.1), p1: q("so number 1 is open", 338.2), p2: q("number 2 is open gmail", 344.4), p3: q("and number 3 is", 351.5),
+  p4: q("and number four is", 357.8), p5: q("and the number 5 is", 366.1), pattern: q("you see the pattern", 371.6), cleartask: q("clear task", 372.9), sends: q("and for anything that sends", 375.6), stopwait: q("tell it to stop", 378.5),
+  ch7: q("now the part i promised", 380.5), ryan: q("skydive ryan shared", 383.2), pain: q("started getting serious", 386.7), impossible: q("close to impossible", 392.9), tools: q("building accessibility tools", 395.7),
+  video: q("then they played a video", 397.6), premiere: q("premiere pro only", 402.2), cut: q("cut here zoom", 404.3), zoom: q("zoom in on danny", 405.1), raise: q("raise steves audio", 406.4), exp: q("export", 408.1),
+  cantuse: q("for someone who cant", 408.8), notcool: q("not a cool demo", 411.4), workback: q("their work coming back", 412.9),
+  ch8: q("so is skydive a game", 414.3), jarvis: q("from what openai showed", 416.5), but: q("but its only for mac", 421.7), costs: q("it costs at least", 423.7), asfast: q("it only has fast", 426.3), notpro: q("if youre not on", 429.3), holiday: q("wait for that holiday", 430.8),
+  cta: q("if this saved you", 433.9), like: q("hit like", 437.2), share: q("share it with one", 438.0), comments: q("now tell me in the", 441.3), pick: q("ill pick the best", 445.9),
+  agent: q("skydive is just an ai agent", 449.1), whatis: q("what even is an", 451.1), chatbots: q("different from normal chatbots", 453.8), everyapp: q("showing up in every", 456.7), next: q("thats exactly what my next", 459.2),
+  breakdown: q("ill break down", 462.4), lost: q("never feel lost", 467.8), subscribe: q("subscribe to ai with", 472.5), bell: q("bell icon", 474.6), seeyou: q("see you in the next", 475.2),
 };
 type K = keyof typeof C;
 
@@ -137,6 +137,7 @@ const ICN: Record<string, React.ReactNode> = {
   chat: <><path d="M6 10h36v24H20l-8 8v-8H6z" /></>,
   robot: <><rect x="10" y="14" width="28" height="22" rx="5" /><circle cx="19" cy="25" r="3" /><circle cx="29" cy="25" r="3" /><path d="M24 6v8M16 40h16" /></>,
   sparkle: <><path d="M24 4l4 14 14 6-14 6-4 14-4-14-14-6 14-6z" /></>,
+  trash: <><path d="M8 12h32M18 12V7h12v5M12 12l2 30h20l2-30M20 19v16M28 19v16" /></>,
   snow: <><path d="M24 4v40M7 14l34 20M41 14L7 34M18 8l6 5 6-5M18 40l6-5 6 5" /></>,
 };
 const Ic: React.FC<{ n: string; s?: number; c?: string; w?: number }> = ({ n, s = 48, c = "currentColor", w = 3.2 }) => (
@@ -145,13 +146,18 @@ const Ic: React.FC<{ n: string; s?: number; c?: string; w?: number }> = ({ n, s 
 
 /* ---------- a-roll (three pieces) ---------- */
 const CUT = "r/l2_cut.mp4";
-const ARoll: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
-  <>
-    <Sequence from={0} durationInFrames={GAP_AT} layout="none"><OffthreadVideo muted src={staticFile(CUT)} style={style} /></Sequence>
-    <Sequence from={GAP_AT + GAP} durationInFrames={INS_AT - GAP_AT} layout="none"><OffthreadVideo muted startFrom={GAP_AT} src={staticFile(CUT)} style={style} /></Sequence>
-    <Sequence from={INS_AT + GAP + INS} durationInFrames={AROLL - INS_AT} layout="none"><OffthreadVideo muted startFrom={INS_AT} src={staticFile(CUT)} style={style} /></Sequence>
-  </>
-);
+const MATTE = "r/l2_matte.webm";
+const ARoll: React.FC<{ style: React.CSSProperties; matte?: boolean }> = ({ style, matte }) => {
+  const src = staticFile(matte ? MATTE : CUT);
+  const V = (p: { startFrom?: number }) => <OffthreadVideo muted transparent={matte} src={src} style={style} {...p} />;
+  return (
+    <>
+      <Sequence from={0} durationInFrames={GAP_AT} layout="none"><V /></Sequence>
+      <Sequence from={GAP_AT + GAP} durationInFrames={INS_AT - GAP_AT} layout="none"><V startFrom={GAP_AT} /></Sequence>
+      <Sequence from={INS_AT + GAP + INS} durationInFrames={AROLL - INS_AT} layout="none"><V startFrom={INS_AT} /></Sequence>
+    </>
+  );
+};
 const Voice: React.FC = () => (
   <>
     <Sequence from={0} durationInFrames={GAP_AT}><Audio src={staticFile(CUT)} /></Sequence>
@@ -171,9 +177,9 @@ const rectOf = (m: Mode, z = 1) => (m === "side"
   : { x: 0, y: 0, w: 1920, h: 1080, r: 0, s: z, vx: FX - FX * z, vy: FY - FY * z });
 const CUTS: number[] = (cutsJson as unknown as number[]).map((c) => TLF(c));
 const segAt = (segs: Seg[], f: number) => { let i = 0; while (i + 1 < segs.length && segs[i + 1].a <= f) i++; return i; };
-
-const Presenter: React.FC<{ segs: Seg[] }> = ({ segs }) => {
-  const f = useCurrentFrame();
+let SEGS_ALL: Seg[] = [];
+/* where the presenter's picture is at frame f (shared by the presenter and its cut-out) */
+const geom = (segs: Seg[], f: number) => {
   const i = segAt(segs, f);
   const s = segs[i], ps = i > 0 ? segs[i - 1] : s;
   if (s.mode === "full") return null;
@@ -187,15 +193,37 @@ const Presenter: React.FC<{ segs: Seg[] }> = ({ segs }) => {
   const zf = s.mode === "face" ? (k % 2 ? 1.1 : 1) : 1;
   const sc = L0("s") * zf;
   const vx = L0("vx") - FX * L0("s") * (zf - 1), vy = L0("vy") - FY * L0("s") * (zf - 1);
-  const boxed = s.mode === "side" || p < 1;
-  const light = s.theme === "light";
+  return { s, p, inP, x: L0("x"), y: L0("y"), w: L0("w"), h: L0("h"), r: L0("r"), sc, vx, vy };
+};
+
+const Presenter: React.FC<{ segs: Seg[] }> = ({ segs }) => {
+  const f = useCurrentFrame();
+  const g = geom(segs, f);
+  if (!g) return null;
+  const boxed = g.s.mode === "side" || g.p < 1;
+  const light = g.s.theme === "light";
   return (
-    <div style={{ position: "absolute", left: L0("x"), top: L0("y"), width: L0("w"), height: L0("h"), borderRadius: L0("r"), overflow: "hidden", opacity: inP, transform: `scale(${0.97 + 0.03 * inP})`,
+    <div style={{ position: "absolute", left: g.x, top: g.y, width: g.w, height: g.h, borderRadius: g.r, overflow: "hidden", opacity: g.inP, transform: `scale(${0.97 + 0.03 * g.inP})`,
       border: boxed ? (light ? "6px solid #fff" : "2px solid rgba(255,255,255,0.18)") : "none", boxShadow: boxed ? (light ? "0 30px 70px rgba(30,40,80,0.22)" : "0 30px 80px rgba(0,0,0,0.6)") : "none", background: "#000" }}>
-      <ARoll style={{ position: "absolute", left: vx, top: vy, width: 1920 * sc, height: 1080 * sc }} />
+      <ARoll style={{ position: "absolute", left: g.vx, top: g.vy, width: 1920 * g.sc, height: 1080 * g.sc }} />
     </div>
   );
 };
+/* the presenter cut out (person only), drawn exactly over the presenter: words placed before it sit behind his head */
+const Cutout: React.FC = () => {
+  const f = useCurrentFrame();
+  const g = geom(SEGS_ALL, f);
+  if (!g || g.s.mode !== "face") return null;
+  return (
+    <div style={{ position: "absolute", left: g.x, top: g.y, width: g.w, height: g.h, overflow: "hidden", opacity: g.inP, transform: `scale(${0.97 + 0.03 * g.inP})` }}>
+      <ARoll matte style={{ position: "absolute", left: g.vx, top: g.vy, width: 1920 * g.sc, height: 1080 * g.sc }} />
+    </div>
+  );
+};
+/* big words that sit behind his head (face segments only; used sparingly) */
+const Behind: React.FC<{ at: number; n: number; until?: number; y?: number; size?: number; hi?: number[]; hc?: string; text?: string[] }> = ({ at, n, until, y = 110, size = 230, hi = [], hc = D.cyan, text }) => (
+  <><KW at={at} n={n} until={until} y={y} size={size} hi={hi} hc={hc} text={text} /><Cutout /></>
+);
 
 /* ---------- backgrounds ---------- */
 const Dark: React.FC<{ tint?: string; grid?: boolean }> = ({ tint = "#10203a", grid = true }) => {
@@ -274,6 +302,75 @@ const Tag: React.FC<{ at: number; children: React.ReactNode; until?: number; x?:
   return o > 0 ? <div style={{ position: "absolute", left: x, top: y, opacity: o, fontFamily: INTER, fontWeight: 800, fontSize: 22, letterSpacing: 2.2, textTransform: "uppercase", color: "#0B0D12", background: D.cyan, padding: "7px 14px", borderRadius: 8 }}>{children}</div> : null;
 };
 
+/* ---------- real logos (Wikimedia Commons public domain / Simple Icons CC0); mono icons are tinted with a mask ---------- */
+const LOGO: Record<string, [string, string?]> = {
+  chatgpt: ["chatgpt.svg"], illustrator: ["illustrator.svg"], photoshop: ["photoshop.svg"], premiere: ["premiere.svg"], windows: ["windows.svg"],
+  gmail: ["gmail.svg", "#EA4335"], apple: ["apple.svg", "#FFFFFF"], youtube: ["youtube.svg", "#FF0033"], instagram: ["instagram.svg", "#E4405F"], chrome: ["googlechrome.svg", "#4285F4"],
+};
+const Logo: React.FC<{ n: string; s?: number; c?: string; style?: React.CSSProperties }> = ({ n, s = 80, c, style }) => {
+  const [file, tint] = LOGO[n];
+  const url = staticFile(`b/l2/logo/${file}`);
+  const col = c ?? tint;
+  if (col) return <div style={{ width: s, height: s, flex: "none", background: col, WebkitMaskImage: `url(${url})`, maskImage: `url(${url})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center", ...style }} />;
+  return <img src={url} style={{ width: s, height: s, objectFit: "contain", flex: "none", ...style }} />;
+};
+/* logo badge that springs in with a small spin and a glow ring */
+const LogoPop: React.FC<{ at: number; n: string; x: number; y: number; s?: number; until?: number; label?: React.ReactNode; bg?: string; c?: string }> = ({ at, n, x, y, s = 120, until, label, bg = "#fff", c }) => {
+  const f = useCurrentFrame();
+  const o = vis(f, at, until);
+  if (o <= 0) return null;
+  const p = pop(f, at, 14);
+  const ring = f - at;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, opacity: o, display: "flex", alignItems: "center", gap: 22, transform: `scale(${0.4 + 0.6 * p}) rotate(${(1 - p) * -25}deg)`, transformOrigin: `${(s + 40) / 2}px 50%` }}>
+      <div style={{ position: "relative", width: s + 40, height: s + 40, borderRadius: (s + 40) * 0.26, background: bg, display: "grid", placeItems: "center", boxShadow: "0 24px 60px rgba(0,0,0,0.35)" }}>
+        <Logo n={n} s={s} c={c} />
+        {ring >= 0 && ring < 22 && <div style={{ position: "absolute", inset: -10, borderRadius: (s + 60) * 0.28, border: `4px solid ${D.cyan}`, opacity: 1 - ring / 22, transform: `scale(${1 + ring / 30})` }} />}
+      </div>
+      {label && <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: s * 0.5, letterSpacing: -1.5, color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,0.6)", whiteSpace: "nowrap" }}>{label}</div>}
+    </div>
+  );
+};
+
+/* ---------- 3D stage: an app screen flies in tilted, settles flat, and drifts a touch (used on the 4 real-app screens only) ---------- */
+const Fly: React.FC<{ at: number; children: React.ReactNode; from?: "left" | "right" | "below"; bg?: React.ReactNode; tilts?: number[] }> = ({ at, children, from = "right", bg, tilts = [] }) => {
+  const f = useCurrentFrame();
+  const p = interpolate(f - at, [0, 22], [0, 1], { ...cl, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const ry0 = from === "left" ? 28 : from === "right" ? -28 : 0, rx0 = from === "below" ? 24 : 8;
+  /* a small kick on each click so the screen reacts */
+  let kick = 0;
+  tilts.forEach((t) => { const r = f - t; if (r >= 0 && r < 18) kick += Math.sin((r / 18) * Math.PI) * (1 - r / 18) * 2.6; });
+  const drift = Math.sin((f - at) / 70) * 1.2;
+  const ry = ry0 * (1 - p) + drift + kick, rx = rx0 * (1 - p) - kick * 0.6;
+  const sc = 0.78 + 0.22 * p - 0.03 * (1 - p) + kick * 0.004;
+  const tx = (from === "left" ? -420 : from === "right" ? 420 : 0) * (1 - p), ty = (from === "below" ? 380 : 40) * (1 - p);
+  return (
+    <AbsoluteFill style={{ background: "#05060a" }}>
+      {bg ?? <Dark tint="#122a48" />}
+      <AbsoluteFill style={{ perspective: 2000, perspectiveOrigin: "50% 45%" }}>
+        <AbsoluteFill style={{ transform: `translate(${tx}px, ${ty}px) rotateY(${ry}deg) rotateX(${rx}deg) scale(${sc * 0.94})`, transformOrigin: "50% 50%", borderRadius: 26, overflow: "hidden", boxShadow: "0 60px 140px rgba(0,0,0,0.65)", opacity: Math.min(1, p * 2.5) }}>
+          {children}
+        </AbsoluteFill>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- whip: a fast blurred push with light streaks, only on chapter changes ---------- */
+const Whip: React.FC<{ at: number; dir?: 1 | -1 }> = ({ at, dir = 1 }) => {
+  const f = useCurrentFrame();
+  const r = f - at;
+  if (r < -6 || r > 8) return null;
+  const k = r < 0 ? (r + 6) / 6 : 1 - r / 8; // 0 → 1 → 0
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none", backdropFilter: `blur(${18 * k}px) brightness(${1 + 0.35 * k})` }}>
+      {Array.from({ length: 22 }).map((_, i) => (
+        <div key={i} style={{ position: "absolute", top: (i * 97) % 1080, left: ((((i * 211) + dir * (r + 6) * 260) % 2400) + 2400) % 2400 - 420, width: 420 + (i % 5) * 120, height: 3 + (i % 3) * 3, borderRadius: 6, background: i % 4 ? "rgba(255,255,255,0.7)" : D.cyan, opacity: 0.7 * k, filter: "blur(2px)" }} />
+      ))}
+    </AbsoluteFill>
+  );
+};
+
 /* ---------- chapter cards: wipe in big, then settle as a small tag ---------- */
 const CHAPTERS: [K, string, string][] = [
   ["ch1", "01", "What Skydive is"], ["ch2", "02", "The live demo"], ["ch3", "03", "Why it's so fast"], ["numbers", "04", "The numbers"], ["ch4", "05", "Safety & privacy"],
@@ -287,16 +384,20 @@ const ChapterCard: React.FC = () => {
   const [k, n, t] = CHAPTERS[idx];
   const a = C[k];
   const big = f - a < 46;
-  const pIn = fade(f, a, 10), pOut = fade(f, a + 40, 10);
   if (big) {
+    /* zoom-blur slam: the title rushes in from the camera, holds, then shrinks to the corner tag */
+    const r = f - a;
+    const zin = interpolate(r, [0, 9], [1.9, 1], { ...cl, easing: Easing.bezier(0.1, 0.9, 0.2, 1) });
+    const bl = interpolate(r, [0, 9], [22, 0], cl);
+    const out = fade(f, a + 38, 8);
     return (
       <AbsoluteFill style={{ pointerEvents: "none" }}>
-        <div style={{ position: "absolute", left: 0, top: 380, height: 300, width: 1920 * pIn, background: "linear-gradient(90deg, rgba(6,7,11,0.96), rgba(6,7,11,0.88))", opacity: 1 - pOut, overflow: "hidden" }}>
-          <div style={{ position: "absolute", left: 120, top: 46, display: "flex", alignItems: "baseline", gap: 40, transform: `translateX(${(1 - pop(f, a + 3, 12)) * -120}px)` }}>
-            <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 150, color: D.cyan, letterSpacing: -6 }}>{n}</div>
-            <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 118, color: "#fff", letterSpacing: -4, whiteSpace: "nowrap" }}>{t}</div>
-          </div>
-          <div style={{ position: "absolute", left: 0, bottom: 0, height: 8, width: 1920 * fade(f, a + 4, 30), background: D.cyan }} />
+        <Whip at={a} dir={idx % 2 ? -1 : 1} />
+        <AbsoluteFill style={{ background: `radial-gradient(1100px 520px at 50% 52%, rgba(6,7,11,${0.86 * (1 - out)}), rgba(6,7,11,${0.5 * (1 - out)}) 70%, transparent)` }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 360, textAlign: "center", opacity: (1 - out) * Math.min(1, r / 3), transform: `scale(${zin * (1 - 0.5 * out)}) translate(${out * 700}px, ${-out * 600}px)`, filter: `blur(${bl}px)` }}>
+          <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 64, color: D.cyan, letterSpacing: 6 }}>CHAPTER {n}</div>
+          <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 150, color: "#fff", letterSpacing: -6, lineHeight: 1, whiteSpace: "nowrap", textShadow: `0 0 60px ${D.cyan}55` }}>{t}</div>
+          <div style={{ margin: "26px auto 0", height: 8, width: 900 * fade(f, a + 4, 24), background: D.cyan, borderRadius: 8 }} />
         </div>
       </AbsoluteFill>
     );
@@ -418,7 +519,7 @@ const Clock: React.FC<{ size: number; draw?: number; swiss?: number[]; t?: numbe
 const IllustratorApp: React.FC<{ children: React.ReactNode; side?: React.ReactNode; title?: string }> = ({ children, side, title = "Untitled-1 @ 100% (RGB)" }) => (
   <AbsoluteFill style={{ background: "#323232" }}>
     <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: 56, background: "#262626", display: "flex", alignItems: "center", padding: "0 24px", gap: 18, fontFamily: INTER, fontSize: 19, color: "#bbb", fontWeight: 600 }}>
-      <div style={{ width: 36, height: 36, borderRadius: 8, background: "#330000", border: "2px solid #FF9A00", color: "#FF9A00", fontWeight: 900, display: "grid", placeItems: "center", fontSize: 17 }}>Ai</div>
+      <Logo n="illustrator" s={38} />
       <span>File</span><span>Edit</span><span>Object</span><span>Type</span><span>Select</span><span>Effect</span><span>View</span>
       <div style={{ marginLeft: 40, background: "#1b1b1b", padding: "6px 18px", borderRadius: 6, color: "#ddd" }}>{title}</div>
     </div>
@@ -432,17 +533,48 @@ const IllustratorApp: React.FC<{ children: React.ReactNode; side?: React.ReactNo
 
 /* ===================== SCENES ===================== */
 
-/* INTRO: the ghost cursor on a Mac, while he talks */
-const Intro: React.FC = () => {
+/* INTRO (pop-out): he is cut out in front of a live Mac screen; the cursor leaves the screen, loops round his head,
+   dives back in and opens Notes behind him; the screen kicks in 3D on each click; then the big words sit behind his head */
+const PL = { x: 70, y: 130, s: 0.677 }; // the Mac screen plane (1920x1080 desktop scaled)
+const inPl = (x: number, y: number) => [PL.x + x * PL.s, PL.y + y * PL.s] as const;
+/* free-placed cut-out of him (used where the presenter is not on screen as a normal shot) */
+const FreeCut: React.FC<{ dx?: number; dy?: number; sc?: number; at?: number; glow?: string }> = ({ dx = 430, dy = 0, sc = 1, at = -999, glow = D.cyan }) => {
+  const f = useCurrentFrame();
+  const p = at < -100 ? 1 : interpolate(f - at, [0, 16], [0, 1], { ...cl, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  return (
+    <AbsoluteFill style={{ transform: `translateY(${(1 - p) * 420}px)`, opacity: Math.min(1, p * 1.4), filter: `drop-shadow(0 0 26px ${glow}55) drop-shadow(0 30px 40px rgba(0,0,0,0.55))` }}>
+      <ARoll matte style={{ position: "absolute", left: FX - FX * sc + dx, top: FY - FY * sc + dy, width: 1920 * sc, height: 1080 * sc }} />
+    </AbsoluteFill>
+  );
+};
+const Arrow: React.FC<{ x: number; y: number; s?: number; rot?: number }> = ({ x, y, s = 1, rot = 0 }) => (
+  <svg width={46 * s} height={56 * s} viewBox="0 0 24 30" style={{ position: "absolute", left: x, top: y, transform: `rotate(${rot}deg)`, transformOrigin: "0 0", filter: `drop-shadow(0 0 ${14 * s}px ${D.cyan}) drop-shadow(0 4px 6px rgba(0,0,0,0.4))` }}><path d="M2 2l18 14-8 1.5 4.5 9-3.5 1.6-4.4-9L2 24z" fill="#fff" stroke="#111" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+);
+const HEAD = { x: 1410, y: 330, rx: 300, ry: 230 };
+/* the flying cursor: out of the screen, one loop round his head, back in to the Notes icon */
+const flyCursor = (f: number) => {
+  const a = C.mouse, l0 = C.mouse + 12, l1 = C.opens - 16, e = C.opens;
+  const [sx, sy] = inPl(1500, 640);
+  const [nx, ny] = inPl(DOCK_X0 + 92 + 38, DOCK_Y + 30);
+  const ease = Easing.bezier(0.45, 0, 0.2, 1);
+  if (f < a || f > e + 8) return null;
+  if (f < l0) { const p = interpolate(f, [a, l0], [0, 1], { ...cl, easing: ease }); return { x: lerp(sx, HEAD.x - HEAD.rx * 0.94, p), y: lerp(sy, HEAD.y - HEAD.ry * 0.34, p), s: 1 + 1.2 * p, behind: false }; }
+  if (f < l1) {
+    const ang = interpolate(f, [l0, l1], [200, 540], { ...cl, easing: Easing.bezier(0.3, 0, 0.7, 1) });
+    const r = (ang * Math.PI) / 180;
+    const dep = Math.sin(r); // bottom (front) when +1
+    return { x: HEAD.x + Math.cos(r) * HEAD.rx, y: HEAD.y + Math.sin(r) * HEAD.ry, s: 2.2 + 0.35 * dep, behind: ang > 255 && ang < 395 };
+  }
+  const p = interpolate(f, [l1, e], [0, 1], { ...cl, easing: ease });
+  return { x: lerp(HEAD.x - HEAD.rx, nx, p), y: lerp(HEAD.y, ny, p), s: 2.2 - 1.2 * p, behind: false };
+};
+const Desktop: React.FC = () => {
   const f = useCurrentFrame();
   const winOpen = C.opens + 8;
   const wp = pop(f, winOpen, 16);
-  const strike = (at: number) => interpolate(f, [at + 6, at + 14], [0, 1], cl);
-  const dim = fade(f, C.nokeyboard - 2, 10);
-  const cursor: [number, number, number, boolean?][] = [
-    [0, 1500, 640], [C.mouse, 1500, 640], [C.mouse + 26, 1220, 420], [C.mouse + 40, 1260, 520], [C.opens, DOCK_X0 + 92 + 38, DOCK_Y + 30], [C.opens + 6, DOCK_X0 + 92 + 38, DOCK_Y + 30, true],
-    [C.types - 2, 760, 330], [C.clicks - 4, 1310, 742], [C.clicks + 1, 1310, 742, true], [C.draws, 1180, 560], [C.nokeyboard, 1500, 760],
-  ];
+  const inner: [number, number, number, boolean?][] = [[0, 1500, 640], [C.mouse, 1500, 640], [C.opens, DOCK_X0 + 92 + 38, DOCK_Y + 30], [C.opens + 6, DOCK_X0 + 92 + 38, DOCK_Y + 30, true],
+    [C.types - 2, 760, 330], [C.clicks - 4, 1310, 742], [C.clicks + 1, 1310, 742, true], [C.draws, 1180, 560], [C.nokeyboard, 1500, 760]];
+  const showInner = f < C.mouse || f >= C.opens + 6;
   return (
     <AbsoluteFill>
       <Wallpaper />
@@ -450,36 +582,59 @@ const Intro: React.FC = () => {
       <Listen y={70} />
       {f >= winOpen && (
         <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, transform: `translate(${(1 - wp) * (DOCK_X0 + 130 - 960)}px, ${(1 - wp) * 420}px) scale(${0.1 + 0.9 * wp})`, transformOrigin: "50% 50%", opacity: Math.min(1, wp * 2) }}>
-          <Win x={480} y={190} w={960} h={680} title="Notes — Poster ideas">
-            <div style={{ padding: "34px 44px", fontFamily: INTER, fontSize: 38, fontWeight: 700, color: "#1d1f24" }}>
+          <Win x={200} y={170} w={1100} h={720} title="Notes — Poster ideas">
+            <div style={{ padding: "34px 44px", fontFamily: INTER, fontSize: 44, fontWeight: 700, color: "#1d1f24" }}>
               <Typed text="Draw a clock for the school poster" a={C.types} b={C.clicks - 4} />
             </div>
-            <div style={{ position: "absolute", left: 790, top: 520, padding: "14px 26px", borderRadius: 12, background: f >= C.clicks + 1 ? "#1f6feb" : "#2f80ff", color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 24, transform: `scale(${f >= C.clicks + 1 && f < C.clicks + 6 ? 0.93 : 1})` }}>Insert drawing</div>
-            <div style={{ position: "absolute", left: 340, top: 140 }}>{f >= C.draws && <Clock size={330} draw={interpolate(f, [C.draws, C.draws + 34], [0, 1], cl)} t={(f - C.draws) / FPS} />}</div>
+            <div style={{ position: "absolute", left: 830, top: 560, padding: "14px 26px", borderRadius: 12, background: f >= C.clicks + 1 ? "#1f6feb" : "#2f80ff", color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 26, transform: `scale(${f >= C.clicks + 1 && f < C.clicks + 6 ? 0.93 : 1})` }}>Insert drawing</div>
+            <div style={{ position: "absolute", left: 360, top: 150 }}>{f >= C.draws && <Clock size={360} draw={interpolate(f, [C.draws, C.draws + 34], [0, 1], cl)} t={(f - C.draws) / FPS} />}</div>
           </Win>
         </div>
       )}
       <Dock bounce={C.opens + 6} />
-      <Ghost keys={cursor} />
-      {/* No keyboard. No mouse. Just your voice. */}
-      <AbsoluteFill style={{ background: `rgba(5,7,12,${0.82 * dim})`, backdropFilter: dim > 0 ? `blur(${16 * dim}px)` : undefined }} />
+      {showInner && <Ghost keys={inner} />}
+    </AbsoluteFill>
+  );
+};
+const Intro: React.FC = () => {
+  const f = useCurrentFrame();
+  const dim = fade(f, C.nokeyboard - 2, 10);
+  /* 3D kicks on each click; a slow push-in the whole time */
+  let kick = 0;
+  [C.opens + 6, C.clicks + 1].forEach((t) => { const r = f - t; if (r >= 0 && r < 20) kick += Math.sin((r / 20) * Math.PI) * (1 - r / 24) * 5; });
+  const push = 1 + f * 0.00035;
+  const cur = flyCursor(f);
+  const strike = (at: number) => interpolate(f, [at + 4, at + 12], [0, 1], cl);
+  const words: [string, number, boolean][] = [["NO KEYBOARD", C.nokeyboard, true], ["NO MOUSE", C.nomouse, true], ["JUST VOICE", C.voice, false]];
+  return (
+    <AbsoluteFill style={{ background: "#05060a" }}>
+      <Dark tint="#16304f" />
+      <AbsoluteFill style={{ transform: `scale(${push})`, transformOrigin: "35% 50%" }}>
+        <AbsoluteFill style={{ perspective: 2200, perspectiveOrigin: "40% 50%" }}>
+          <div style={{ position: "absolute", left: PL.x, top: PL.y, width: 1920, height: 1080, transform: `scale(${PL.s}) rotateY(${7 + kick}deg) rotateX(${-kick * 0.5}deg)`, transformOrigin: "0 0", borderRadius: 30, overflow: "hidden", boxShadow: `0 0 0 10px #1b1d24, 0 60px 160px rgba(0,0,0,0.7), 0 0 120px ${D.cyan}22`, filter: dim > 0 ? `blur(${10 * dim}px) brightness(${1 - 0.6 * dim})` : undefined }}>
+            <Desktop />
+          </div>
+        </AbsoluteFill>
+      </AbsoluteFill>
+      {/* the big words sit behind his head */}
       {f >= C.nokeyboard - 2 && (
-        <div style={{ position: "absolute", left: 0, right: 0, top: 290, display: "flex", justifyContent: "center", gap: 90 }}>
-          {([["key", "Keyboard", C.nokeyboard, true], ["mouse", "Mouse", C.nomouse, true], ["mic", "Voice", C.voice, false]] as const).map(([ic, lab, at, x]) => {
+        <div style={{ position: "absolute", left: 110, top: 110 }}>
+          {words.map(([t, at, x], i) => {
+            if (f < at) return null;
             const p = pop(f, at, 10);
-            if (f < at) return <div key={lab} style={{ width: 340 }} />;
             return (
-              <div key={lab} style={{ width: 340, textAlign: "center", transform: `scale(${0.7 + 0.3 * p})`, opacity: Math.min(1, p * 1.5) }}>
-                <div style={{ position: "relative", width: 230, height: 230, margin: "0 auto", borderRadius: 50, background: x ? "rgba(255,255,255,0.08)" : "rgba(98,230,255,0.16)", border: `3px solid ${x ? "rgba(255,255,255,0.25)" : D.cyan}`, display: "grid", placeItems: "center", boxShadow: x ? "none" : `0 0 70px ${D.cyan}66` }}>
-                  <Ic n={ic} s={140} c={x ? "#cfd4de" : D.cyan} w={2.6} />
-                  {x && <div style={{ position: "absolute", left: 20, top: 113, width: 190 * strike(at), height: 10, borderRadius: 6, background: D.red, transform: "rotate(-35deg)", transformOrigin: "0 50%", marginLeft: 6, marginTop: -60 }} />}
-                </div>
-                <div style={{ marginTop: 30, fontFamily: INTER, fontWeight: 900, fontSize: 64, letterSpacing: -2, color: x ? "#fff" : D.cyan, textDecoration: "none" }}>{x ? "No " : "Just "}{lab.toLowerCase()}</div>
+              <div key={t} style={{ position: "relative", marginTop: i ? 14 : 0, fontFamily: INTER, fontWeight: 900, fontSize: 200, lineHeight: 1, letterSpacing: -9, whiteSpace: "nowrap", color: x ? "#fff" : D.cyan, opacity: Math.min(1, p * 1.6), transform: `translateX(${(1 - p) * -90}px)`, textShadow: x ? "0 8px 50px rgba(0,0,0,0.6)" : `0 0 70px ${D.cyan}88` }}>
+                {t}
+                {x && <div style={{ position: "absolute", left: 0, top: 96, height: 16, borderRadius: 8, background: D.red, width: `${strike(at) * 100}%`, boxShadow: `0 0 20px ${D.red}` }} />}
               </div>
             );
           })}
         </div>
       )}
+      {cur && cur.behind && <Arrow x={cur.x} y={cur.y} s={cur.s} />}
+      <FreeCut />
+      {cur && !cur.behind && <Arrow x={cur.x} y={cur.y} s={cur.s} />}
+      {cur && f >= C.opens + 6 && f < C.opens + 22 && (() => { const r = f - C.opens - 6; const [nx, ny] = inPl(DOCK_X0 + 92 + 38, DOCK_Y + 30); return <div style={{ position: "absolute", left: nx - 40, top: ny - 40, width: 80, height: 80, borderRadius: 99, border: `4px solid ${D.cyan}`, opacity: 1 - r / 16, transform: `scale(${0.3 + r / 12})` }} />; })()}
     </AbsoluteFill>
   );
 };
@@ -515,37 +670,51 @@ const FilmShot: React.FC<{ from: number; zoom?: [number, number]; dur: number; a
     </AbsoluteFill>
   );
 };
+/* "OpenAI just launched it": whip out of the freeze into the AI clip of hands leaving the keyboard */
+const AIC = (f: string) => `b/l2/${f}`;
 const Launched: React.FC = () => {
   const f = useCurrentFrame();
-  const a = C.openai, b = C.called, step = Math.floor((b - a) / 3);
-  const shots = [10.2, 76.0, 107.0];
+  const a = C.openai;
+  const z = interpolate(f - a, [0, C.called - a], [1.12, 1.0], cl);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      {shots.map((s, i) => <FilmShot key={i} from={s} at={a + i * step} dur={step} zoom={[1.08, 1.0]} />)}
-      <Tag at={a}>OpenAI · just launched</Tag>
-      <AbsoluteFill style={{ background: "#fff", opacity: interpolate(f - a, [0, 4], [0.6, 0], cl) }} />
+      <Sequence from={a} durationInFrames={C.called - a + 2} layout="none">
+        <OffthreadVideo muted src={staticFile(AIC("ai_hands.mp4"))} startFrom={sec(0.25)} playbackRate={1.25} style={{ position: "absolute", width: 1920, height: 1080, transform: `scale(${z})` }} />
+      </Sequence>
+      <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(0,0,0,0.75), transparent 60%)" }} />
+      <LogoPop at={a + 3} n="chatgpt" x={110} y={380} s={110} bg="#fff" label={<>OpenAI <span style={{ color: D.cyan }}>just launched it</span></>} />
+      <Tag at={a + 6} y={52}>AI-generated scene</Tag>
+      <Whip at={a} />
     </AbsoluteFill>
   );
 };
+/* "and it's called…": black, then the AI skydiver dives into a laptop screen (speed ramp: fast, then slow-mo into the ripple) */
 const Called: React.FC = () => {
   const f = useCurrentFrame();
   const r = f - C.called;
+  const d0 = C.called + 10, d1 = d0 + 20;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <AbsoluteFill style={{ background: `radial-gradient(${200 + r * 14}px ${120 + r * 6}px at 50% 52%, rgba(98,230,255,${0.08 + 0.004 * r}), transparent 70%)` }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 470, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 92, letterSpacing: -2, color: "#fff", opacity: fade(f, C.called, 6) }}>
+      <Sequence from={d0} durationInFrames={d1 - d0} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(0.2)} playbackRate={2.2} style={{ position: "absolute", width: 1920, height: 1080 }} /></Sequence>
+      <Sequence from={d1} durationInFrames={C.sky - d1 + 2} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(2.4)} playbackRate={1.0} style={{ position: "absolute", width: 1920, height: 1080, transform: `scale(${interpolate(f, [d1, C.sky], [1, 1.35], cl)})` }} /></Sequence>
+      <AbsoluteFill style={{ background: `rgba(0,0,0,${interpolate(r, [0, 10, 14], [1, 1, 0.25], cl)})` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 460, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 92, letterSpacing: -2, color: "#fff", opacity: fade(f, C.called, 6) * (1 - fade(f, d1 + 6, 10)), textShadow: "0 6px 40px rgba(0,0,0,0.8)" }}>
         it's called<span style={{ color: D.cyan }}>{".".repeat(1 + (Math.floor(r / 9) % 3))}</span>
       </div>
+      <AbsoluteFill style={{ background: "#dff8ff", opacity: interpolate(f, [C.sky - 6, C.sky], [0, 0.9], cl) }} />
+      {f >= d0 && <Tag at={d0} y={52}>AI-generated scene</Tag>}
     </AbsoluteFill>
   );
 };
+/* flash into OpenAI's own neon SKYDIVE title; then he pops up in front of it (the title stays behind his head) */
 const Reveal: React.FC = () => {
   const f = useCurrentFrame();
   const r = f - C.sky;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <FilmShot from={37.55} at={C.sky - 2} dur={C.notnew - C.sky + 8} zoom={[1.18, 1.0]} />
+      <FilmShot from={38.8} at={C.sky - 2} dur={C.notnew - C.sky + 8} zoom={[1.18, 1.0]} />
       <AbsoluteFill style={{ background: "#dff8ff", opacity: interpolate(r, [-2, 0, 7], [0, 0.95, 0], cl), mixBlendMode: "screen" }} />
+      {f >= C.now - 2 && <><AbsoluteFill style={{ background: `linear-gradient(to top, rgba(0,0,0,${0.5 * fade(f, C.now, 10)}), transparent 55%)` }} /><FreeCut dx={470} dy={60} sc={0.95} at={C.now - 2} /></>}
       <Src at={C.sky + 10}>OpenAI · “Introducing Skydive” launch film</Src>
     </AbsoluteFill>
   );
@@ -638,6 +807,7 @@ const ClockDemo: React.FC<{ mode: "teaser" | "demo" }> = ({ mode }) => {
       <div style={{ position: "absolute", left: 74 + (1920 - 74 - 560) / 2 - 360, top: 56 + (1024 - 720) / 2, width: 720, height: 720, background: "#fff", boxShadow: "0 20px 60px rgba(0,0,0,0.5)", transform: `scale(${board})`, display: "grid", placeItems: "center" }}>
         {(teaser || f >= nth(C.square, 4)) && <Clock size={640} draw={draw} swiss={swiss} t={(f - a0) / FPS} />}
       </div>
+      {!teaser && <LogoPop at={C.illus} until={C.square} n="illustrator" x={110} y={860} s={80} bg="#1b1b1b" label="Adobe Illustrator" />}
       {!teaser && f >= C.illus && f < nth(C.square, 4) && <Listen x={1100} y={92} label="Make a new square document…" />}
       <Ghost keys={teaser ? [[0, 1300, 900]] : [[C.illus, 1200, 900], [nth(C.square, 3), 700, 400, true], [C.school, 760, 560], [C.ideas, 1500, 300], [C.wrote, 1580, 330, true], [C.built, 900, 500], [C.point, 1000, 600]]} />
       <Tag at={a0} y={80} x={110}>Recreation of OpenAI's live demo</Tag>
@@ -720,12 +890,12 @@ const WhatItIs: React.FC = () => {
         <FilmShot from={0.2} at={C.ch1} dur={C.button - C.ch1 + 4} zoom={[1.0, 1.12]} />
         <Pop at={C.newmode} x={120} y={760} from="left">
           <div style={{ display: "flex", gap: 14, alignItems: "center", background: "rgba(8,10,16,0.82)", padding: "18px 28px", borderRadius: 20, fontFamily: INTER, fontWeight: 900, fontSize: 52, color: "#fff", letterSpacing: -1.5 }}>
-            <Ic n="apple" s={50} c="#fff" />A new mode in the <Hi>ChatGPT desktop app</Hi>
+            <Logo n="chatgpt" s={58} style={{ background: "#fff", borderRadius: 14, padding: 6 }} />A new mode in the <Hi>ChatGPT desktop app</Hi> on <Logo n="apple" s={50} />
           </div>
         </Pop>
         <Src at={C.ch1}>Footage: OpenAI</Src>
       </>}
-      {f >= C.button && f < C.talk && <>
+      {f >= C.button && f < C.talk && <Fly at={C.button} from="right" tilts={[C.button + 22]}>
         <ChatApp press={C.button + 22} listenFrom={C.button + 26} />
         <Ghost keys={[[C.button, 900, 600], [C.button + 18, 180 + 330 - 22 - 31, 80 + 50 + 830 - 22 - 31], [C.button + 22, 180 + 330 - 22 - 31, 80 + 50 + 830 - 22 - 31, true], [C.see, 1100, 520]]} />
         <div style={{ position: "absolute", left: 560, top: 560, display: "flex", flexWrap: "wrap", gap: 18, width: 1100 }}>
@@ -736,7 +906,7 @@ const WhatItIs: React.FC = () => {
           })}
         </div>
         <Tag at={C.button}>Recreation</Tag>
-      </>}
+      </Fly>}
       {f >= C.talk && f < C.interrupt && <TalkOrType />}
     </AbsoluteFill>
   );
@@ -888,6 +1058,7 @@ const Mail: React.FC = () => {
         </AbsoluteFill>
       )}
       <Tag at={C.gmail}>Recreation of OpenAI's live demo</Tag>
+      <LogoPop at={C.gmail + 4} n="gmail" x={1700} y={90} s={80} />
       {f >= C.detail && f < C.stopped && <Pop at={C.detail} x={1180} y={850} from="right"><div style={{ background: D.warm, color: "#111", fontFamily: INTER, fontWeight: 900, fontSize: 40, padding: "12px 24px", borderRadius: 14 }}>The detail I really like 👇</div></Pop>}
     </AbsoluteFill>
   );
@@ -911,6 +1082,18 @@ const Chip: React.FC<{ on: boolean; icon: string; children: React.ReactNode; c?:
   <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderRadius: 14, background: on ? c : "#EEF1F7", color: on ? "#fff" : L.mut, fontWeight: 800, fontSize: 28, transition: "none" }}><Ic n={icon} s={30} c={on ? "#fff" : L.mut} />{children}</div>
 );
 
+/* data flowing along a line (packets), used to make the "why it's fast" cards move */
+const Flow: React.FC<{ at: number; w: number; c?: string; speed?: number; n?: number; label?: string }> = ({ at, w, c = L.blue, speed = 9, n = 9, label }) => {
+  const f = useCurrentFrame();
+  const o = fade(f, at, 10);
+  return (
+    <div style={{ position: "relative", width: w, height: 26, marginTop: 14, opacity: o }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 12, height: 3, borderRadius: 3, background: `${c}33` }} />
+      {Array.from({ length: n }).map((_, i) => { const x = ((f - at) * speed + (i * w) / n) % w; return <div key={i} style={{ position: "absolute", left: x, top: 6 + (i % 2) * 2, width: 34, height: 12, borderRadius: 6, background: c, opacity: Math.min(1, x / 60, (w - x) / 60) }} />; })}
+      {label && <div style={{ position: "absolute", right: 0, top: -30, fontFamily: MONO, fontWeight: 700, fontSize: 20, color: c }}>{label}</div>}
+    </div>
+  );
+};
 const WhyFast: React.FC = () => {
   const f = useCurrentFrame();
   const act = f >= C.n3 ? 2 : f >= C.n2 ? 1 : 0;
@@ -919,21 +1102,23 @@ const WhyFast: React.FC = () => {
     <AbsoluteFill>
       <Board />
       <LHead at={C.ch3 + 30} kicker="OpenAI explained" title={<>3 pieces that make it <span style={{ color: L.blue }}>fast</span></>} />
-      <LCard at={C.n1} x={90} y={270} w={1060} active={act === 0 || all}>
+      <LCard at={C.n1} x={90} y={236} w={1060} active={act === 0 || all}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}><Num n={1} /><div style={{ fontWeight: 900, fontSize: 44, letterSpacing: -1.2 }}>Speed has to be everywhere</div></div>
         <div style={{ display: "flex", gap: 14, marginTop: 18 }}>
           <Chip on={f >= C.model} icon="brain">Model</Chip><Chip on={f >= nth(C.model, 2)} icon="net">Network</Chip><Chip on={f >= nth(C.model, 4)} icon="screen">App on your Mac</Chip>
         </div>
+        {f >= C.model && <Flow at={C.model} w={990} speed={f >= nth(C.model, 6) ? 22 : 8} label={f >= nth(C.model, 6) ? "all fast" : undefined} />}
       </LCard>
-      <LCard at={C.n2} x={90} y={500} w={1060} active={act === 1 || all}>
+      <LCard at={C.n2} x={90} y={486} w={1060} active={act === 1 || all}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}><Num n={2} /><div style={{ fontWeight: 900, fontSize: 44, letterSpacing: -1.2 }}>It hears you natively</div></div>
         <div style={{ display: "flex", gap: 14, marginTop: 18, alignItems: "center" }}>
           <Chip on={f >= C.voicegoes} icon="mic">Your voice</Chip><Ic n="arrow" s={44} c={L.blue} />
           <div style={{ position: "relative" }}><Chip on={false} icon="type">Text</Chip>{f >= C.nottext && <div style={{ position: "absolute", left: -6, right: -6, top: "50%", height: 6, background: L.red, borderRadius: 4, transform: `scaleX(${fade(f, C.nottext, 8)})`, transformOrigin: "0 50%" }} />}</div>
           <Ic n="arrow" s={44} c={L.blue} /><Chip on={f >= C.voicegoes + 10} icon="brain">Model</Chip>
         </div>
+        {f >= C.voicegoes && <div style={{ display: "flex", alignItems: "center", gap: 3, height: 40, marginTop: 12, opacity: fade(f, C.voicegoes) }}>{Array.from({ length: 70 }).map((_, i) => { const x = i / 70; const head = ((f - C.voicegoes) / 40) % 1.2; const on = x < head; return <div key={i} style={{ width: 11, borderRadius: 4, background: on ? L.blue : "#E4E8F2", height: 6 + Math.abs(Math.sin(i * 0.9 + f / 3)) * (on ? 30 : 6) }} />; })}</div>}
       </LCard>
-      <LCard at={C.n3} x={90} y={730} w={1060} active={act === 2 || all}>
+      <LCard at={C.n3} x={90} y={784} w={1060} active={act === 2 || all}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}><Num n={3} /><div style={{ fontWeight: 900, fontSize: 44, letterSpacing: -1.2 }}>Watches your screen like <span style={{ color: L.blue }}>live video</span></div></div>
         <div style={{ display: "flex", gap: 8, marginTop: 18, alignItems: "center" }}>
           {Array.from({ length: 12 }).map((_, i) => <div key={i} style={{ width: 52, height: 36, borderRadius: 6, background: f >= C.n3 + i * 2 ? L.blue : "#E4E8F2", opacity: f >= C.notone ? 0.3 + 0.7 * ((Math.floor(f / 2) + i) % 12 === 0 ? 1 : 0.5) : 1 }} />)}
@@ -1040,6 +1225,16 @@ const Safety: React.FC = () => {
         {node(C.slower, 670, 560, "search", "Slower system", "takes a closer look", L.vio)}
         {arrow(C.goes, 580, 590, 180)}
         {node(C.goes, 90, 560, "check", "Action goes through", "only after the check", L.green)}
+        {f >= C.checker && f < C.slower && (() => { const x = 670 + ((f - C.checker) * 14) % 470; return <div style={{ position: "absolute", left: x, top: 300, width: 6, height: 120, borderRadius: 4, background: L.blue, boxShadow: `0 0 24px ${L.blue}`, opacity: 0.8 }} />; })()}
+        {(() => {
+          const pts: [number, number, number][] = [[C.checker - 10, 325, 300], [C.checker + 6, 905, 300], [C.risky, 905, 300], [C.slower + 6, 905, 560], [C.goes - 4, 905, 560], [C.goes + 8, 325, 560]];
+          if (f < pts[0][0]) return null;
+          let i = 0; while (i + 1 < pts.length && pts[i + 1][0] <= f) i++;
+          const A = pts[i], B = pts[Math.min(pts.length - 1, i + 1)];
+          const p = B[0] === A[0] ? 1 : interpolate(f, [A[0], B[0]], [0, 1], { ...cl, easing: EASE });
+          const col = f >= C.goes + 8 ? L.green : f >= C.risky ? L.red : L.blue;
+          return <div style={{ position: "absolute", left: lerp(A[1], B[1], p) - 12, top: lerp(A[2], B[2], p) - 12, width: 24, height: 24, borderRadius: 99, background: col, boxShadow: `0 0 0 6px ${col}33, 0 0 30px ${col}`, zIndex: 5 }} />;
+        })()}
       </>}
       {!flowOn && <>
         <LHead at={C.pause} kicker="Safety · you stay in charge" title={<>It <span style={{ color: L.blue }}>pauses</span>. You take over.</>} />
@@ -1075,11 +1270,14 @@ const Privacy: React.FC = () => {
       <Board />
       {!tabs && <>
         <LHead at={C.catch2} kicker="Privacy · the catch" title={<>What's kept — and <span style={{ color: L.red }}>when</span></>} />
-        <LCard at={C.notsaved - 20} x={90} y={290} w={500} h={500} accent={L.green}>
+        <LCard at={C.catch2 + 30} x={90} y={290} w={500} h={500} accent={L.green}>
           <div style={{ fontWeight: 900, fontSize: 34, color: L.green, letterSpacing: 1 }}>NOT SAVED</div>
-          {([["image", "Screen images", 0], ["film", "Live video", 1], ["mic", "Mic audio", 2]] as const).map(([ic, t, i]) => (
-            <div key={t} style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 26, opacity: fade(f, C.notsaved - 20 + i * 8) }}><Ic n={ic} s={46} c={L.ink} /><span style={{ fontWeight: 800, fontSize: 38 }}>{t}</span><span style={{ marginLeft: "auto" }}><Ic n="check" s={40} c={L.green} w={5} /></span></div>
-          ))}
+          {([["image", "Screen images", 0], ["film", "Live video", 1], ["mic", "Mic audio", 2]] as const).map(([ic, t, i]) => {
+            const d0 = C.notsaved + 22 + i * 7;
+            const dp = interpolate(f, [d0, d0 + 14], [0, 1], { ...cl, easing: Easing.bezier(0.5, 0, 0.9, 0.6) });
+            return <div key={t} style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 26, opacity: fade(f, C.catch2 + 40 + i * 28) * (1 - dp * 0.9), transform: `translate(${dp * (180 - i * 20)}px, ${dp * (300 - i * 90)}px) scale(${1 - dp * 0.6}) rotate(${dp * 25}deg)` }}><Ic n={ic} s={46} c={L.ink} /><span style={{ fontWeight: 800, fontSize: 38 }}>{t}</span></div>;
+          })}
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 26, display: "flex", flexDirection: "column", alignItems: "center", opacity: fade(f, C.notsaved + 8), transform: `scale(${1 + 0.08 * [0, 1, 2].reduce((m, i) => { const r = f - (C.notsaved + 36 + i * 7); return m + (r >= 0 && r < 8 ? Math.sin((r / 8) * Math.PI) : 0); }, 0)})` }}><Ic n="trash" s={86} c={L.green} w={3} /><div style={{ fontWeight: 800, fontSize: 24, color: L.green, marginTop: 4 }}>not kept</div></div>
         </LCard>
         <LCard at={C.flags} x={630} y={290} w={520} h={500} accent={L.red}>
           <div style={{ fontWeight: 900, fontSize: 30, color: L.red, letterSpacing: 1 }}>IF A SAFETY CHECK FLAGS IT,<br />OPENAI MAY KEEP</div>
@@ -1118,10 +1316,10 @@ const Access: React.FC = () => {
       {stage === 0 && <>
         <LHead at={C.ch5 + 40} kicker="Who can use it" title="Platforms" />
         <LCard at={C.mac} x={90} y={300} w={500} h={300} accent={L.green}>
-          <Ic n="apple" s={90} c={L.ink} /><div style={{ fontWeight: 900, fontSize: 56, marginTop: 14 }}>Mac</div><div style={{ fontWeight: 800, fontSize: 30, color: L.green }}>✓ available now</div>
+          <div style={{ transform: `rotate(${(1 - pop(f, C.mac, 16)) * -40}deg) scale(${pop(f, C.mac, 16)})` }}><Logo n="apple" s={90} c={L.ink} /></div><div style={{ fontWeight: 900, fontSize: 56, marginTop: 14 }}>Mac</div><div style={{ fontWeight: 800, fontSize: 30, color: L.green }}>✓ available now</div>
         </LCard>
         <LCard at={C.windows} x={630} y={300} w={500} h={300} accent={L.gold}>
-          <Ic n="win" s={90} c={L.mut} /><div style={{ fontWeight: 900, fontSize: 56, marginTop: 14 }}>Windows</div><div style={{ fontWeight: 800, fontSize: 30, color: L.gold }}>coming{f >= C.nodate ? " · no date yet" : ""}</div>
+          <div style={{ opacity: 0.45 + 0.25 * Math.sin(f / 8), filter: "grayscale(0.4)", transform: `scale(${pop(f, C.windows, 16)})` }}><Logo n="windows" s={90} /></div><div style={{ fontWeight: 900, fontSize: 56, marginTop: 14 }}>Windows</div><div style={{ fontWeight: 800, fontSize: 30, color: L.gold }}>coming{f >= C.nodate ? " · no date yet" : ""}</div>
         </LCard>
       </>}
       {stage === 1 && <>
@@ -1140,19 +1338,21 @@ const Access: React.FC = () => {
       </>}
       {stage === 2 && f < C.start && <>
         <LHead at={C.limits} kicker="What it costs" title={<>Uses your normal <span style={{ color: L.blue }}>ChatGPT limits</span></>} />
-        <LCard at={C.p100} x={90} y={300} w={500} h={380} accent={L.blue}>
+        <LCard at={C.p100} x={90} y={290} w={500} h={404} accent={L.blue}>
           <div style={{ fontWeight: 800, fontSize: 30, color: L.mut }}>Pro</div>
-          <div style={{ fontWeight: 900, fontSize: 96, letterSpacing: -4 }}>$100<span style={{ fontSize: 36, color: L.mut }}>/mo</span></div>
-          <div style={{ fontWeight: 900, fontSize: 44, color: L.blue, marginTop: 20, opacity: fade(f, C.h5) }}>~5 h of Skydive</div>
+          <div style={{ fontWeight: 900, fontSize: 96, letterSpacing: -4, fontVariantNumeric: "tabular-nums" }}>${Math.round(interpolate(f, [C.p100, C.p100 + 20], [0, 100], { ...cl, easing: EASE }))}<span style={{ fontSize: 36, color: L.mut }}>/mo</span></div>
+          <div style={{ fontWeight: 900, fontSize: 44, color: L.blue, marginTop: 16, opacity: fade(f, C.h5) }}>~5 h of Skydive</div>
           <div style={{ fontWeight: 700, fontSize: 28, color: L.mut, opacity: fade(f, C.h5) }}>a week</div>
+          <div style={{ marginTop: 12, height: 18, borderRadius: 9, background: "#EEF1F7", overflow: "hidden" }}><div style={{ height: "100%", width: `${interpolate(f, [C.h5, C.h5 + 24], [0, 20], { ...cl, easing: EASE })}%`, background: L.blue }} /></div>
         </LCard>
-        <LCard at={C.p500} x={630} y={300} w={520} h={380} accent={L.vio}>
+        <LCard at={C.p500} x={630} y={290} w={520} h={404} accent={L.vio}>
           <div style={{ fontWeight: 800, fontSize: 30, color: L.mut }}>Pro</div>
-          <div style={{ fontWeight: 900, fontSize: 96, letterSpacing: -4 }}>$500<span style={{ fontSize: 36, color: L.mut }}>/mo</span></div>
-          <div style={{ fontWeight: 900, fontSize: 44, color: L.vio, marginTop: 20, opacity: fade(f, C.h25) }}>~25 h · Default</div>
+          <div style={{ fontWeight: 900, fontSize: 96, letterSpacing: -4, fontVariantNumeric: "tabular-nums" }}>${Math.round(interpolate(f, [C.p500, C.p500 + 24], [0, 500], { ...cl, easing: EASE }))}<span style={{ fontSize: 36, color: L.mut }}>/mo</span></div>
+          <div style={{ fontWeight: 900, fontSize: 44, color: L.vio, marginTop: 16, opacity: fade(f, C.h25) }}>~25 h · Default</div>
+          <div style={{ marginTop: 10, height: 18, borderRadius: 9, background: "#EEF1F7", overflow: "hidden" }}><div style={{ height: "100%", width: `${interpolate(f, [C.h25, C.h25 + 30], [0, 100], { ...cl, easing: EASE })}%`, background: L.vio }} /></div>
           <div style={{ marginTop: 12, display: "inline-flex", gap: 8, alignItems: "center", padding: "8px 16px", borderRadius: 12, background: L.vio, color: "#fff", fontWeight: 900, fontSize: 28, opacity: fade(f, C.fastest) }}><Ic n="bolt" s={28} c="#fff" />only plan with Fastest mode</div>
         </LCard>
-        <LCard at={C.plus} x={90} y={710} w={1060} accent={L.gold}>
+        <LCard at={C.plus} x={90} y={722} w={1060} accent={L.gold}>
           <div style={{ display: "flex", alignItems: "center", gap: 20 }}><Ic n="gift" s={60} c={L.gold} />
             <div><div style={{ fontWeight: 900, fontSize: 36 }}>Plus & Business Standard: some free time over the holidays</div><div style={{ fontWeight: 700, fontSize: 26, color: L.mut, opacity: fade(f, C.notout) }}>said in the launch stream · details not out yet</div></div></div>
         </LCard>
@@ -1176,6 +1376,7 @@ const PROMPTS: [K, string, string][] = [
   ["p4", "chart", "I've never used Excel. Show me on screen, step by step, how to make a pie chart — and circle each button before you click it."],
   ["p5", "note", "Open my Notes app and turn the notes from today's meeting into a to-do list."],
 ];
+const APPC = ["#3b82f6", "#EA4335", "#7D2AE8", "#107C41", "#E9B949"];
 const Prompts: React.FC = () => {
   const f = useCurrentFrame();
   let cur = -1;
@@ -1199,11 +1400,15 @@ const Prompts: React.FC = () => {
             <div style={{ position: "absolute", left: 120, top: 90, display: "flex", gap: 14 }}>
               {PROMPTS.map((_, i) => <div key={i} style={{ width: 70, height: 70, borderRadius: 18, display: "grid", placeItems: "center", fontFamily: MONO, fontWeight: 700, fontSize: 34, background: i === cur ? D.cyan : i < cur ? "rgba(98,230,255,0.25)" : "rgba(255,255,255,0.08)", color: i === cur ? "#06121a" : "#fff" }}>{i + 1}</div>)}
             </div>
-            <Pop at={a} x={120} y={260} w={1680} from="up">
-              <div style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: INTER, fontWeight: 800, fontSize: 30, letterSpacing: 3, color: D.cyan }}><Ic n={ic} s={44} c={D.cyan} />PROMPT {cur + 1}</div>
-              <div style={{ marginTop: 26, background: "#fff", borderRadius: 40, padding: "40px 50px", display: "flex", gap: 30, alignItems: "flex-start", boxShadow: `0 0 120px ${D.cyan}33` }}>
-                <div style={{ width: 70, height: 70, borderRadius: 99, flex: "none", background: `conic-gradient(from ${f * 6}deg, #4aa8ff, #a98bff, #62e6ff, #4aa8ff)` }} />
-                <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: text.length > 100 ? 54 : 62, lineHeight: 1.18, color: "#111", letterSpacing: -1.2 }}><Typed text={text} a={words} b={ends[cur] - 14} /></div>
+            <Pop at={a} x={120} y={250} w={1680} from="up">
+              <div style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: INTER, fontWeight: 800, fontSize: 30, letterSpacing: 3, color: D.cyan }}>
+                <div style={{ width: 64, height: 64, borderRadius: 16, display: "grid", placeItems: "center", background: k === "p2" ? "#fff" : APPC[cur], transform: `rotate(${(1 - pop(f, a + 4, 14)) * -90}deg) scale(${pop(f, a + 4, 14)})` }}>{k === "p2" ? <Logo n="gmail" s={42} /> : <Ic n={ic} s={40} c="#fff" />}</div>PROMPT {cur + 1}
+              </div>
+              <div style={{ perspective: 1800, marginTop: 26 }}>
+                <div style={{ background: "#fff", borderRadius: 40, padding: "40px 50px", display: "flex", gap: 30, alignItems: "flex-start", boxShadow: `0 40px 120px ${D.cyan}33`, transform: `rotateX(${(1 - pop(f, a, 18)) * 22}deg) rotateY(${Math.sin((f - a) / 50) * 2}deg)`, transformOrigin: "50% 0" }}>
+                  <div style={{ width: 70, height: 70, borderRadius: 20, flex: "none", background: "#fff", border: "2px solid #eee", display: "grid", placeItems: "center" }}><Logo n="chatgpt" s={50} /></div>
+                  <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: text.length > 100 ? 54 : 62, lineHeight: 1.18, color: "#111", letterSpacing: -1.2 }}><Typed text={text} a={words} b={ends[cur] - 14} /></div>
+                </div>
               </div>
             </Pop>
           </>
@@ -1259,7 +1464,7 @@ const Moment: React.FC = () => {
         <Sequence from={INS_AT + GAP} durationInFrames={INS} layout="none"><OffthreadVideo src={staticFile(SD)} startFrom={sec(SD_IN)} style={{ position: "absolute", width: 1920, height: 1080 }} /></Sequence>
         {sdShot(147.6, INS_AT + GAP + INS, C.workback - (INS_AT + GAP + INS))}
         {sdShot(233.6, C.workback, C.ch8 - C.workback + 6)}
-        <Pop at={C.video} until={C.cut} x={90} y={70} from="left"><div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 62, color: "#fff", textShadow: "0 4px 24px #000" }}>Danny & Steve · editing in <span style={{ color: "#9999FF" }}>Premiere Pro</span>, by voice</div></Pop>
+        <Pop at={C.video} until={C.cut} x={90} y={70} from="left"><div style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: INTER, fontWeight: 900, fontSize: 62, color: "#fff", textShadow: "0 4px 24px #000" }}>Danny & Steve · editing in <Logo n="premiere" s={70} /><span style={{ color: "#9999FF" }}>Premiere Pro</span>, by voice</div></Pop>
         {[[C.cut, "“Cut here”"], [C.zoom, "“Zoom in on Danny”"], [C.raise, "“Raise Steve's audio by 2”"], [C.exp, "“Export”"]].map(([at, t], i, arr) => (
           <Pop key={i} at={at as number} until={(arr[i + 1]?.[0] as number) ?? INS_AT + GAP} x={90} y={180} from="left"><div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 64, background: "rgba(0,0,0,0.65)", color: "#fff", padding: "10px 24px", borderRadius: 16 }}>{t as string}</div></Pop>
         ))}
@@ -1286,33 +1491,91 @@ const NextVideo: React.FC = () => {
         <Pop at={C.chatbots + 16} x={0} y={0} style={{ position: "relative" }}><div style={{ width: 520, height: 300, borderRadius: 30, background: "rgba(169,139,255,0.14)", border: `3px solid ${D.vio}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, fontFamily: INTER, fontWeight: 900, fontSize: 50, color: "#fff", boxShadow: `0 0 80px ${D.vio}44` }}><Ic n="robot" s={100} c={D.vio} />Agent: does</div></Pop>
       </div>
       {f >= C.everyapp && <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 18 }}>
-        {DOCK_APPS.map(([c, n], i) => { const p = pop(f, C.everyapp + i * 3, 8); return <div key={i} style={{ width: 90, height: 90, borderRadius: 22, background: c, display: "grid", placeItems: "center", transform: `scale(${p})`, position: "relative" }}><Ic n={n} s={52} c="#fff" /><div style={{ position: "absolute", right: -8, top: -8, width: 34, height: 34, borderRadius: 99, background: D.vio, display: "grid", placeItems: "center", opacity: fade(f, C.everyapp + 30 + i * 2) }}><Ic n="sparkle" s={22} c="#fff" /></div></div>; })}
+        {(["chatgpt", "gmail", "chrome", "illustrator", "photoshop", "premiere", "youtube", "instagram"] as const).map((n, i) => { const p = pop(f, C.everyapp + i * 3, 8); return <div key={i} style={{ width: 90, height: 90, borderRadius: 22, background: "#fff", display: "grid", placeItems: "center", transform: `scale(${p}) translateY(${Math.sin((f + i * 6) / 10) * 4}px)`, position: "relative" }}><Logo n={n} s={58} /><div style={{ position: "absolute", right: -8, top: -8, width: 34, height: 34, borderRadius: 99, background: D.vio, display: "grid", placeItems: "center", opacity: fade(f, C.everyapp + 30 + i * 2) }}><Ic n="sparkle" s={22} c="#fff" /></div></div>; })}
       </div>}
     </AbsoluteFill>
   );
 };
-const SubscribeBtn: React.FC<{ at: number; click: number; bell: number }> = ({ at, click, bell }) => {
+const SubscribeBtn: React.FC<{ at: number; click: number; bell: number; x?: number; y?: number }> = ({ at, click, bell, x = 560, y = 430 }) => {
   const f = useCurrentFrame();
   const done = f >= click;
   const ring = f >= bell ? Math.sin((f - bell) * 1.3) * 18 * Math.max(0, 1 - (f - bell) / 24) : 0;
   return (
-    <Pop at={at} x={560} y={430} w={800} from="scale">
-      <div style={{ display: "flex", gap: 22, justifyContent: "center", alignItems: "center" }}>
+    <Pop at={at} x={x} y={y} w={800} from="scale">
+      <div style={{ display: "flex", gap: 22, justifyContent: "flex-start", alignItems: "center" }}>
         <div style={{ padding: "26px 54px", borderRadius: 999, background: done ? "#2b2b2b" : "#FF0033", color: "#fff", fontFamily: INTER, fontWeight: 900, fontSize: 56, transform: `scale(${f >= click && f < click + 6 ? 0.92 : 1})` }}>{done ? "Subscribed" : "Subscribe"}</div>
         <div style={{ width: 120, height: 120, borderRadius: 99, background: "#fff", display: "grid", placeItems: "center", transform: `rotate(${ring}deg)` }}><Ic n="bell" s={70} c={f >= bell ? "#FF0033" : "#222"} /></div>
       </div>
     </Pop>
   );
 };
+/* like + share: a YouTube-style action bar; the ghost cursor comes back and clicks Like on "hit like" */
+const ActionBar: React.FC = () => {
+  const f = useCurrentFrame();
+  const liked = f >= C.like + 4;
+  const lp = pop(f, C.like + 4, 10);
+  const X = 90, Y = 840;
+  return (
+    <>
+      <Pop at={C.cta + 6} x={X} y={Y} from="up">
+        <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: liked ? "#fff" : "rgba(30,32,40,0.9)", color: liked ? "#0F0F0F" : "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 36, transform: `scale(${liked ? 1 + 0.12 * Math.sin(Math.min(1, lp) * Math.PI) : 1})` }}><Ic n="thumb" s={44} c={liked ? "#0F0F0F" : "#fff"} />{liked ? "Liked" : "Like"}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: f >= C.share + 6 ? D.green : "rgba(30,32,40,0.9)", color: f >= C.share + 6 ? "#062016" : "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 36 }}><Ic n="share" s={40} c={f >= C.share + 6 ? "#062016" : "#fff"} />Share with one friend</div>
+        </div>
+      </Pop>
+      {liked && f < C.like + 30 && Array.from({ length: 10 }).map((_, i) => { const r = f - C.like - 4; const an = (i / 10) * Math.PI * 2; return <div key={i} style={{ position: "absolute", left: X + 70 + Math.cos(an) * r * 6, top: Y + 40 + Math.sin(an) * r * 6, width: 12, height: 12, borderRadius: 99, background: i % 2 ? D.cyan : "#fff", opacity: 1 - r / 26 }} />; })}
+      <Ghost keys={[[C.cta, 1900, 1100], [C.like - 6, X + 70, Y + 40], [C.like + 4, X + 70, Y + 40, true], [C.share, X + 330, Y + 40], [C.share + 6, X + 330, Y + 40, true], [C.comments, X + 360, Y + 60]]} />
+    </>
+  );
+};
+/* next video: a 3D thumbnail flies in beside him */
+const NextThumb: React.FC<{ at: number }> = ({ at }) => {
+  const f = useCurrentFrame();
+  const p = interpolate(f - at, [0, 24], [0, 1], { ...cl, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  if (f < at) return null;
+  const ry = lerp(60, 14, p) + Math.sin((f - at) / 30) * 3, rx = lerp(-20, 4, p);
+  return (
+    <div style={{ position: "absolute", left: 70, top: 270, perspective: 1600 }}>
+      <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 26, letterSpacing: 3, color: D.vio, marginBottom: 14, opacity: fade(f, at + 10) }}>NEXT VIDEO ▸</div>
+      <div style={{ width: 640, height: 360, borderRadius: 22, overflow: "hidden", position: "relative", transform: `translateX(${(1 - p) * -500}px) rotateY(${ry}deg) rotateX(${rx}deg)`, transformOrigin: "0 50%", boxShadow: `0 40px 90px rgba(0,0,0,0.6), 0 0 60px ${D.vio}55`, background: "linear-gradient(135deg, #1b1240, #3a1f8a 60%, #0c0a24)", opacity: Math.min(1, p * 2) }}>
+        <div style={{ position: "absolute", right: -40, top: 40, opacity: 0.9 }}><Ic n="robot" s={330} c={D.vio} w={2.2} /></div>
+        <div style={{ position: "absolute", left: 34, top: 40, width: 420, fontFamily: INTER, fontWeight: 900, fontSize: 66, lineHeight: 1, letterSpacing: -2.5, color: "#fff" }}>What AI <span style={{ color: D.cyan }}>agents</span> really are</div>
+        <div style={{ position: "absolute", left: 34, bottom: 30, display: "flex", gap: 10 }}>{(["chatgpt", "gmail", "chrome"] as const).map((n) => <div key={n} style={{ width: 54, height: 54, borderRadius: 14, background: "#fff", display: "grid", placeItems: "center" }}><Logo n={n} s={36} /></div>)}</div>
+        <div style={{ position: "absolute", right: 14, bottom: 12, background: "rgba(0,0,0,0.8)", color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 20, padding: "3px 8px", borderRadius: 6 }}>coming soon</div>
+      </div>
+    </div>
+  );
+};
+/* subscribe: channel card + the cursor clicks Subscribe and the bell; he pops up in front on the right */
+const SubEnd: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = C.subscribe - 4, click = C.subscribe + 22;
+  return (
+    <AbsoluteFill>
+      <Dark tint="#2a0d14" />
+      <Pop at={a} x={110} y={250} from="left">
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          <div style={{ width: 120, height: 120, borderRadius: 99, background: `linear-gradient(135deg, ${D.cyan}, ${D.blue})`, display: "grid", placeItems: "center", fontFamily: INTER, fontWeight: 900, fontSize: 54, color: "#06121a" }}>K</div>
+          <div><div style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: INTER, fontWeight: 900, fontSize: 60, color: "#fff", letterSpacing: -2 }}>AI with Kalyan <Logo n="youtube" s={56} /></div><div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 28, color: D.mut }}>AI tools, tested and explained simply</div></div>
+        </div>
+      </Pop>
+      <SubscribeBtn at={a + 4} click={click} bell={C.bell} x={110} y={450} />
+      <Ghost keys={[[a, 900, 1000], [click - 8, 300, 510], [click, 300, 510, true], [C.bell - 6, 560, 510], [C.bell, 560, 510, true]]} />
+      <FreeCut dx={470} dy={40} sc={0.98} at={a} glow="#FF0033" />
+    </AbsoluteFill>
+  );
+};
 const EndCard: React.FC = () => {
   const f = useCurrentFrame();
   const a = VOICE_END;
   return (
-    <AbsoluteFill>
-      <Dark tint="#0d2236" />
-      <Pop at={a + 4} x={0} y={250} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 120, letterSpacing: -4, color: "#fff" }}>AI with <span style={{ color: D.cyan }}>Kalyan</span></div></Pop>
-      <Pop at={a + 14} x={0} y={460} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 52, color: "#fff" }}>Setup guides & prompts: <span style={{ color: D.cyan }}>aiwithkalyan.com</span></div></Pop>
-      <Pop at={a + 26} x={0} y={600} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 42, color: D.mut }}>💬 Comment the first task you'd give Skydive</div></Pop>
+    <AbsoluteFill style={{ background: "#000" }}>
+      <Sequence from={a} durationInFrames={L2_FRAMES - a} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_land.mp4"))} playbackRate={0.6} style={{ position: "absolute", width: 1920, height: 1080 }} /></Sequence>
+      <AbsoluteFill style={{ background: `rgba(4,8,16,${interpolate(f, [a, a + 50, a + 70], [0, 0, 0.62], cl)})` }} />
+      <Tag at={a + 2} until={a + 60}>AI-generated scene</Tag>
+      <Pop at={a + 60} x={0} y={250} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 120, letterSpacing: -4, color: "#fff" }}>AI with <span style={{ color: D.cyan }}>Kalyan</span></div></Pop>
+      <Pop at={a + 70} x={0} y={460} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 52, color: "#fff", textShadow: "0 4px 24px #000" }}>Setup guides & prompts: <span style={{ color: D.cyan }}>aiwithkalyan.com</span></div></Pop>
+      <Pop at={a + 80} x={0} y={600} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 42, color: "#dfe4ee", textShadow: "0 4px 24px #000" }}>💬 Comment the first task you'd give Skydive</div></Pop>
       <AbsoluteFill style={{ background: "#000", opacity: fade(f, L2_FRAMES - 16, 16) }} />
     </AbsoluteFill>
   );
@@ -1329,14 +1592,14 @@ const SEGS = (): Seg[] => [
   { a: C.slow + 14, mode: "full", el: <SlowLoop /> },
   { a: C.demo1, mode: "full", el: <ClockDemo mode="teaser" /> },
   { a: C.realdeal, mode: "face", zoom: 1, el: <><Side at={nth(C.realdeal, 3)} side="l" icon="check" color={D.green}>Real deal?</Side><Side at={C.shiny} side="r" icon="sparkle" color={D.warm}>Shiny demo?</Side></> },
-  { a: C.findout, mode: "face", zoom: 1.28, el: <KW at={C.findout} n={3} y={820} size={120} hi={[2]} /> },
+  { a: C.findout, mode: "face", zoom: 1.28, el: <Behind at={C.findout} n={3} y={60} size={250} hi={[2]} /> },
   { a: C.agenda, mode: "full", el: <Agenda /> },
   { a: C.ch1, mode: "full", el: <WhatItIs /> },
   { a: C.interrupt, mode: "full", el: <Interrupt /> },
-  { a: C.ch2, mode: "full", el: <Game /> },
-  { a: C.gmail, mode: "full", el: <Mail /> },
-  { a: C.fun, mode: "full", el: <ClockDemo mode="demo" /> },
-  { a: C.point, mode: "face", el: <><KW at={C.point} n={3} y={70} size={80} until={C.software} hi={[2]} /><KW at={C.software} n={6} y={800} size={84} until={nth(C.want, -7)} hi={[4]} /><KW at={nth(C.want, -7)} n={8} y={800} size={92} hi={[7]} /></> },
+  { a: C.ch2, mode: "full", el: <Fly at={C.ch2} from="below"><Game /></Fly> },
+  { a: C.gmail, mode: "full", el: <Fly at={C.gmail} from="right" tilts={[C.send + 8]}><Mail /></Fly> },
+  { a: C.fun, mode: "full", el: <Fly at={C.fun} from="left" tilts={[nth(C.square, 3), C.wrote]}><ClockDemo mode="demo" /></Fly> },
+  { a: C.point, mode: "face", el: <><Behind at={C.point} n={4} y={60} size={150} until={C.software} hi={[3]} hc={D.warm} /><KW at={C.software} n={6} y={800} size={84} until={nth(C.want, -7)} hi={[4]} /><KW at={nth(C.want, -7)} n={8} y={800} size={92} hi={[7]} /></> },
   { a: C.ch3, mode: "side", theme: "light", el: <WhyFast /> },
   { a: C.numbers, mode: "full", el: <Numbers /> },
   { a: C.mid, mode: "face", el: <><KW at={C.mid} n={5} y={110} size={78} until={C.would} hi={[4]} /><Side at={C.would + 6} side="l" icon="eye">Watch your screen?</Side><Side at={C.mic} side="r" icon="mic">Listen to your mic?</Side></> },
@@ -1346,21 +1609,21 @@ const SEGS = (): Seg[] => [
   { a: C.ch5, mode: "side", theme: "light", el: <Access /> },
   { a: C.start, mode: "full", el: <Access /> },
   { a: C.ch6, mode: "full", el: <Prompts /> },
-  { a: C.ch7, mode: "face", zoom: 1.12, el: <KW at={C.ch7} n={5} y={820} size={90} hi={[4]} hc={D.warm} /> },
+  { a: C.ch7, mode: "face", zoom: 1.12, el: <Behind at={C.ch7} n={5} y={50} size={190} hi={[4]} hc={D.warm} /> },
   { a: C.ryan, mode: "full", el: <Moment /> },
-  { a: C.ch8, mode: "face", el: <><KW at={C.ch8} n={5} y={110} size={84} until={C.jarvis} hi={[3, 4]} /><Side at={nth(C.jarvis, 7)} until={C.but} side="l" icon="sparkle" kicker="Closest thing yet to">Jarvis</Side>
+  { a: C.ch8, mode: "face", el: <><Behind at={C.ch8} n={6} y={40} size={118} until={C.jarvis} hi={[4, 5]} /><Side at={nth(C.jarvis, 7)} until={C.but} side="l" icon="sparkle" kicker="Closest thing yet to">Jarvis</Side>
     <Side at={C.but} side="l" y={150} icon="apple" color={D.red}>Mac only</Side><Side at={C.costs} side="l" y={390} icon="bank" color={D.red}>$100+ a month</Side><Side at={C.asfast} side="l" y={630} icon="app" color={D.red}>Only as fast as the apps</Side>
     <Side at={C.notpro} side="r" y={380} icon="gift" color={D.warm} kicker="Not on Pro?">Wait for the holiday free time</Side></> },
-  { a: C.cta, mode: "face", el: <><Side at={C.like} side="l" icon="thumb" color={D.blue}>Like</Side><Side at={C.share} side="r" icon="share" color={D.green}>Share with a friend</Side></> },
+  { a: C.cta, mode: "face", el: <ActionBar /> },
   { a: C.comments, mode: "face", el: <CommentBox at={C.comments + 10} /> },
   { a: C.agent, mode: "full", el: <NextVideo /> },
-  { a: C.next, mode: "face", zoom: 1.12, el: <><KW at={C.next} n={5} y={110} size={80} until={C.breakdown} hi={[4]} hc={D.vio} /><Side at={C.breakdown} side="l" icon="robot" color={D.vio} kicker="Next video">What AI agents really are</Side></> },
-  { a: C.subscribe - 4, mode: "full", el: <><Dark tint="#2a0d14" /><SubscribeBtn at={C.subscribe - 4} click={C.subscribe + 22} bell={C.bell} /></> },
+  { a: C.next, mode: "face", zoom: 1.12, el: <><KW at={C.next} n={5} y={110} size={80} until={C.breakdown} hi={[4]} hc={D.vio} /><NextThumb at={C.breakdown} /></> },
+  { a: C.subscribe - 4, mode: "full", el: <SubEnd /> },
   { a: VOICE_END, mode: "full", el: <EndCard /> },
 ];
 const CommentBox: React.FC<{ at: number }> = ({ at }) => {
-  const f = useCurrentFrame();
   return (
+    <>
     <Pop at={at} x={90} y={300} w={560} from="left">
       <div style={{ background: "#fff", borderRadius: 26, padding: "24px 28px", boxShadow: "0 30px 70px rgba(0,0,0,0.45)", fontFamily: INTER }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}><div style={{ width: 52, height: 52, borderRadius: 99, background: D.blue, color: "#fff", display: "grid", placeItems: "center", fontWeight: 900, fontSize: 24 }}>Y</div><div style={{ fontWeight: 800, fontSize: 26, color: "#111" }}>You · just now</div></div>
@@ -1368,6 +1631,8 @@ const CommentBox: React.FC<{ at: number }> = ({ at }) => {
         <div style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", color: "#666", fontWeight: 700, fontSize: 22 }}><Ic n="chat" s={26} c="#666" />Kalyan will test the best ones</div>
       </div>
     </Pop>
+    <Ghost keys={[[at - 10, 460, 980], [at + 2, 400, 440], [at + 4, 400, 440, true], [at + 74, 560, 560]]} />
+    </>
   );
 };
 
@@ -1387,10 +1652,13 @@ const SFX = (): [string, number, number][] => [
   ["pop.wav", C.p100, 0.2], ["pop.wav", C.p500, 0.2], ["click.wav", C.clickit + 6, 0.35], ["notify.wav", C.clickit + 10, 0.2],
   ["shutter.wav", C.shotpart, 0.4], ...PROMPTS.map(([k]): [string, number, number] => ["typing.wav", nth(C[k], 3), 0.12]),
   ["click.wav", C.subscribe + 22, 0.4], ["ding.wav", C.bell, 0.2], ["typing.wav", C.comments + 16, 0.12],
+  ["whoosh.wav", C.mouse, 0.2], ["swish.wav", C.mouse + 14, 0.14], ["click.wav", C.like + 4, 0.35], ["pop.wav", C.like + 5, 0.2], ["click.wav", C.share + 6, 0.3], ["click.wav", C.comments + 14, 0.3],
+  ["click.wav", C.bell, 0.3], ["whoosh.wav", C.breakdown, 0.2], ["pop.wav", C.gmail + 4, 0.16], ["pop.wav", C.illus, 0.16], ["whoosh.wav", VOICE_END, 0.2],
 ];
 
 export const Long2: React.FC = () => {
   const segs = SEGS();
+  SEGS_ALL = segs;
   const soft0 = C.ch7, soft1 = C.ch8;
   return (
     <AbsoluteFill style={{ background: D.bg }}>

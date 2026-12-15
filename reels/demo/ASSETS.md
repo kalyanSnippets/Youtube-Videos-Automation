@@ -147,3 +147,7 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - 2048, Gmail, Illustrator and ChatGPT app screens: original recreations drawn in Remotion, tagged "Recreation" on screen. The haiku is our own text.
 - Numbers on screen: OpenAI "Meet Skydive" post and launch stream (17×, 26×, 300+ clicks/min, OSWorld ~11 → ~2 min, human ~1.6 h); plan prices from TechCrunch.
 - Music: generated with `music.py` (own synth, 100 bpm bed + 72 bpm soft bed). SFX: the repo's `public/sfx/` set.
+- v2 additions (2026-12-15):
+  - AI clips, Higgsfield, generated once each and tagged "AI-generated scene" on screen: `public/b/l2/ai_dive.mp4` (seedance_2_5 720p 4 s, 28 credits, job 3ba65bea), `ai_hands.mp4` (magi_2 1080p 4 s, 10 credits, job 66a885f3), `ai_land.mp4` (magi_2 1080p 4 s, 10 credits, job d861aed7). Total 48 credits.
+  - Logos in `public/b/l2/logo/`: Wikimedia Commons public domain: `chatgpt.svg` (File:ChatGPT_logo.svg), `photoshop.svg` (Adobe_Photoshop_CC_icon.svg), `illustrator.svg` (Adobe_Illustrator_CC_icon.svg), `premiere.svg` (Adobe Premiere Pro CC icon), `windows.svg` (Windows_logo_-_2021.svg). Simple Icons 16.40.0, CC0: `gmail.svg`, `apple.svg`, `youtube.svg`, `instagram.svg`, `googlechrome.svg`. Used only to name the products being discussed (trademarks belong to their owners).
+  - `public/r/l2_matte.webm`: person cut-out of the user's own recording (selfie segmenter, alpha VP9) for the pop-out intro and text-behind-head moments.
