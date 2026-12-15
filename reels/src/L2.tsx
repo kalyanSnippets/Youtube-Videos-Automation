@@ -1592,7 +1592,7 @@ const SEGS = (): Seg[] => [
   { a: C.slow + 14, mode: "full", el: <SlowLoop /> },
   { a: C.demo1, mode: "full", el: <ClockDemo mode="teaser" /> },
   { a: C.realdeal, mode: "face", zoom: 1, el: <><Side at={nth(C.realdeal, 3)} side="l" icon="check" color={D.green}>Real deal?</Side><Side at={C.shiny} side="r" icon="sparkle" color={D.warm}>Shiny demo?</Side></> },
-  { a: C.findout, mode: "face", zoom: 1.28, el: <Behind at={C.findout} n={3} y={60} size={250} hi={[2]} /> },
+  { a: C.findout, mode: "face", zoom: 1.28, el: <Behind at={C.findout} n={3} y={50} size={185} hi={[2]} /> },
   { a: C.agenda, mode: "full", el: <Agenda /> },
   { a: C.ch1, mode: "full", el: <WhatItIs /> },
   { a: C.interrupt, mode: "full", el: <Interrupt /> },
@@ -1609,15 +1609,15 @@ const SEGS = (): Seg[] => [
   { a: C.ch5, mode: "side", theme: "light", el: <Access /> },
   { a: C.start, mode: "full", el: <Access /> },
   { a: C.ch6, mode: "full", el: <Prompts /> },
-  { a: C.ch7, mode: "face", zoom: 1.12, el: <Behind at={C.ch7} n={5} y={50} size={190} hi={[4]} hc={D.warm} /> },
+  { a: C.ch7, mode: "face", zoom: 1.12, el: <KW at={C.ch7} n={5} y={820} size={90} hi={[4]} hc={D.warm} /> },
   { a: C.ryan, mode: "full", el: <Moment /> },
-  { a: C.ch8, mode: "face", el: <><Behind at={C.ch8} n={6} y={40} size={118} until={C.jarvis} hi={[4, 5]} /><Side at={nth(C.jarvis, 7)} until={C.but} side="l" icon="sparkle" kicker="Closest thing yet to">Jarvis</Side>
+  { a: C.ch8, mode: "face", el: <><Behind at={nth(C.ch8, 4)} n={2} y={50} size={210} until={C.jarvis} hi={[0, 1]} /><Side at={nth(C.jarvis, 7)} until={C.but} side="l" icon="sparkle" kicker="Closest thing yet to">Jarvis</Side>
     <Side at={C.but} side="l" y={150} icon="apple" color={D.red}>Mac only</Side><Side at={C.costs} side="l" y={390} icon="bank" color={D.red}>$100+ a month</Side><Side at={C.asfast} side="l" y={630} icon="app" color={D.red}>Only as fast as the apps</Side>
     <Side at={C.notpro} side="r" y={380} icon="gift" color={D.warm} kicker="Not on Pro?">Wait for the holiday free time</Side></> },
   { a: C.cta, mode: "face", el: <ActionBar /> },
   { a: C.comments, mode: "face", el: <CommentBox at={C.comments + 10} /> },
   { a: C.agent, mode: "full", el: <NextVideo /> },
-  { a: C.next, mode: "face", zoom: 1.12, el: <><KW at={C.next} n={5} y={110} size={80} until={C.breakdown} hi={[4]} hc={D.vio} /><NextThumb at={C.breakdown} /></> },
+  { a: C.next, mode: "face", zoom: 1.12, el: <><Behind at={nth(C.next, 3)} n={3} y={50} size={210} until={C.breakdown} hi={[1, 2]} hc={D.vio} /><NextThumb at={C.breakdown} /></> },
   { a: C.subscribe - 4, mode: "full", el: <SubEnd /> },
   { a: VOICE_END, mode: "full", el: <EndCard /> },
 ];
