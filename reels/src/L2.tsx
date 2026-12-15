@@ -91,7 +91,7 @@ const vis = (f: number, at: number, until?: number, d = 8) => (f < at ? 0 : Math
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 
 /* ---------- palette ---------- */
-const D = { bg: "#06070B", panel: "#11131A", line: "#262A36", ink: "#F5F7FB", mut: "#8A93A6", cyan: "#62E6FF", blue: "#3D8BFF", vio: "#A98BFF", warm: "#FFB36B", red: "#FF5A5F", green: "#38D996" };
+const D = { bg: "#06070B", panel: "#11131A", line: "#262A36", ink: "#F5F7FB", mut: "#8A93A6", cyan: "#6CCFE6", blue: "#3D8BFF", vio: "#A98BFF", warm: "#FFB36B", red: "#FF5A5F", green: "#38D996" };
 const L = { bg: "#F7F8FC", card: "#FFFFFF", ink: "#12151D", mut: "#6B7385", line: "#E3E6EF", blue: "#2F6BFF", red: "#E5484D", green: "#16A974", gold: "#E9A23B", vio: "#7C5CFF" };
 
 /* ---------- icons (line) ---------- */
@@ -542,7 +542,7 @@ const FreeCut: React.FC<{ dx?: number; dy?: number; sc?: number; at?: number; gl
   const f = useCurrentFrame();
   const p = at < -100 ? 1 : interpolate(f - at, [0, 16], [0, 1], { ...cl, easing: Easing.bezier(0.16, 1, 0.3, 1) });
   return (
-    <AbsoluteFill style={{ transform: `translateY(${(1 - p) * 420}px)`, opacity: Math.min(1, p * 1.4), filter: `drop-shadow(0 0 26px ${glow}55) drop-shadow(0 30px 40px rgba(0,0,0,0.55))` }}>
+    <AbsoluteFill style={{ transform: `translateY(${(1 - p) * 420}px)`, opacity: Math.min(1, p * 1.4), filter: `drop-shadow(0 0 22px ${glow}30) drop-shadow(0 30px 40px rgba(0,0,0,0.55))` }}>
       <ARoll matte style={{ position: "absolute", left: FX - FX * sc + dx, top: FY - FY * sc + dy, width: 1920 * sc, height: 1080 * sc }} />
     </AbsoluteFill>
   );
@@ -623,7 +623,7 @@ const Intro: React.FC = () => {
             if (f < at) return null;
             const p = pop(f, at, 10);
             return (
-              <div key={t} style={{ position: "relative", marginTop: i ? 14 : 0, fontFamily: INTER, fontWeight: 900, fontSize: 200, lineHeight: 1, letterSpacing: -9, whiteSpace: "nowrap", color: x ? "#fff" : D.cyan, opacity: Math.min(1, p * 1.6), transform: `translateX(${(1 - p) * -90}px)`, textShadow: x ? "0 8px 50px rgba(0,0,0,0.6)" : `0 0 70px ${D.cyan}88` }}>
+              <div key={t} style={{ position: "relative", marginTop: i ? 14 : 0, fontFamily: INTER, fontWeight: 900, fontSize: 200, lineHeight: 1, letterSpacing: -9, whiteSpace: "nowrap", color: x ? "#fff" : D.cyan, opacity: Math.min(1, p * 1.6), transform: `translateX(${(1 - p) * -90}px)`, textShadow: x ? "0 8px 50px rgba(0,0,0,0.6)" : `0 0 70px ${D.cyan}44` }}>
                 {t}
                 {x && <div style={{ position: "absolute", left: 0, top: 96, height: 16, borderRadius: 8, background: D.red, width: `${strike(at) * 100}%`, boxShadow: `0 0 20px ${D.red}` }} />}
               </div>
@@ -679,7 +679,7 @@ const Launched: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={a} durationInFrames={C.called - a + 2} layout="none">
-        <OffthreadVideo muted src={staticFile(AIC("ai_hands.mp4"))} startFrom={sec(0.25)} playbackRate={1.25} style={{ position: "absolute", width: 1920, height: 1080, transform: `scale(${z})` }} />
+        <OffthreadVideo muted src={staticFile(AIC("ai_hands.mp4"))} startFrom={sec(0.25)} playbackRate={1.25} style={{ filter: "saturate(0.84) contrast(0.95) brightness(0.98)",  position: "absolute", width: 1920, height: 1080, transform: `scale(${z})` }} />
       </Sequence>
       <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(0,0,0,0.75), transparent 60%)" }} />
       <LogoPop at={a + 3} n="chatgpt" x={110} y={380} s={110} bg="#fff" label={<>OpenAI <span style={{ color: D.cyan }}>just launched it</span></>} />
@@ -695,8 +695,8 @@ const Called: React.FC = () => {
   const d0 = C.called + 10, d1 = d0 + 20;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence from={d0} durationInFrames={d1 - d0} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(0.2)} playbackRate={2.2} style={{ position: "absolute", width: 1920, height: 1080 }} /></Sequence>
-      <Sequence from={d1} durationInFrames={C.sky - d1 + 2} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(2.4)} playbackRate={1.0} style={{ position: "absolute", width: 1920, height: 1080, transform: `scale(${interpolate(f, [d1, C.sky], [1, 1.35], cl)})` }} /></Sequence>
+      <Sequence from={d0} durationInFrames={d1 - d0} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(0.2)} playbackRate={2.2} style={{ filter: "saturate(0.84) contrast(0.95) brightness(0.98)",  position: "absolute", width: 1920, height: 1080 }} /></Sequence>
+      <Sequence from={d1} durationInFrames={C.sky - d1 + 2} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_dive.mp4"))} startFrom={sec(2.4)} playbackRate={1.0} style={{ filter: "saturate(0.84) contrast(0.95) brightness(0.98)",  position: "absolute", width: 1920, height: 1080, transform: `scale(${interpolate(f, [d1, C.sky], [1, 1.35], cl)})` }} /></Sequence>
       <AbsoluteFill style={{ background: `rgba(0,0,0,${interpolate(r, [0, 10, 14], [1, 1, 0.25], cl)})` }} />
       <div style={{ position: "absolute", left: 0, right: 0, top: 460, textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 92, letterSpacing: -2, color: "#fff", opacity: fade(f, C.called, 6) * (1 - fade(f, d1 + 6, 10)), textShadow: "0 6px 40px rgba(0,0,0,0.8)" }}>
         it's called<span style={{ color: D.cyan }}>{".".repeat(1 + (Math.floor(r / 9) % 3))}</span>
@@ -763,7 +763,7 @@ const SlowLoop: React.FC = () => {
         <AbsoluteFill style={{ background: `rgba(6,7,11,${0.55 + 0.4 * tenP})` }}>
           {Array.from({ length: 18 }).map((_, i) => <div key={i} style={{ position: "absolute", left: ((i * 137 + (f - C.butnow) * 90) % 2400) - 300, top: 80 + i * 52, width: 260, height: 4, borderRadius: 4, background: D.cyan, opacity: 0.35 }} />)}
           {f >= C.ten && <div style={{ position: "absolute", left: 0, right: 0, top: 230, textAlign: "center", transform: `scale(${0.5 + 0.5 * tenP})` }}>
-            <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 380, letterSpacing: -18, color: D.cyan, lineHeight: 1, textShadow: `0 0 80px ${D.cyan}88` }}>10×</div>
+            <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 380, letterSpacing: -18, color: D.cyan, lineHeight: 1, textShadow: `0 0 80px ${D.cyan}44` }}>10×</div>
             <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 64, color: "#fff", letterSpacing: -2 }}>faster</div>
           </div>}
           <Pop at={C.butnow} x={0} y={110} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 34, letterSpacing: 3, color: "#fff", textTransform: "uppercase" }}>OpenAI says Skydive is more than</div></Pop>
@@ -997,7 +997,7 @@ const Game: React.FC = () => {
           {!auto ? <>You call the moves: <span style={{ color: D.warm, fontSize: 64 }}>{G2048.slice(1, idx + 1).map((s) => arrows[s.dir]).join(" ")}</span></> : <>“Play it yourself.” <span style={{ color: D.cyan }}>{f >= C.gofast ? "Go as fast as you can." : ""}</span></>}
         </div>
       </div>
-      <div style={{ position: "absolute", left: 960, top: 130, width: CELL * 4 + GAPc * 5, height: CELL * 4 + GAPc * 5, background: "#BBADA0", borderRadius: 22, boxShadow: auto && f >= C.gofast ? `0 0 90px ${D.cyan}66` : "0 30px 80px rgba(0,0,0,0.5)" }}>
+      <div style={{ position: "absolute", left: 960, top: 130, width: CELL * 4 + GAPc * 5, height: CELL * 4 + GAPc * 5, background: "#BBADA0", borderRadius: 22, boxShadow: auto && f >= C.gofast ? `0 0 90px ${D.cyan}33` : "0 30px 80px rgba(0,0,0,0.5)" }}>
         {st.b.map((r, i) => r.map((v, j) => {
           const fresh = v && prev.b[i][j] !== v;
           const p = fresh ? pop(f, lastChange, 6) : 1;
@@ -1570,7 +1570,7 @@ const EndCard: React.FC = () => {
   const a = VOICE_END;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence from={a} durationInFrames={L2_FRAMES - a} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_land.mp4"))} playbackRate={0.6} style={{ position: "absolute", width: 1920, height: 1080 }} /></Sequence>
+      <Sequence from={a} durationInFrames={L2_FRAMES - a} layout="none"><OffthreadVideo muted src={staticFile(AIC("ai_land.mp4"))} playbackRate={0.6} style={{ filter: "saturate(0.84) contrast(0.95) brightness(0.98)",  position: "absolute", width: 1920, height: 1080 }} /></Sequence>
       <AbsoluteFill style={{ background: `rgba(4,8,16,${interpolate(f, [a, a + 50, a + 70], [0, 0, 0.62], cl)})` }} />
       <Tag at={a + 2} until={a + 60}>AI-generated scene</Tag>
       <Pop at={a + 60} x={0} y={250} w={1920}><div style={{ textAlign: "center", fontFamily: INTER, fontWeight: 900, fontSize: 120, letterSpacing: -4, color: "#fff" }}>AI with <span style={{ color: D.cyan }}>Kalyan</span></div></Pop>
