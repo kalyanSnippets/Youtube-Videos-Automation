@@ -6,6 +6,7 @@ import { Reel3, R3_FRAMES } from "./R3";
 import { Reel4, R4_FRAMES } from "./R4";
 import { Reel5, R5_FRAMES } from "./R5";
 import { ViralThumb } from "./Cover4";
+import { ThumbL2 } from "./ThumbL2";
 import { Reel5B, R5B_FRAMES } from "./R5B";
 import { Reel6, R6_FRAMES } from "./R6";
 import { Reel6B, R6B_FRAMES } from "./R6B";
@@ -86,6 +87,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel24-AIWebsites" component={Reel24} durationInFrames={R24_FRAMES} {...common} />
       <Composition id="Reel25-Sales" component={Reel25} durationInFrames={R25_FRAMES} {...common} />
       <Composition id="Long1-Agents" component={Long1} durationInFrames={L1_FRAMES} fps={30} width={1920} height={1080} />
+      <Composition id="ThumbL2" component={ThumbL2} durationInFrames={1} fps={30} width={1920} height={1080} />
       <Composition id="Long2-Skydive" component={Long2} durationInFrames={L2_FRAMES} fps={L2_FPS} width={1920} height={1080} />
       <Composition id="L1Short-chatbot" component={ShortL1} durationInFrames={shortFrames(SHORTS.chatbot)} {...common} defaultProps={{ s: SHORTS.chatbot }} />
       <Composition id="L1Short-parts" component={ShortL1} durationInFrames={shortFrames(SHORTS.parts)} {...common} defaultProps={{ s: SHORTS.parts }} />

@@ -151,3 +151,6 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
   - AI clips, Higgsfield, generated once each and tagged "AI-generated scene" on screen: `public/b/l2/ai_dive.mp4` (seedance_2_5 720p 4 s, 28 credits, job 3ba65bea), `ai_hands.mp4` (magi_2 1080p 4 s, 10 credits, job 66a885f3), `ai_land.mp4` (magi_2 1080p 4 s, 10 credits, job d861aed7). Total 48 credits.
   - Logos in `public/b/l2/logo/`: Wikimedia Commons public domain: `chatgpt.svg` (File:ChatGPT_logo.svg), `photoshop.svg` (Adobe_Photoshop_CC_icon.svg), `illustrator.svg` (Adobe_Illustrator_CC_icon.svg), `premiere.svg` (Adobe Premiere Pro CC icon), `windows.svg` (Windows_logo_-_2021.svg). Simple Icons 16.40.0, CC0: `gmail.svg`, `apple.svg`, `youtube.svg`, `instagram.svg`, `googlechrome.svg`. Used only to name the products being discussed (trademarks belong to their owners).
   - `public/r/l2_matte.webm`: person cut-out of the user's own recording (selfie segmenter, alpha VP9) for the pop-out intro and text-behind-head moments.
+
+### L2 cover (2026-12-15)
+- Portrait: Kalyan's own photo IMG_2031 (Drive uploads folder); shirt swapped to the video's maroon striped shirt with Higgsfield `seedream_5_5` 2k edit, job e7f528d0-bc5b-48c3-8505-3a18164c8f42, 1.5 credits (inside the approved 60-credit L2 budget: 49.5 used). Cut-out made locally (selfie segmenter + guided filter).
