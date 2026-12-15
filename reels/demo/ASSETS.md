@@ -136,3 +136,14 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Source video: user's own render `AI_with_Kalyan_street_walk_reel.mp4` (Drive uploads folder), logos already in the render.
 - Voiceover: Reel 27 eleven_multilingual_v2 take (Kalyan South Indian Voice) + new CTA line "Follow me on Instagram…" (112 credits, 2 takes).
 - Music: the track already in the user's video (looped with a crossfade).
+
+## Long 2: OpenAI Skydive (2026-12-15)
+- Source video: user's own recording IMG_2129.MOV (Drive uploads folder), cut with `cutsync.py` (frame-accurate, no re-timed audio).
+- Official OpenAI footage, from the Vimeo embeds on https://openai.com/index/meet-skydive/ (used for news commentary and credited on screen):
+  - `public/b/l2/film.mp4`: "Introducing Skydive" launch film (Vimeo 1255049710).
+  - `public/b/l2/race.mp4`: speed race, ChatGPT computer use vs Skydive Default vs Fastest (Vimeo 1255220650).
+  - `public/b/l2/ps.mp4`: voice-to-Photoshop interrupt demo (Vimeo 1254654048).
+  - `public/b/l2/sd.mp4`: Steve Way & Danny Kurtzman in Premiere Pro (Vimeo 1255223692); about 4 s of its real audio is played.
+- 2048, Gmail, Illustrator and ChatGPT app screens: original recreations drawn in Remotion, tagged "Recreation" on screen. The haiku is our own text.
+- Numbers on screen: OpenAI "Meet Skydive" post and launch stream (17×, 26×, 300+ clicks/min, OSWorld ~11 → ~2 min, human ~1.6 h); plan prices from TechCrunch.
+- Music: generated with `music.py` (own synth, 100 bpm bed + 72 bpm soft bed). SFX: the repo's `public/sfx/` set.

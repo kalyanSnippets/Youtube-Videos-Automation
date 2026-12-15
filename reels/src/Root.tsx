@@ -36,6 +36,7 @@ import { Reel23, R23_FRAMES } from "./R23";
 import { Reel24, R24_FRAMES } from "./R24";
 import { Reel25, R25_FRAMES } from "./R25";
 import { Long1, L1_FRAMES } from "./L1";
+import { Long2, L2_FRAMES, FPS as L2_FPS } from "./L2";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
@@ -85,6 +86,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel24-AIWebsites" component={Reel24} durationInFrames={R24_FRAMES} {...common} />
       <Composition id="Reel25-Sales" component={Reel25} durationInFrames={R25_FRAMES} {...common} />
       <Composition id="Long1-Agents" component={Long1} durationInFrames={L1_FRAMES} fps={30} width={1920} height={1080} />
+      <Composition id="Long2-Skydive" component={Long2} durationInFrames={L2_FRAMES} fps={L2_FPS} width={1920} height={1080} />
       <Composition id="L1Short-chatbot" component={ShortL1} durationInFrames={shortFrames(SHORTS.chatbot)} {...common} defaultProps={{ s: SHORTS.chatbot }} />
       <Composition id="L1Short-parts" component={ShortL1} durationInFrames={shortFrames(SHORTS.parts)} {...common} defaultProps={{ s: SHORTS.parts }} />
       <Composition id="L1Short-viral" component={ShortL1} durationInFrames={shortFrames(SHORTS.viral)} {...common} defaultProps={{ s: SHORTS.viral }} />
