@@ -154,3 +154,10 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 
 ### L2 cover (2026-12-15)
 - Portrait: Kalyan's own photo IMG_2031 (Drive uploads folder); shirt swapped to the video's maroon striped shirt with Higgsfield `seedream_5_5` 2k edit, job e7f528d0-bc5b-48c3-8505-3a18164c8f42, 1.5 credits (inside the approved 60-credit L2 budget: 49.5 used). Cut-out made locally (selfie segmenter + guided filter).
+
+### Reel 29, Skydive short (2026-12-16)
+- A-roll: Kalyan's two teleprompter takes (Drive), best lines; "changing colors" trimmed (user's choice), 1.1x.
+- Official OpenAI footage reused from L2 (film.mp4 "Meet Skydive", sd.mp4 launch-stream Premiere demo, ps.mp4, race.mp4), labelled on screen.
+- ai_dive.mp4: AI clip already logged for L2 (no new credits), labelled "AI-generated".
+- Illustrator shot: cut from our own L2 recreation (labelled "Recreation of OpenAI's live demo").
+- No new paid generations.
