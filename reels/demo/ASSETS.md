@@ -161,3 +161,8 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - ai_dive.mp4: AI clip already logged for L2 (no new credits), labelled "AI-generated".
 - Illustrator shot: cut from our own L2 recreation (labelled "Recreation of OpenAI's live demo").
 - No new paid generations.
+
+### Reel 29 v4 (2026-12-17)
+- A-roll rebuilt from the Drive take Teleprompter-2026-15-12_17-58-04.mp4 (cut list in the R29c words file).
+- OpenAI footage (`public/b/r29/filmA, filmB, premiere, race`) and the Illustrator recreation (`illus`) were cropped from our own approved v2 render (user upload), since the original downloads were lost; same OpenAI sources as listed under Long 2, credited on screen.
+- Music bed synthesised with tools/music.py; logos as listed under Long 2.
