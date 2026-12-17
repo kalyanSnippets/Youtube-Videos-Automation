@@ -167,21 +167,21 @@ const Subs: React.FC<{ yOf: (t: number) => number; hide: [number, number][] }> =
 };
 
 /* ---------- demo player: framed 16:9 clip over its own blur ---------- */
-const Player: React.FC<{ src: string; from: number; rate?: number; len: number; label: string; z?: [number, number]; children?: React.ReactNode }> = ({ src, from, rate = 1, len, label, z = [1.02, 1.1], children }) => {
+const Player: React.FC<{ src: string; from: number; rate?: number; len: number; label: string; z?: [number, number]; children?: React.ReactNode }> = ({ src, from, rate = 1, len, label, z = [1.0, 1.06], children }) => {
   const r = useCurrentFrame();
   const k = interpolate(r, [0, fr(len)], z, cl);
-  const p = interpolate(r, [0, 18], [0, 1], { ...cl, easing: ease });
-  const TOP = 190, H = 820;
+  const p = interpolate(r, [0, 12], [0, 1], { ...cl, easing: ease });
+  const W = 1000, H = 562;
   return (
     <AbsoluteFill style={{ background: C.bg }}>
-      <OffthreadVideo muted src={staticFile(src)} startFrom={fr(from)} playbackRate={rate} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(50px) brightness(0.3) saturate(1.1)", transform: "scale(1.2)" }} />
-      <div style={{ position: "absolute", left: 0, top: TOP, width: 1080, height: H, overflow: "hidden", opacity: p }}>
+      <OffthreadVideo muted src={staticFile(src)} startFrom={fr(from)} playbackRate={rate} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(46px) brightness(0.35) saturate(1.1)", transform: "scale(1.2)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,15,28,0.2), rgba(10,15,28,0.75) 60%, rgba(10,15,28,0.95))" }} />
+      <div style={{ position: "absolute", left: 40, top: 170, width: W, height: H, borderRadius: 22, overflow: "hidden", boxShadow: "0 30px 80px rgba(0,0,0,0.6)", border: "2px solid rgba(255,255,255,0.12)", opacity: p, transform: `translateY(${(1 - p) * 30}px)` }}>
         <div style={{ width: "100%", height: "100%", transform: `scale(${k})` }}>
           <OffthreadVideo muted src={staticFile(src)} startFrom={fr(from)} playbackRate={rate} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 160, background: "linear-gradient(180deg, transparent, rgba(10,15,28,0.95))" }} />
       </div>
-      <div style={{ position: "absolute", left: 40, top: TOP + H - 54, fontFamily: MONO, fontWeight: 700, fontSize: 22, letterSpacing: 1.5, color: "#cfd8e6", opacity: p, background: "rgba(0,0,0,0.45)", padding: "6px 12px", borderRadius: 8 }}>▶ {label}</div>
+      <div style={{ position: "absolute", left: 40, top: 170 + H + 14, fontFamily: MONO, fontWeight: 700, fontSize: 22, letterSpacing: 1.5, color: "#9fb0c8", opacity: p }}>▶ {label}</div>
       {children}
     </AbsoluteFill>
   );
@@ -256,7 +256,7 @@ const PremiereInfo: React.FC = () => {
   const f = useF();
   return (
     <>
-      <div style={{ position: "absolute", left: 40, top: 1040, display: "flex", alignItems: "center", gap: 14, fontFamily: INTER, opacity: inn(f, T.someone + 0.2) }}>
+      <div style={{ position: "absolute", left: 40, top: 790, display: "flex", alignItems: "center", gap: 14, fontFamily: INTER, opacity: inn(f, T.someone + 0.2) }}>
         <Logo n="premiere" s={54} /><div style={{ color: "#fff", fontWeight: 900, fontSize: 40 }}>Real voice commands</div><div style={{ color: "#9fb0c8", fontWeight: 600, fontSize: 26 }}>· OpenAI launch stream</div>
       </div>
       {CMDS.map(([t], i) => {
@@ -265,7 +265,7 @@ const PremiereInfo: React.FC = () => {
         const cur = f >= fr(at) && (i === CMDS.length - 1 || f < fr(CMD_AT[i + 1]));
         if (p <= 0) return null;
         return (
-          <div key={i} style={{ position: "absolute", left: 40, right: 40, top: 1120 + i * 96, opacity: p * (cur ? 1 : 0.55), transform: `translateX(${(1 - p) * 40}px)`, display: "flex", alignItems: "center", gap: 16, fontFamily: INTER }}>
+          <div key={i} style={{ position: "absolute", left: 40, right: 40, top: 870 + i * 96, opacity: p * (cur ? 1 : 0.55), transform: `translateX(${(1 - p) * 40}px)`, display: "flex", alignItems: "center", gap: 16, fontFamily: INTER }}>
             <div style={{ width: 14, height: 14, borderRadius: 7, background: cur ? C.yel : "#5b6b85", flex: "none" }} />
             <div style={{ background: cur ? "#fff" : "rgba(255,255,255,0.1)", color: cur ? C.ink : "#fff", fontWeight: 700, fontSize: 34, padding: "12px 20px", borderRadius: 14 }}>{t}</div>
           </div>
@@ -276,11 +276,11 @@ const PremiereInfo: React.FC = () => {
 };
 const IllusInfo: React.FC = () => (
   <>
-    <Card at={T.illus - 0.1} top={420} style={{ display: "flex", alignItems: "center", gap: 20 }}>
+    <Card at={T.illus - 0.1} top={800} style={{ display: "flex", alignItems: "center", gap: 20 }}>
       <Logo n="illustrator" s={64} />
       <div><div style={{ color: C.mute, fontWeight: 800, fontSize: 24, letterSpacing: 2 }}>THEY ASKED</div><div style={{ fontWeight: 800, fontSize: 38, lineHeight: 1.2 }}>“Draw a clock like the one you see in a school.”</div></div>
     </Card>
-    <Card at={T.illus + 1.2} top={640} dark>
+    <Card at={T.illus + 1.2} top={1010} dark>
       <div style={{ color: C.sky, fontWeight: 800, fontSize: 24, letterSpacing: 2 }}>THEN</div>
       <div style={{ fontWeight: 800, fontSize: 38, lineHeight: 1.2 }}>“Show me ideas to make this look like a Swiss railway clock.”</div>
     </Card>
@@ -292,16 +292,16 @@ const SpeedInfo: React.FC = () => {
   const stats: [string, string, number][] = [["~17×", "faster (default mode)", T.faster + 0.4], ["~26×", "faster (fastest mode)", T.faster + 1.2], ["300+", "clicks a minute (fastest mode)", T.faster + 2.0]];
   return (
     <>
-      <div style={{ position: "absolute", left: 40, top: 1040, fontFamily: INTER, opacity: inn(f, T.ten - 0.2) }}>
+      <div style={{ position: "absolute", left: 40, top: 790, fontFamily: INTER, opacity: inn(f, T.ten - 0.2) }}>
         <span style={{ color: "#fff", fontWeight: 900, fontSize: 96, letterSpacing: -3 }}>{n}×+</span>
         <span style={{ color: C.yel, fontWeight: 900, fontSize: 52, marginLeft: 16 }}>faster</span>
       </div>
       {stats.map(([big, small, at], i) => (
-        <Card key={i} at={at} top={1180 + i * 118} style={{ display: "flex", alignItems: "baseline", gap: 20, padding: "16px 26px" }}>
+        <Card key={i} at={at} top={930 + i * 118} style={{ display: "flex", alignItems: "baseline", gap: 20, padding: "16px 26px" }}>
           <div style={{ fontWeight: 900, fontSize: 52, color: C.blue, width: 170 }}>{big}</div><div style={{ fontWeight: 700, fontSize: 34 }}>{small}</div>
         </Card>
       ))}
-      <div style={{ position: "absolute", left: 40, top: 1550, fontFamily: MONO, fontSize: 21, color: "#9fb0c8", opacity: inn(f, T.faster + 2.2) }}>vs OpenAI's previous computer-use model · Source: OpenAI</div>
+      <div style={{ position: "absolute", left: 40, top: 1300, fontFamily: MONO, fontSize: 21, color: "#9fb0c8", opacity: inn(f, T.faster + 2.2) }}>vs OpenAI's previous computer-use model · Source: OpenAI</div>
     </>
   );
 };
@@ -342,6 +342,7 @@ const YouTubeCard: React.FC = () => {
           <div>
             <div style={{ color: "#fff", fontWeight: 800, fontSize: 38, lineHeight: 1.2 }}>OpenAI Skydive: 17x Faster AI That Uses Your Computer</div>
             <div style={{ color: "#9fb0c8", fontWeight: 600, fontSize: 28, marginTop: 6 }}>AI with Kalyan · YouTube</div>
+            <div style={{ color: C.sky, fontFamily: MONO, fontWeight: 700, fontSize: 30, marginTop: 10 }}>youtu.be/doCwzuP6bRE</div>
           </div>
         </div>
       </div>
@@ -467,14 +468,19 @@ type Kind = "face" | "demo" | "board";
 type Shot = { a: number; b: number; k: Kind; el: (len: number) => React.ReactNode };
 const SHOTS: Shot[] = [
   { a: 0, b: 5.3, k: "face", el: (l) => <FaceShot len={l} /> },
-  { a: 5.3, b: 12.4, k: "board", el: () => <ListenScene /> },
+  { a: 5.3, b: 9.0, k: "demo", el: (l) => <Player src="b/r29/filmA.mp4" from={0} rate={0.76} len={l} label="OPENAI · MEET SKYDIVE">
+      <Card at={5.5} top={800} dark><div style={{ color: "#7DB4FF", fontWeight: 900, fontSize: 24, letterSpacing: 2 }}>WHAT'S NEW</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>You talk. ChatGPT sees your screen and works your computer.</div></Card>
+    </Player> },
+  { a: 9.0, b: 12.4, k: "board", el: () => <BeforeNow /> },
   { a: 12.4, b: 15.9, k: "face", el: (l) => <FaceShot len={l} z={[1.04, 1.07]} /> },
   { a: 15.9, b: 21.8, k: "board", el: () => <CanDo /> },
-  { a: 21.8, b: 26.8, k: "board", el: () => <RevealScene /> },
-  { a: 26.8, b: 34.3, k: "board", el: () => <PremiereScene /> },
-  { a: 34.3, b: 37.7, k: "board", el: () => <Board kicker="THEN, IN ILLUSTRATOR" title="Designs by voice"><IllusInfo /></Board> },
+  { a: 21.8, b: 26.8, k: "demo", el: (l) => <Player src="b/r29/filmB.mp4" from={0} rate={0.84} len={l} label="OPENAI · MEET SKYDIVE">
+      <Card at={T.sky + 0.1} top={800}><div style={{ color: C.blue, fontWeight: 900, fontSize: 24, letterSpacing: 2 }}>SKYDIVE</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>A new mode inside the ChatGPT desktop app on Mac</div></Card>
+    </Player> },
+  { a: 26.8, b: 34.3, k: "demo", el: (l) => <Player src="b/r29/premiere.mp4" from={0} rate={0.83} len={l} label="OPENAI LAUNCH STREAM" z={[1.0, 1.04]}><PremiereInfo /></Player> },
+  { a: 34.3, b: 37.7, k: "demo", el: (l) => <Player src="b/r29/illus.mp4" from={0} rate={0.91} len={l} label="RECREATION OF OPENAI'S LIVE DEMO"><IllusInfo /></Player> },
   { a: 37.7, b: 41.7, k: "face", el: (l) => <FaceShot len={l} /> },
-  { a: 41.7, b: 47.2, k: "board", el: () => <SpeedScene /> },
+  { a: 41.7, b: 47.2, k: "demo", el: (l) => <Player src="b/r29/race.mp4" from={0} rate={0.76} len={l} label="OPENAI · SPEED TEST" z={[1.0, 1.03]}><SpeedInfo /></Player> },
   { a: 47.2, b: 51.0, k: "face", el: (l) => <FaceShot len={l} z={[1.04, 1.07]} /> },
   { a: 51.0, b: 57.8, k: "board", el: () => <Access /> },
   { a: 57.8, b: 64.1, k: "board", el: () => <YouTubeCard /> },
@@ -482,7 +488,7 @@ const SHOTS: Shot[] = [
   { a: 67.9, b: 99, k: "face", el: (l) => <FaceShot len={l} /> },
 ];
 const kindAt = (t: number) => SHOTS.find((s) => t >= s.a && t < s.b)?.k ?? "face";
-const subY = (t: number) => (kindAt(t) === "face" ? 1560 : 1420);
+const subY = (t: number) => (kindAt(t) === "face" ? 1560 : kindAt(t) === "demo" ? 1400 : 1420);
 
 const SFX: [string, number, number][] = [
   ...SHOTS.slice(1).map((s): [string, number, number] => ["swish.wav", s.a - 0.05, s.k === "face" ? 0.08 : 0.12]),
@@ -512,7 +518,7 @@ export const Reel29c: React.FC = () => {
         <LowerThird at={T.mouse - 0.2} until={41.6} kicker="JUST YOUR VOICE" title={<>No mouse. <span style={{ color: C.blue }}>No keyboard.</span></>} />
         <LowerThird at={47.3} until={50.9} kicker="BUT HERE'S THE THING" title="That's just a few moments of the launch" />
         <FollowCard />
-        <Subs yOf={subY} hide={[[0.4, 5.2], [T.sky - 0.5, T.sky + 1.6], [T.ten - 0.2, T.faster + 0.4], [T.comment - 0.1, 67.9], [T.follow - 0.1, 99]]} />
+        <Subs yOf={subY} hide={[[0.4, 5.2], [T.ten - 0.2, T.faster + 0.4], [T.ten - 0.2, T.faster + 0.4], [T.comment - 0.1, 67.9], [T.follow - 0.1, 99]]} />
         <AbsoluteFill style={{ background: "#000", opacity: fade, pointerEvents: "none" }} />
         <Audio src={staticFile("r/r29c_aroll.mp4")} />
         <Audio src={staticFile("r/r29c_bed.wav")} volume={(x) => interpolate(x, [0, 15, fr(DUR) - 20, fr(DUR) + 28], [0, 0.04, 0.04, 0], cl)} />
