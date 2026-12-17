@@ -166,3 +166,11 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - A-roll rebuilt from the Drive take Teleprompter-2026-15-12_17-58-04.mp4 (cut list in the R29c words file).
 - OpenAI footage (`public/b/r29/filmA, filmB, premiere, race`) and the Illustrator recreation (`illus`) were cropped from our own approved v2 render (user upload), since the original downloads were lost; same OpenAI sources as listed under Long 2, credited on screen.
 - Music bed synthesised with tools/music.py; logos as listed under Long 2.
+
+## Reel 30 Freefall v1 (2026-12-17)
+- A-roll: user's own take t1532 (Drive folder 1j2UDQ289VwYCysef05YusL4q6D81n_i3), cut and silence-tightened.
+- Screens: screenshots taken 17 Dec 2026 of github.com/walidboulanouar/freefall (MIT) and walidboulanouar.github.io/freefall (project's official site). 22.1k stars read from the repo page that day.
+- Skydive clips: reused Reel 29 crops (b/r29/filmA, filmB) from the user's own v2 render.
+- Logos: Simple Icons 16.4.0 (CC0) via jsdelivr: claude, googlegemini, ollama, openrouter, github, anthropic. Grok shown as text (no logo).
+- Facts: Skydive needs ChatGPT Pro ($100+/mo) or Business Premium (OpenAI Help; Freefall site). Model list from Freefall README.
+- Music: synthesised with music.py. SFX: existing repo set.
