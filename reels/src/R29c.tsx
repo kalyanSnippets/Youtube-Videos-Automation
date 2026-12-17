@@ -391,25 +391,90 @@ const FollowCard: React.FC = () => {
   );
 };
 
+
+/* built-in replacements for the OpenAI clips */
+const Up: React.FC<{ y: number; children: React.ReactNode }> = ({ y, children }) => <AbsoluteFill style={{ transform: `translateY(${-y}px)` }}>{children}</AbsoluteFill>;
+const Wave: React.FC<{ n?: number; c?: string }> = ({ n = 18, c = C.blue }) => {
+  const f = useF();
+  return <div style={{ display: "flex", alignItems: "center", gap: 6, height: 60 }}>{Array.from({ length: n }).map((_, i) => <div key={i} style={{ width: 7, borderRadius: 4, background: c, height: 12 + 40 * Math.abs(Math.sin(f / 5 + i * 0.7)) * (0.5 + 0.5 * Math.sin(i * 1.3)) }} />)}</div>;
+};
+const ListenScene: React.FC = () => {
+  const f = useF();
+  const p = inn(f, 5.4, 18);
+  return (
+    <Board kicker="WHAT CHANGES" title="From answers to actions">
+      <div style={{ position: "absolute", left: 60, right: 60, top: 400, height: 380, borderRadius: 28, overflow: "hidden", opacity: p, transform: `translateY(${(1 - p) * 30}px)`, background: "linear-gradient(135deg, #7DB4FF, #C9A7FF 45%, #FFB38A)", boxShadow: "0 30px 80px rgba(0,0,0,0.5)" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 44, background: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center", gap: 10, paddingLeft: 18 }}>{["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <div key={c} style={{ width: 14, height: 14, borderRadius: 7, background: c }} />)}</div>
+        <div style={{ position: "absolute", left: "50%", top: 200, transform: "translate(-50%,-50%)", display: "flex", alignItems: "center", gap: 18, background: "rgba(255,255,255,0.92)", padding: "18px 30px", borderRadius: 999, boxShadow: "0 12px 40px rgba(0,0,0,0.2)" }}>
+          <Logo n="chatgpt" s={50} /><div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 36, color: C.ink }}>Listening…</div><Wave n={12} />
+        </div>
+        <div style={{ position: "absolute", right: 16, bottom: 12, fontFamily: MONO, fontSize: 18, color: "rgba(14,17,22,0.7)", fontWeight: 700 }}>ILLUSTRATION</div>
+      </div>
+      <Card at={T.telling - 0.2} top={830}><div style={{ color: C.mute, fontWeight: 800, fontSize: 24, letterSpacing: 2 }}>UNTIL NOW</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>You ask → ChatGPT answers → <span style={{ color: C.red }}>you do the clicks</span></div></Card>
+      <Card at={T.now2} top={1060} style={{ border: `3px solid ${C.blue}` }}><div style={{ color: C.blue, fontWeight: 900, fontSize: 24, letterSpacing: 2 }}>NOW, WITH SKYDIVE</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>ChatGPT sees your screen and <span style={{ color: C.blue }}>does it for you</span></div></Card>
+    </Board>
+  );
+};
+const RevealScene: React.FC = () => {
+  const f = useF();
+  const a = T.sky - 0.5;
+  const lg = interpolate(f, [fr(a), fr(a) + 20], [0, 1], { ...cl, easing: Easing.bezier(0.3, 1.3, 0.5, 1) });
+  const letters = "SKYDIVE".split("");
+  return (
+    <AbsoluteFill style={{ background: C.bg }}>
+      <AbsoluteFill style={{ background: `radial-gradient(700px 700px at 50% 38%, ${C.blue}55, transparent 70%)` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 330, display: "flex", justifyContent: "center", transform: `scale(${lg})` }}>
+        <div style={{ width: 230, height: 230, borderRadius: 56, background: "#fff", display: "grid", placeItems: "center", boxShadow: `0 0 120px ${C.blue}88` }}><Logo n="chatgpt" s={150} /></div>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 640, display: "flex", justifyContent: "center", gap: 6, fontFamily: INTER, fontWeight: 900, fontSize: 150, color: "#fff", letterSpacing: 4 }}>
+        {letters.map((l, i) => { const p = inn(f, T.sky + i * 0.06, 12); return <span key={i} style={{ opacity: p, transform: `translateY(${(1 - p) * 40}px)`, display: "inline-block" }}>{l}</span>; })}
+      </div>
+      <div style={{ position: "absolute", left: 80, right: 80, top: 850, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 42, color: "#cfd8e6", opacity: inn(f, T.sky + 0.7, 16) }}>A new mode in the ChatGPT desktop app on Mac</div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1000, display: "flex", justifyContent: "center", opacity: inn(f, T.sky + 1.3, 16) }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, background: "rgba(255,255,255,0.08)", border: "1.5px solid rgba(255,255,255,0.15)", borderRadius: 999, padding: "14px 28px", fontFamily: INTER, fontWeight: 700, fontSize: 32, color: "#fff" }}>🎙️ Talk · ⌨️ Type · ✋ Interrupt anytime</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+const PremiereScene: React.FC = () => (
+  <Board kicker="SOMEONE OPENED PREMIERE PRO" title="And edited by voice">
+    <Up y={620}><PremiereInfo /></Up>
+  </Board>
+);
+const SpeedScene: React.FC = () => {
+  const f = useF();
+  const rows: [string, number, string, number][] = [["ChatGPT computer use (before)", 1, "1×", T.ten + 0.2], ["Skydive · default", 17, "~17×", T.faster + 0.4], ["Skydive · fastest", 26, "~26×", T.faster + 1.2]];
+  return (
+    <Board kicker="OPENAI'S CLAIM" title="How fast is it?">
+      <div style={{ position: "absolute", left: 60, top: 400, fontFamily: INTER, opacity: inn(f, 41.9) }}>
+        <span style={{ color: "#fff", fontWeight: 900, fontSize: 150, letterSpacing: -4 }}>{Math.round(interpolate(f, [fr(41.9), fr(T.ten) + 10], [1, 10], cl))}×+</span>
+        <span style={{ color: C.yel, fontWeight: 900, fontSize: 64, marginLeft: 18 }}>faster</span>
+      </div>
+      <div style={{ position: "absolute", left: 60, top: 1300, fontFamily: MONO, fontSize: 22, color: "#9fb0c8", opacity: inn(f, T.faster + 1.6) }}>vs OpenAI's previous computer-use model · Source: OpenAI</div>
+      <div style={{ position: "absolute", left: 60, right: 60, top: 680, fontFamily: INTER }}>
+        {rows.map(([t, v, lab, at], i) => { const p = inn(f, at, 22); return (
+          <div key={i} style={{ marginBottom: 40, opacity: Math.min(1, p * 2) }}>
+            <div style={{ color: "#cfd8e6", fontWeight: 700, fontSize: 32, marginBottom: 12 }}>{t}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}><div style={{ height: 48, borderRadius: 10, width: Math.max(12, (v / 26) * 800 * p), background: i ? C.blue : "#5b6b85" }} /><div style={{ color: "#fff", fontWeight: 900, fontSize: 40 }}>{lab}</div></div>
+          </div>); })}
+      </div>
+    </Board>
+  );
+};
+
 /* ---------- shot list ---------- */
 type Kind = "face" | "demo" | "board";
 type Shot = { a: number; b: number; k: Kind; el: (len: number) => React.ReactNode };
 const SHOTS: Shot[] = [
   { a: 0, b: 5.3, k: "face", el: (l) => <FaceShot len={l} /> },
-  { a: 5.3, b: 12.4, k: "demo", el: (l) => <Player src="b/l2/film.mp4" from={4.5} rate={0.72} len={l} label="OPENAI · MEET SKYDIVE">
-      <Card at={T.telling - 0.2} top={1050}><div style={{ color: C.mute, fontWeight: 800, fontSize: 24, letterSpacing: 2 }}>UNTIL NOW</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>You ask → ChatGPT answers → <span style={{ color: C.red }}>you do the clicks</span></div></Card>
-      <Card at={T.now2} top={1250} style={{ border: `3px solid ${C.blue}` }}><div style={{ color: C.blue, fontWeight: 900, fontSize: 24, letterSpacing: 2 }}>NOW, WITH SKYDIVE</div><div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, marginTop: 6 }}>ChatGPT sees your screen and <span style={{ color: C.blue }}>does it for you</span></div></Card>
-    </Player> },
+  { a: 5.3, b: 12.4, k: "board", el: () => <ListenScene /> },
   { a: 12.4, b: 15.9, k: "face", el: (l) => <FaceShot len={l} z={[1.04, 1.07]} /> },
   { a: 15.9, b: 21.8, k: "board", el: () => <CanDo /> },
-  { a: 21.8, b: 26.8, k: "demo", el: (l) => <Player src="b/l2/film.mp4" from={37.6} len={l} label="OPENAI · MEET SKYDIVE">
-      <Card at={T.sky - 0.1} top={1060}><div style={{ color: C.blue, fontWeight: 900, fontSize: 24, letterSpacing: 2 }}>SKYDIVE</div><div style={{ fontWeight: 800, fontSize: 42, lineHeight: 1.2, marginTop: 6 }}>A new mode inside the ChatGPT desktop app on Mac</div></Card>
-    </Player> },
-  { a: 26.8, b: 30.8, k: "demo", el: (l) => <Player src="b/l2/sd.mp4" from={21.0} len={l} label="OPENAI LAUNCH STREAM"><PremiereInfo /></Player> },
-  { a: 30.8, b: 34.3, k: "demo", el: (l) => <Player src="b/l2/sd.mp4" from={40.0} len={l} label="OPENAI LAUNCH STREAM"><PremiereInfo /></Player> },
+  { a: 21.8, b: 26.8, k: "board", el: () => <RevealScene /> },
+  { a: 26.8, b: 34.3, k: "board", el: () => <PremiereScene /> },
   { a: 34.3, b: 37.7, k: "board", el: () => <Board kicker="THEN, IN ILLUSTRATOR" title="Designs by voice"><IllusInfo /></Board> },
   { a: 37.7, b: 41.7, k: "face", el: (l) => <FaceShot len={l} /> },
-  { a: 41.7, b: 47.2, k: "demo", el: (l) => <Player src="b/l2/race.mp4" from={2} len={l} label="OPENAI · SPEED TEST" z={[1.0, 1.04]}><SpeedInfo /></Player> },
+  { a: 41.7, b: 47.2, k: "board", el: () => <SpeedScene /> },
   { a: 47.2, b: 51.0, k: "face", el: (l) => <FaceShot len={l} z={[1.04, 1.07]} /> },
   { a: 51.0, b: 57.8, k: "board", el: () => <Access /> },
   { a: 57.8, b: 64.1, k: "board", el: () => <YouTubeCard /> },
@@ -417,7 +482,7 @@ const SHOTS: Shot[] = [
   { a: 67.9, b: 99, k: "face", el: (l) => <FaceShot len={l} /> },
 ];
 const kindAt = (t: number) => SHOTS.find((s) => t >= s.a && t < s.b)?.k ?? "face";
-const subY = (t: number) => (kindAt(t) === "face" ? 1560 : kindAt(t) === "demo" ? 1650 : 1420);
+const subY = (t: number) => (kindAt(t) === "face" ? 1560 : 1420);
 
 const SFX: [string, number, number][] = [
   ...SHOTS.slice(1).map((s): [string, number, number] => ["swish.wav", s.a - 0.05, s.k === "face" ? 0.08 : 0.12]),
@@ -447,7 +512,7 @@ export const Reel29c: React.FC = () => {
         <LowerThird at={T.mouse - 0.2} until={41.6} kicker="JUST YOUR VOICE" title={<>No mouse. <span style={{ color: C.blue }}>No keyboard.</span></>} />
         <LowerThird at={47.3} until={50.9} kicker="BUT HERE'S THE THING" title="That's just a few moments of the launch" />
         <FollowCard />
-        <Subs yOf={subY} hide={[[0.4, 5.2], [T.ten - 0.2, T.faster + 0.4], [T.comment - 0.1, 67.9], [T.follow - 0.1, 99]]} />
+        <Subs yOf={subY} hide={[[0.4, 5.2], [T.sky - 0.5, T.sky + 1.6], [T.ten - 0.2, T.faster + 0.4], [T.comment - 0.1, 67.9], [T.follow - 0.1, 99]]} />
         <AbsoluteFill style={{ background: "#000", opacity: fade, pointerEvents: "none" }} />
         <Audio src={staticFile("r/r29c_aroll.mp4")} />
         <Audio src={staticFile("r/r29c_bed.wav")} volume={(x) => interpolate(x, [0, 15, fr(DUR) - 20, fr(DUR) + 28], [0, 0.04, 0.04, 0], cl)} />
