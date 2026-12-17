@@ -174,3 +174,10 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Logos: Simple Icons 16.4.0 (CC0) via jsdelivr: claude, googlegemini, ollama, openrouter, github, anthropic. Grok shown as text (no logo).
 - Facts: Skydive needs ChatGPT Pro ($100+/mo) or Business Premium (OpenAI Help; Freefall site). Model list from Freefall README.
 - Music: synthesised with music.py. SFX: existing repo set.
+
+## Reel 31 Iconik / startup (2026-12-17)
+- Speaker footage: Kalyan's own take t1547 (Drive upload).
+- Screenshots: iconikai.com home, Explore (180 skills, 174.2k installs), skill page, #harness and MCP sections — captured 17 Dec 2026 with Playwright.
+- Logos: Claude and Model Context Protocol from Simple Icons 16.4.0 (CC0); Antigravity icon from antigravity.google; Iconik icon from iconikai.com; Codex tile uses the ChatGPT mark (Wikimedia Commons). Used to identify the products only.
+- Emoji: Microsoft Fluent UI Emoji 3D (MIT). India flag drawn in CSS.
+- Music bed: generated locally (music.py, 96 bpm). Sound effects: built in-house.
