@@ -40,6 +40,7 @@ import { Long1, L1_FRAMES } from "./L1";
 import { Long2, L2_FRAMES, FPS as L2_FPS } from "./L2";
 import { Reel29, R29_FRAMES } from "./R29";
 import { Reel29b, R29B_FRAMES } from "./R29b";
+import { Reel29c, R29C_FRAMES } from "./R29c";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
@@ -79,6 +80,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Reel17-Headroom" component={Reel17} durationInFrames={R17_FRAMES} {...common} />
     <Composition id="Reel29-Skydive" component={Reel29} durationInFrames={R29_FRAMES} {...common} />
     <Composition id="Reel29b-Skydive" component={Reel29b} durationInFrames={R29B_FRAMES} {...common} />
+    <Composition id="Reel29c-Skydive" component={Reel29c} durationInFrames={R29C_FRAMES} {...common} />
     <Composition id="Reel26-Obscura" component={Reel26} durationInFrames={R26_FRAMES} {...common} />
     <Composition id="Cover26-Obscura" component={Cover26} durationInFrames={1} {...common} />
     <Composition id="Reel26b-ObscuraCanvas" component={Reel26b} durationInFrames={R26B_FRAMES} {...common} />
