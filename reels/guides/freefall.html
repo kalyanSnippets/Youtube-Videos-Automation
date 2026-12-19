@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Freefall – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🪂 AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>Freefall:<br>Your Own Free Jarvis</h1>
+  <p class="sub">The open-source alternative to OpenAI Skydive. Talk to your computer and it clicks, types and scrolls in your apps, with any AI model you choose: OpenAI, Claude, Gemini, OpenRouter or a free local model.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts from the Freefall GitHub README and website, checked 17–19 December 2026 (version 0.3.0). Open-source projects move fast: check the README for the latest.</div>
+</div>
+<main>
+<h2>1. What is Freefall?</h2>
+<p>When OpenAI launched <b>Skydive</b> (ChatGPT that uses your Mac by voice), one developer, <b>Walid Boulanouar</b>, released an open-source version: <b>Freefall</b>. It streams your screen and your voice, starts acting while you're still talking, and works with <b>any model</b>.</p>
+<table>
+<tr><th></th><th>OpenAI Skydive</th><th>Freefall</th></tr>
+<tr><td>Price</td><td>ChatGPT Pro ($100+/month) or a Business Premium seat</td><td><b>Free</b> (MIT licence). You pay only your own model API use, or nothing with a local model</td></tr>
+<tr><td>Models</td><td>OpenAI only</td><td>OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, your ChatGPT plan, or local (Ollama, LM Studio)</td></tr>
+<tr><td>Computers</td><td>Mac only</td><td>Mac; Windows and Linux in preview</td></tr>
+<tr><td>Code</td><td>Closed</td><td>Open source: github.com/walidboulanouar/freefall (31.5k stars, 5.4k forks on 19 Dec 2026)</td></tr>
+</table>
+
+<h2>2. Before you start</h2>
+<table>
+<tr><th>You need</th><th>Details</th></tr>
+<tr><td>Mac</td><td><b>macOS 14 or later on Apple silicon (M1 or newer).</b> Intel Macs are not supported.</td></tr>
+<tr><td>Windows / Linux</td><td>Preview builds on the releases page: a Windows installer (.msi, not signed yet, so SmartScreen may warn) and a Linux AppImage.</td></tr>
+<tr><td>A model</td><td>An API key (OpenAI, Anthropic, Gemini or OpenRouter), your ChatGPT plan (one-click sign-in on Mac), or a free local model with Ollama. No key yet? Pick <b>Demo</b> to try it.</td></tr>
+</table>
+
+<h2>3. Install on Mac (3 ways)</h2>
+<p><b>A. One line in Terminal (easiest).</b> It checks the download's SHA-256 before installing, needs no sudo, and opens the app:</p>
+<pre>curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh</pre>
+<p><b>B. Ask your AI agent.</b> Give the line above to Claude Code, Codex or Cursor and say "install Freefall for me". The agent can download and install it. <b>Only you can grant the permissions</b> (step 4).</p>
+<p><b>C. Download the app.</b> Get <b>Freefall-macOS.dmg</b> from the GitHub releases page and drag it to Applications. It isn't signed with an Apple Developer ID yet, so the first time go to <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
+<div class="box info"><b>Tip:</b> on the first screen, <b>"See it work first"</b> runs a safe dry run ("scroll down") with no model, no key and no permissions. Nothing leaves your Mac.</div>
+
+<h2>4. Set it up (in the Freefall window)</h2>
+<ol>
+<li><b>Pick a model</b> and paste its key (it's saved in your Mac's Keychain), or choose <b>Demo</b> (no key) or <b>Local</b> (Ollama on your Mac).</li>
+<li><b>Read what will be sent and to whom</b>, then accept.</li>
+<li>Give <b>Freefall</b> three permissions in <b>System Settings → Privacy &amp; Security</b>:
+<ul><li><b>Screen &amp; System Audio Recording</b>, then choose <b>Quit &amp; Reopen</b></li><li><b>Accessibility</b></li><li><b>Microphone</b></li></ul></li>
+<li><b>Hold Control + Space</b> and speak, or click the menu-bar icon and type.</li>
+</ol>
+<div class="box warn"><b>Important:</b> the permissions must go to <b>Freefall</b>, not to Terminal, VS Code or Cursor. A permission given to your terminal does nothing for Freefall.app.</div>
+
+<h2>5. Stay in control</h2>
+<table>
+<tr><th>You want to…</th><th>Do this</th></tr>
+<tr><td>Stop everything</td><td>Press <b>Esc twice</b></td></tr>
+<tr><td>Pause it</td><td>Touch the mouse or keyboard</td></tr>
+<tr><td>Check before risky actions</td><td>It asks before sending, deleting, buying, paying or entering a password. These checks are built into the code on your computer, not left to the model.</td></tr>
+<tr><td>See without acting</td><td><b>Dry-run</b> mode shows where it would click. <b>Guide</b> mode explains and points but never acts.</td></tr>
+<tr><td>Keep your voice private</td><td>Settings → Voice → "Voice stays on this Mac" (local Whisper)</td></tr>
+</table>
+<p>Freefall names every online service that gets your screen, text or audio, can limit capture to one app, and has <b>no telemetry</b>.</p>
+
+<h2>6. Five things to try first</h2>
+<pre>1. "Scroll down"  /  "next tab"  /  "open Safari"
+   (instant commands: no model, no key needed)
+
+2. "Open my Downloads folder and sort the files into folders by type."
+
+3. "Search for the latest iPhone price in the browser."
+
+4. "Open Notes and turn today's meeting notes into a to-do list."
+
+5. "Draft a reply to my latest email saying I'll send it Friday.
+    Don't send it."</pre>
+<div class="box info"><b>The pattern:</b> a clear task, a clear app, a clear finish line. For anything that sends, pays or deletes, tell it to stop and wait for you.</div>
+
+<h2>7. Free and private: use a local model</h2>
+<p>Install <b>Ollama</b> (ollama.com), download a model, then pick <b>Local</b> in Freefall. Your requests go to a model on your own Mac, so there's no API bill. Local models are slower and less accurate than the big cloud ones, so start with simple tasks.</p>
+
+<h2>8. For power users</h2>
+<ul>
+<li><b>Background mode</b> works inside an app without moving your mouse pointer, so you can keep working.</li>
+<li><b>MCP server:</b> <code>freefall mcp</code> lets Claude Code, Codex and Cursor watch the screen and send commands through the same safety checks.</li>
+<li><b>Speak your language:</b> Hindi, Spanish, French, Arabic, Japanese and more for speech-to-text.</li>
+<li><b>Check your setup:</b> <code>freefall doctor</code> tells you in plain words what's missing.</li>
+</ul>
+
+<h2>9. My verdict</h2>
+<p>Skydive is impressive, but it costs $100+ a month and works only with OpenAI. Freefall gives you the same idea for free, with any model, and the code is open for anyone to check. It's new and moving fast, so start in Demo or Dry-run mode, keep private apps closed, and keep <b>Esc twice</b> in mind.</p>
+<p><b>Also mentioned in the video: Vegaflow</b>, another free Mac tool that does much the same thing. I haven't tested or checked it for this guide, so read its own page before installing.</p>
+
+<div class="box info"><b>More guides:</b> aiwithkalyan.com · YouTube &amp; Instagram: <b>AI with Kalyan</b> (@ai_with_kalyan). Comment on the reel and I'll DM you the links.</div>
+</main></body></html>
