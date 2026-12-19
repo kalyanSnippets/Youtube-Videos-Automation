@@ -90,6 +90,8 @@ export async function saveVideo(_prev: VideoFormState, form: FormData): Promise<
     const keywordList = splitKeywords(String(form.get("keyword") ?? ""));
     const keyword = keywordList.length ? keywordList.join(", ") : null;
     const resourceTitle = String(form.get("resourceTitle") ?? "").trim().slice(0, 200) || null;
+    const sendChoice = String(form.get("sendTo") ?? "");
+    const sendTo = sendChoice === "all" || sendChoice === "emoji" ? sendChoice : null;
     let extraLink: string | null;
     try {
       extraLink = optionalUrl(String(form.get("extraLink") ?? "").trim());
@@ -122,6 +124,7 @@ export async function saveVideo(_prev: VideoFormState, form: FormData): Promise<
     const promptChanged = prompt !== (video.prompt ?? "");
     const fields = {
       keyword,
+      sendTo,
       resourceTitle,
       extraLink,
       prompt: prompt || null,
@@ -137,7 +140,12 @@ export async function saveVideo(_prev: VideoFormState, form: FormData): Promise<
     }
     refresh();
     const where = twin ? ` Also added to the ${twin.platform === "INSTAGRAM" ? "Instagram" : "YouTube"} version.` : "";
-    if (attachment) return { saved: `Saved. Viewers now get ${attachment.name} as a download.${where}` };
+    const everyone = sendTo === "all" ? " Every comment on this post now gets it." : sendTo === "emoji" ? " Emoji-only comments on this post now get it." : "";
+    if (sendTo && !prompt && !attachment && !video.attachmentName) {
+      return { saved: `Saved. Add the prompt or a file: until then nobody is sent anything for emoji or other comments.${where}` };
+    }
+    if (attachment) return { saved: `Saved. Viewers now get ${attachment.name} as a download.${everyone}${where}` };
+    if (prompt && everyone) return { saved: `Saved.${everyone}${where}` };
     if (prompt) return { saved: `Saved.${where}` };
     return {
       saved: keyword
@@ -183,7 +191,7 @@ export async function removeVideoPrompt(form: FormData): Promise<void> {
   if (id) {
     await db
       .update(schema.videos)
-      .set({ prompt: null, promptSource: null, promptFilename: null, keyword: null, updatedAt: new Date() })
+      .set({ prompt: null, promptSource: null, promptFilename: null, keyword: null, sendTo: null, updatedAt: new Date() })
       .where(eq(schema.videos.id, id));
     await setAttachment(id, null);
   }

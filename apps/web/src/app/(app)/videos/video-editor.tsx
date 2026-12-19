@@ -12,6 +12,7 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
   const [state, action, pending] = useActionState<VideoFormState, FormData>(saveVideo, {});
   const [prompt, setPrompt] = useState(video.prompt ?? "");
   const [keyword, setKeyword] = useState(video.keyword ?? "");
+  const [sendTo, setSendTo] = useState(video.sendTo ?? "");
   const [source, setSource] = useState<{ source: string; filename: string | null } | null>(null);
   const [importing, startImport] = useTransition();
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -150,6 +151,19 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
             <span className="text-xs font-medium">Keyword</span>
             <input name="keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="e.g. GAME" className={inputClass} />
             <span className="block text-[11px] text-text-faint">The word viewers comment, in any case (game, Game, GAME). Several? Separate with commas.</span>
+          </label>
+          <label className="block space-y-1 sm:col-span-2 sm:order-last">
+            <span className="text-xs font-medium">Who gets the resource</span>
+            {/* Remounted on each change so the form's reset after saving keeps the latest choice. */}
+            <select key={`send-${sendTo}`} name="sendTo" defaultValue={sendTo} onChange={(e) => setSendTo(e.target.value)} className={`${inputClass} sm:max-w-[420px]`}>
+              <option value="">Only people who comment the keyword</option>
+              <option value="emoji">Anyone who comments only emojis (🔥, 😍…), plus the keyword</option>
+              <option value="all">Anyone who comments anything, plus the keyword</option>
+            </select>
+            <span className="block text-[11px] text-text-faint">
+              For &ldquo;comment any emoji and I&apos;ll send it&rdquo;. Works on this post only. The keyword can stay empty. Each person gets it once a day,
+              and questions are still answered.
+            </span>
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-medium">Name (optional)</span>

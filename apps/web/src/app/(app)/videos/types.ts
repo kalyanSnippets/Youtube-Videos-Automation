@@ -15,6 +15,8 @@ export interface VideoRowData {
   /** Comment bot switch for this video. */
   botEnabled: boolean;
   keyword: string | null;
+  /** Who gets the resource besides keyword comments: null, "all" (every comment) or "emoji" (emoji-only comments). */
+  sendTo: string | null;
   resourceTitle: string | null;
   prompt: string | null;
   promptSource: string | null;

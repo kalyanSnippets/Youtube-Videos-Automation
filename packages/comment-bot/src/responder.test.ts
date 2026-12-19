@@ -150,3 +150,46 @@ describe("safety helpers", () => {
     expect(dm).not.toContain("SECRET PROMPT TEXT");
   });
 });
+
+describe("posts that send to every comment or emoji-only comments", () => {
+  const lib = (sendTo: "all" | "emoji"): PromptLibrary => ({
+    about: "",
+    warnings: [],
+    siteUrl: "https://site.example",
+    entries: [
+      { keyword: sendTo === "all" ? "ANY COMMENT" : "ANY EMOJI", keywords: [], title: "Skydive guide", message: "Steps.", url: "https://site.example/v/sky", mediaIds: ["m1"], sendTo, kind: "resource" },
+    ],
+  });
+  it("emoji-only: an emoji comment gets the DM link, with no AI call", async () => {
+    const llm = fakeLLM({ action: "skip" });
+    const plan = await planReply({ comment: ig("🔥🔥", { mediaId: "m1" }), library: lib("emoji"), llm, pick: () => 0 });
+    expect(plan.action).toBe("KEYWORD");
+    expect(plan.privateReply).toContain("https://site.example/v/sky");
+    expect(plan.publicReply).toContain("DM");
+    expect(llm.calls).toBe(0);
+  });
+  it("emoji-only: a text comment does not get it", async () => {
+    const plan = await planReply({ comment: ig("great video", { mediaId: "m1" }), library: lib("emoji"), llm: fakeLLM({ action: "reply", reply: "Thanks!" }), pick: () => 0 });
+    expect(plan.privateReply).toBeUndefined();
+  });
+  it("every comment: any text gets it, but only on that post", async () => {
+    const on = await planReply({ comment: ig("nice", { mediaId: "m1" }), library: lib("all"), llm: null, pick: () => 0 });
+    expect(on.privateReply).toContain("https://site.example/v/sky");
+    const other = await planReply({ comment: ig("nice", { mediaId: "m2" }), library: lib("all"), llm: fakeLLM({ action: "skip", reason: "x" }), pick: () => 0 });
+    expect(other.privateReply).toBeUndefined();
+  });
+  it("every comment: a question is answered and the resource still sent", async () => {
+    const plan = await planReply({ comment: ig("🔥 does this work on Mac?", { mediaId: "m1" }), library: lib("all"), llm: fakeLLM({ action: "reply", reply: "Yes, it works on Mac." }), pick: () => 0 });
+    expect(plan.action).toBe("KEYWORD_AND_ANSWER");
+    expect(plan.publicReply).toContain("Yes, it works on Mac.");
+    expect(plan.privateReply).toContain("https://site.example/v/sky");
+  });
+  it("YouTube: replies under the comment with the link", async () => {
+    const plan = await planReply({ comment: { ...yt("😍"), mediaId: "m1" }, library: lib("emoji"), llm: null, pick: () => 0 });
+    expect(plan.publicReply).toContain("https://site.example/v/sky");
+  });
+  it("the AI is never told about the no-keyword entries", async () => {
+    const { buildSystemPrompt } = await import("./responder");
+    expect(buildSystemPrompt("INSTAGRAM", lib("all"))).not.toContain("ANY COMMENT");
+  });
+});

@@ -1,6 +1,6 @@
 import type { LLM } from "./llm";
 import { COMING_SOON_REPLY, DEFAULT_TEMPLATES, YOUTUBE_PROMPT_FALLBACK, fillTemplate, renderDelivery, type ReplyTemplates, type TemplateVars } from "./templates";
-import { looksLikeQuestion, matchKeyword } from "./matcher";
+import { looksLikeQuestion, matchKeyword, matchSendToAll } from "./matcher";
 import type { IncomingComment, LibraryEntry, MediaContext, Platform, PromptLibrary, ReplyPlan } from "./types";
 
 /** Instagram rejects message text over 1000 characters. */
@@ -60,8 +60,9 @@ interface AIDecision {
 }
 
 export function buildSystemPrompt(platform: Platform, library: PromptLibrary): string {
-  const keywordList = library.entries.length
-    ? library.entries.map((e) => `- ${e.keyword}: ${e.title}`).join("\n")
+  const withKeywords = library.entries.filter((e) => e.keywords.length > 0);
+  const keywordList = withKeywords.length
+    ? withKeywords.map((e) => `- ${e.keyword}: ${e.title}`).join("\n")
     : "(none)";
   return [
     `You write replies to comments on the creator's ${platform === "YOUTUBE" ? "YouTube videos" : "Instagram posts and Reels"}, posted publicly under the creator's own name.`,
@@ -149,13 +150,16 @@ export async function planReply(input: RespondInput): Promise<ReplyPlan> {
   const found = matchKeyword(text, library.entries);
   // Several videos can share a keyword (e.g. the Short and the Reel of the same content):
   // prefer the one this comment is actually on.
-  const match = found && {
+  const keywordMatch = found && {
     keyword: found.keyword,
     entry:
       library.entries.find((e) => e.keywords.includes(found.keyword) && comment.mediaId && e.mediaIds?.includes(comment.mediaId)) ??
       found.entry,
   };
-  const isQuestion = looksLikeQuestion(text, match?.keyword);
+  // No keyword, but the post sends its resource to every comment (or to emoji-only comments).
+  const everyone = keywordMatch ? null : matchSendToAll(text, comment.mediaId, library.entries);
+  const match = keywordMatch || (everyone && { keyword: everyone.keyword, entry: everyone });
+  const isQuestion = looksLikeQuestion(text, keywordMatch?.keyword);
   const wantsAnswer = match ? isQuestion : true;
 
   // General comment (no keyword, not a question) with general replies switched off: no reply, no AI call.

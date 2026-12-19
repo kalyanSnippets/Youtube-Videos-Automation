@@ -26,8 +26,9 @@ function Status({ v }: { v: VideoRowData }) {
   if (v.hidden) return <span className="badge border bg-bg-raised text-text-dim border-border">Hidden</span>;
   const label = v.kind === "prompt" ? "Prompt" : v.attachment ? "Resource (file)" : "Resource";
   const ready = Boolean(v.prompt || v.attachment);
-  if (ready && v.keyword)
-    return <span className="badge border bg-status-success/10 text-status-success border-status-success/30">✓ {label} · {v.keyword}</span>;
+  const who = v.sendTo === "all" ? "every comment" : v.sendTo === "emoji" ? "any emoji" : null;
+  if (ready && (v.keyword || who))
+    return <span className="badge border bg-status-success/10 text-status-success border-status-success/30">✓ {label} · {[v.keyword, who].filter(Boolean).join(" + ")}</span>;
   if (ready) return <span className="badge border bg-status-success/10 text-status-success border-status-success/30">✓ {label} (no keyword)</span>;
   if (v.keyword)
     return <span className="badge border bg-status-warning/10 text-status-warning border-status-warning/30">{v.keyword} · add the prompt or resource</span>;

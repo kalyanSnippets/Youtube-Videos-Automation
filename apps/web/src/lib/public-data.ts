@@ -89,6 +89,8 @@ export const getPublicVideos = unstable_cache(
 );
 
 export interface PublicVideo extends PublicVideoCard {
+  /** "all" or "emoji" when any comment / any emoji gets the resource. */
+  sendTo: string | null;
   fullDescription: string | null;
   watchUrl: string;
   prompt: string | null;
@@ -115,6 +117,7 @@ export const getPublicVideo = unstable_cache(
       durationSeconds: v.durationSeconds,
       views: v.views,
       keyword: v.keyword,
+      sendTo: v.sendTo,
       kind: resolveContentKind(v),
       hasContent: Boolean(v.prompt?.trim() || v.attachmentName),
       watchUrl: v.watchUrl,
@@ -124,7 +127,7 @@ export const getPublicVideo = unstable_cache(
       attachment: v.attachmentName ? { name: v.attachmentName, type: v.attachmentType, size: v.attachmentSize } : null,
     };
   },
-  ["public-video-v1"],
+  ["public-video-v2"],
   { tags: [PUBLIC_TAG], revalidate: REVALIDATE },
 );
 

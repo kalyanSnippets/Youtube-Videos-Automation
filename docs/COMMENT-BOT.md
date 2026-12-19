@@ -17,6 +17,12 @@ arrive with the switch off. Comments on a video that's off are logged as "No rep
 "Bot is off for this video"; turn the switch on and click **Send** on the Comment Bot page to answer them.
 When the switch was added, videos that already had a keyword were switched on once so nothing stopped.
 
+**"Comment any emoji" or "comment anything".** In a video's edit panel, **Who gets the resource** has three
+choices: only the keyword (the default), anyone who comments **only emojis** (🔥, 😍🙌), or anyone who comments
+**anything**. It applies to comments on that post only, and the keyword keeps working too, so the keyword box can stay
+empty. Each person gets it once a day per post, and a question is still answered. The site's tip line changes to
+"comment any emoji" or "comment anything". Saved in `videos.send_to` (migration 0024).
+
 **The DM sends a link, not the pasted resource.** The Instagram DM says hello with the person's name and
 gives the link to the resource's page on aiwithkalyan.com (`/v/<slug>` for a video, `/r/<slug>` for a
 guide). On that page they can read it, copy it and download it:

@@ -192,10 +192,13 @@ END $$`,
   `ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_type" varchar(150)`,
   `ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_size" integer`,
   `ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_data" text`,
+  // 0024: send the resource to every comment, or to emoji-only comments
+  `ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "send_to" varchar(20)`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5", createdAt: 1797664478044 },
   { hash: "bd1ff44bba2f60a199e5f04c61ca028f7f0edd564ea02200252917c7e1e3bad2", createdAt: 1796799484236 },
   { hash: "9b72cd85cfd7f597bd9e74e1dfe3ece0f318668f7a66084ed968803b275a26e1", createdAt: 1796356820379 },
   { hash: "265364a9ea469b92e8a90fe6df61d81986c809331c61f8b10aac329adeefbc57", createdAt: 1796348996657 },

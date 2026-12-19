@@ -106,10 +106,13 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
             </div>
           </div>
 
-          {video.keyword && video.hasContent && (
+          {video.hasContent && (video.keyword || video.sendTo === "all" || video.sendTo === "emoji") && (
             <p className="bl-body">
-              Tip: comment <span className="font-semibold text-[var(--color-ink)]">{video.keyword.split(",")[0]!.trim()}</span> on the{" "}
-              {video.platform === "YOUTUBE" ? "video" : "post"} and I&apos;ll send this to you.
+              Tip: comment{" "}
+              <span className="font-semibold text-[var(--color-ink)]">
+                {video.sendTo === "all" ? "anything" : video.sendTo === "emoji" ? "any emoji" : video.keyword!.split(",")[0]!.trim()}
+              </span>{" "}
+              on the {video.platform === "YOUTUBE" ? "video" : "post"} and I&apos;ll send this to you.
             </p>
           )}
 

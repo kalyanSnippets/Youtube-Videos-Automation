@@ -102,6 +102,9 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     `docs/UPLOAD-PACKAGES.md`.
   - Telegram: `make_upload_package`, `get_upload_package` (shows each guide's page and PDF),
     `redo_upload_package_part`, `approve_upload_package`, `retry_upload_package`. Hermes skill 1.11.0.
+- **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
+  text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
+  every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

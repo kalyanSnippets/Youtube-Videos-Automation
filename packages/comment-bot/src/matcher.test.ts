@@ -54,3 +54,25 @@ describe("splitKeywords", () => {
     expect(splitKeywords(null)).toEqual([]);
   });
 });
+
+describe("emoji-only and every-comment posts", () => {
+  it("knows an emoji-only comment", async () => {
+    const { isEmojiOnly } = await import("./matcher");
+    for (const t of ["🔥", "🔥🔥🔥", "🙌🏽", "❤️", "👨‍💻 🚀", "🇮🇳", "😍!!"]) expect(isEmojiOnly(t), t).toBe(true);
+    for (const t of ["🔥 nice", "nice", "", "123", "#", "ok 👍"]) expect(isEmojiOnly(t), t).toBe(false);
+  });
+  it("only matches the post the comment is on", async () => {
+    const { matchSendToAll } = await import("./matcher");
+    const entries = [
+      { keyword: "ANY EMOJI", keywords: [], title: "E", message: "m", mediaIds: ["p1"], sendTo: "emoji" as const },
+      { keyword: "ANY COMMENT", keywords: [], title: "A", message: "m", mediaIds: ["p2"], sendTo: "all" as const },
+      { keyword: "SOON", keywords: ["SOON"], title: "S", message: "", mediaIds: ["p3"], sendTo: "all" as const, comingSoon: true },
+    ];
+    expect(matchSendToAll("🔥", "p1", entries)?.title).toBe("E");
+    expect(matchSendToAll("great video", "p1", entries)).toBeNull();
+    expect(matchSendToAll("great video", "p2", entries)?.title).toBe("A");
+    expect(matchSendToAll("🔥", "p9", entries)).toBeNull();
+    expect(matchSendToAll("🔥", undefined, entries)).toBeNull();
+    expect(matchSendToAll("hi", "p3", entries)).toBeNull();
+  });
+});

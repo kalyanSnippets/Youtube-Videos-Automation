@@ -1192,6 +1192,10 @@ ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_size" integer;-
 ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_data" text;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('bd1ff44bba2f60a199e5f04c61ca028f7f0edd564ea02200252917c7e1e3bad2', 1796799484236);
 
+-- 0024_video_send_to
+ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "send_to" varchar(20);
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5', 1797664478044);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

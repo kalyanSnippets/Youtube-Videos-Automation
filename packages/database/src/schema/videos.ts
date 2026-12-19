@@ -26,6 +26,11 @@ export const videos = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
     /** Upper-cased trigger word, e.g. "EDIT". Unique across videos and resources (enforced by the app). */
     keyword: varchar("keyword", { length: 100 }),
+    /**
+     * Who gets the resource: null = only comments with the keyword; "all" = every comment on this
+     * video; "emoji" = comments that are only emojis. The keyword still works in every mode.
+     */
+    sendTo: varchar("send_to", { length: 20 }),
     /** Friendly name for the prompt, used in the bot's messages and on the page ("Fable 5.2 starter prompts"). Falls back to the video title. */
     resourceTitle: varchar("resource_title", { length: 200 }),
     /** Optional extra link shown with the prompt (a tool, a download). */

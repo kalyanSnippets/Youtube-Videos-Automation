@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, or } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { normaliseTemplates } from "./templates";
 import { splitKeywords } from "./matcher";
@@ -33,9 +33,10 @@ export function cleanVideoTitle(title: string): string {
 export function videosToEntries(rows: VideoRow[], base = siteBaseUrl()): LibraryEntry[] {
   return rows
     // A keyword counts as soon as it's set, even before the prompt is added (then it's "coming soon").
-    .filter((v) => !v.hidden && splitKeywords(v.keyword).length > 0)
+    // "Every comment" / "emoji-only" posts count without a keyword, once they have something to send.
+    .filter((v) => !v.hidden && (splitKeywords(v.keyword).length > 0 || (sendToOf(v) && Boolean(v.prompt?.trim() || v.attachmentName))))
     .map((v) => ({
-      keyword: splitKeywords(v.keyword)[0] ?? v.keyword!,
+      keyword: splitKeywords(v.keyword)[0] ?? (sendToOf(v) === "emoji" ? "ANY EMOJI" : "ANY COMMENT"),
       keywords: splitKeywords(v.keyword),
       title: v.resourceTitle?.trim() || cleanVideoTitle(v.title),
       link: v.watchUrl,
@@ -43,9 +44,14 @@ export function videosToEntries(rows: VideoRow[], base = siteBaseUrl()): Library
       url: videoPageUrl(v.slug, base),
       mediaIds: [v.externalId],
       kind: resolveContentKind(v),
+      ...(sendToOf(v) ? { sendTo: sendToOf(v) } : {}),
       ...(fileOf(v, base) ? { file: fileOf(v, base) } : {}),
       ...(v.prompt || v.attachmentName ? {} : { comingSoon: true }),
     }));
+}
+
+export function sendToOf(v: { sendTo?: string | null }): "all" | "emoji" | undefined {
+  return v.sendTo === "all" || v.sendTo === "emoji" ? v.sendTo : undefined;
 }
 
 function fileOf(v: VideoRow, base: string | undefined): { name: string; url: string } | undefined {
@@ -98,7 +104,7 @@ export async function loadPromptLibrary(options: { force?: boolean } = {}): Prom
     db
       .select()
       .from(schema.videos)
-      .where(and(eq(schema.videos.hidden, false), isNotNull(schema.videos.keyword)))
+      .where(and(eq(schema.videos.hidden, false), or(isNotNull(schema.videos.keyword), isNotNull(schema.videos.sendTo))))
       .catch(() => [] as VideoRow[]), // table not migrated yet: keep working with resources only
     db
       .select({ id: schema.videos.externalId })

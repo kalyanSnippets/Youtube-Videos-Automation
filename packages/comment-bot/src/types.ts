@@ -18,6 +18,11 @@ export interface LibraryEntry {
   kind?: "prompt" | "resource";
   /** An uploaded document sent as a download link instead of the prompt text. */
   file?: { name: string; url: string };
+  /**
+   * Who else gets this, on its own posts (mediaIds) only: "all" = every comment, "emoji" = comments
+   * that are only emojis. The keywords work as well. Left out: keyword comments only.
+   */
+  sendTo?: "all" | "emoji";
   /** Keyword is set but the prompt isn't added yet: reply with the page link and "coming soon". */
   comingSoon?: boolean;
 }

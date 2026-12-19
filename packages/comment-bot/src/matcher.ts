@@ -39,6 +39,29 @@ export function matchKeyword(commentText: string, entries: LibraryEntry[]): { en
   return best ? { entry: best.entry, keyword: best.keyword } : null;
 }
 
+/** Emoji parts that aren't pictures themselves: skin tones, joiners, variation selectors, keycaps, tags. */
+const EMOJI_GLUE = /[\u{1F3FB}-\u{1F3FF}\u200D\uFE0E\uFE0F\u20E3\u{E0020}-\u{E007F}]/gu;
+const PICTURE = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/gu;
+
+/** "🔥", "🔥🔥 🙌", "❤️!" are emoji-only; "🔥 nice", "ok" and "" are not. */
+export function isEmojiOnly(commentText: string): boolean {
+  const text = commentText.normalize("NFC");
+  if (!PICTURE.test(text)) return false;
+  PICTURE.lastIndex = 0;
+  return text.replace(PICTURE, "").replace(EMOJI_GLUE, "").replace(/[\s!.,?]+/g, "") === "";
+}
+
+/**
+ * A post set to send its resource to every comment, or to emoji-only comments, and this comment
+ * qualifies. Only entries for the post the comment is on count.
+ */
+export function matchSendToAll(commentText: string, mediaId: string | undefined, entries: LibraryEntry[]): LibraryEntry | null {
+  if (!mediaId) return null;
+  return (
+    entries.find((e) => e.sendTo && !e.comingSoon && e.mediaIds?.includes(mediaId) && (e.sendTo === "all" || isEmojiOnly(commentText))) ?? null
+  );
+}
+
 /** The comment says more than just the keyword, and reads like a question. */
 export function looksLikeQuestion(commentText: string, keyword?: string): boolean {
   let rest = commentText;

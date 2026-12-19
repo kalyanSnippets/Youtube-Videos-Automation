@@ -59,6 +59,7 @@ export default async function VideosPage() {
       contentKind: v.contentKind,
       botEnabled: v.botEnabled,
       keyword: v.keyword,
+      sendTo: v.sendTo,
       resourceTitle: v.resourceTitle,
       prompt: v.prompt,
       promptSource: v.promptSource,
