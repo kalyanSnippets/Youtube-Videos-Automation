@@ -181,3 +181,8 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Logos: Claude and Model Context Protocol from Simple Icons 16.4.0 (CC0); Antigravity icon from antigravity.google; Iconik icon from iconikai.com; Codex tile uses the ChatGPT mark (Wikimedia Commons). Used to identify the products only.
 - Emoji: Microsoft Fluent UI Emoji 3D (MIT). India flag drawn in CSS.
 - Music bed: generated locally (music.py, 96 bpm). Sound effects: built in-house.
+
+## Reel 32 (Recordly), captured 20 Dec 2026
+- Demo clips, editor screenshot and logo mark from recordly.dev (`/assets/recordly-*.mp4`, `recordly-editor-webcam-and-scene-light.png`, `recordly-mark.svg`): the product's own published demos, shown for review/commentary of the tool. Not committed.
+- Screenshots: github.com/webadderallorg/Recordly (38.6k stars, AGPL-3.0) and recordly.dev/pricing (Free $0 personal; Plus $9/month commercial). Not committed.
+- Emoji are system text emoji; no third-party music (own generated bed).
