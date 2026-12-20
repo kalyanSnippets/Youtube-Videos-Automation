@@ -9,6 +9,7 @@ import data from "../public/r/r33_words.json";
 import face from "../public/r/r33_face.json";
 import { FPS, INTER, MONO, SERIF, Music, ReelData, Sfx, chunkWords, activeChunk } from "./lib";
 import { clamp } from "./split";
+import { WaitWin, Pricing, Flow, OAuth, McpList, PromptWin, Transcript, Kinetic, OnHold, Booking, Stuck, Streak, Dust, RingGlow } from "./R33ui";
 
 /* Reel 33: "Claude calls you" (Bland MCP). Style 6 "3D warm diorama" from the style library: a dark tabletop world with warm
    orange spotlight pools; one glossy object per idea (hourglass, ringing phone with the Claude mark, SIM card, terminal, jukebox,
@@ -41,13 +42,14 @@ const faceY = (t: number) => { const { t: T, cy } = FT; let i = 0; while (i < T.
 const X = { wait: -7.5, phone: -3.75, sim: 0, term: 3.75, juke: 7.5, table: 11.25, robot: 15 };
 type Key = { t: number; x: number; y?: number; z?: number; lx?: number; ly?: number };
 const KEYS: Key[] = [
-  { t: 4.3, x: X.wait }, { t: 8.3, x: X.phone }, { t: 11.0, x: X.sim }, { t: 18.25, x: X.term, z: 5.1, y: 1.6, ly: 1.0 }, { t: 26.1, x: X.phone },
-  { t: 33.95, x: 3.75, y: 5.4, z: 13.5, ly: 0.5 }, { t: 37.45, x: X.juke, y: 1.9, z: 5.8, ly: 1.25 }, { t: 44.05, x: X.table, y: 3.0, z: 4.4, ly: 0.5 }, { t: 48.7, x: X.robot - 0.4, y: 1.7, z: 5.6, ly: 1.05 },
+  { t: 4.3, x: X.wait + 0.55, z: 5.2, ly: 0.9 }, { t: 8.3, x: X.phone }, { t: 11.0, x: X.sim }, { t: 18.25, x: X.term, z: 5.1, y: 1.6, ly: 1.0 }, { t: 26.1, x: X.phone, z: 4.6, ly: 1.35 },
+  { t: 31.55, x: X.phone + 1.0, z: 4.4 },
+  { t: 33.95, x: 3.75, y: 5.4, z: 13.5, ly: 0.5 }, { t: 37.45, x: X.juke + 1.05, y: 2.0, z: 6.4, ly: 1.25 }, { t: 44.05, x: X.table + 1.25, y: 3.0, z: 4.6, ly: 0.5 }, { t: 48.7, x: X.robot + 0.15, y: 1.7, z: 5.8, ly: 1.05 },
 ];
 const camAt = (t: number) => {
   let i = 0; while (i < KEYS.length - 1 && KEYS[i + 1].t <= t) i++;
   const a = KEYS[i], b = KEYS[Math.min(i + 1, KEYS.length - 1)];
-  const k = b === a ? 0 : interpolate(t, [b.t, b.t + 0.75], [0, 1], { ...clamp, easing: io });
+  const k = b === a ? 0 : interpolate(t, [b.t, b.t + 0.55], [0, 1], { ...clamp, easing: io });
   const P = (q: Key) => ({ x: q.x, y: q.y ?? 1.55, z: q.z ?? 4.3, lx: q.lx ?? q.x, ly: q.ly ?? 0.75 });
   const A = P(a), B = P(t >= b.t ? b : a);
   const kk = t >= b.t ? k : 0;
@@ -251,12 +253,7 @@ const Robot: React.FC<{ t: number }> = ({ t }) => {
       <mesh position={[0, 1.82, 0]}><sphereGeometry args={[0.05, 16, 16]} /><meshBasicMaterial color={ORANGE} toneMapped={false} /></mesh>
       <group position={[0.42, 0.85, 0]} rotation={[0, 0, 0.3 + raise * 2.4]}><mesh position={[0, -0.25, 0]}><capsuleGeometry args={[0.08, 0.4, 6, 12]} /><Glossy color="#EDE6DE" /></mesh></group>
       <group position={[-0.42, 0.85, 0]} rotation={[0, 0, -0.3]}><mesh position={[0, -0.25, 0]}><capsuleGeometry args={[0.08, 0.4, 6, 12]} /><Glossy color="#EDE6DE" /></mesh></group>
-      {/* long task progress bar on a little pedestal, stuck at 63 % */}
-      <group position={[1.35, 0.9, 0.1]}>
-        <mesh><boxGeometry args={[0.9, 0.14, 0.06]} /><meshStandardMaterial color="#2A211B" /></mesh>
-        <mesh position={[-0.45 + 0.45 * Math.min(0.63, lin(t, 48.8, 52.5)), 0, 0.035]}><boxGeometry args={[0.9 * Math.min(0.63, lin(t, 48.8, 52.5)), 0.1, 0.01]} /><meshBasicMaterial color={ORANGE} toneMapped={false} /></mesh>
-      </group>
-      {stuck && <mesh position={[0.5, 2.15 + 0.05 * Math.sin(t * 4), 0]} scale={0.5}><planeGeometry args={[0.8, 1]} /><meshBasicMaterial map={q} transparent toneMapped={false} /></mesh>}
+      {stuck && <mesh position={[-0.55, 2.1 + 0.05 * Math.sin(t * 4), 0]} scale={0.5}><planeGeometry args={[0.8, 1]} /><meshBasicMaterial map={q} transparent toneMapped={false} /></mesh>}
     </group>
   );
 };
@@ -285,16 +282,15 @@ const near = (x: number) => Math.abs(x - c.x) < 7.5;
       <hemisphereLight args={["#FFCFA6", "#1A120C", 0.25]} />
       {Object.values(X).filter((x) => Math.abs(x - c.x) < 6).map((x) => <React.Fragment key={x}><Spot x={x} /><Pool x={x} /></React.Fragment>)}
       <Floor />
-      {near(X.wait) && <><Hourglass t={t} /><TypingBubble t={t} /></>}
+      {near(X.wait) && <Hourglass t={t} />}
       {near(X.phone) && <Phone t={t} logo={logo} />}
-      {near(X.phone) && <><Prompt t={t} /></>}
       {near(X.sim) && <><Sim t={t} /></>}
       {near(X.term) && <><Terminal t={t} /></>}
       {near(X.juke) && <><Jukebox t={t} /></>}
       {near(X.table) && <><Table t={t} /></>}
       {near(X.robot) && <><Robot t={t} /></>}
-      {near(X.robot) && <Phone t={t} logo={logo} px={X.robot - 1.75} py={0.75} sc={0.6} />}
-      {[8.3, 11.0, 18.25, 26.1, 37.45, 44.05, 48.7].map((a, i) => <Sparkles key={i} t={t} x={KEYS.find((k) => k.t === a)?.x ?? 0} at={a + 0.6} />)}
+      {near(X.robot) && <Phone t={t} logo={logo} px={X.robot - 1.55} py={0.75} sc={0.6} />}
+      {[8.3, 18.25, 26.1, 37.45, 44.05, 48.7].map((a, i) => <Sparkles key={i} t={t} x={KEYS.find((k) => k.t === a)?.x ?? 0} at={a + 0.45} />)}
     </>
   );
 };
@@ -311,11 +307,10 @@ const SceneTags: React.FC<{ t: number }> = ({ t }) => (
     <Tag t={t} at={11.6} out={18.3}>Step 1 · free account on <span style={{ color: ORANGE }}>bland.ai</span></Tag>
     <Tag t={t} at={12.4} out={18.3} y={1000} size={28} bg="rgba(20,16,13,0.88)" color="#F3E9E1">Free to start · calls use credits (~$0.14/min)</Tag>
     <Tag t={t} at={18.4} out={26.2}>Step 2 · connect it to Claude Code</Tag>
-    <Tag t={t} at={26.3} out={29.5}>Step 3 · just ask</Tag>
+    <Tag t={t} at={26.3} out={31.6}>Step 3 · just ask</Tag>
     <Tag t={t} at={31.75} out={34.0} bg="#2FBF71" color={WHITE}>✓ You're talking to Claude</Tag>
     <Tag t={t} at={37.6} out={44.0}>🎵 On hold… Claude waits for you</Tag>
     <Tag t={t} at={44.2} out={48.7}>🍝 Books your table</Tag>
-    <Tag t={t} at={47.7} out={48.7} y={1000} size={30} bg="#2FBF71" color={WHITE}>✓ Table for 2 · tonight</Tag>
     <Tag t={t} at={50.6} out={59.4}>⭐ My favourite: Claude calls you when it's stuck</Tag>
   </>
 );
@@ -392,6 +387,10 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+const scrim = (t: number, a: number, b: number) => interpolate(t, [a, a + 0.3, b - 0.3, b], [0, 1, 1, 0], clamp);
+const RINGS: [number, number][] = [[9.8, 11.05], [29.6, 31.7], [51.7, 53.3]];
+const shake = (t: number) => (RINGS.some(([a, b]) => t >= a && t < b) ? Math.sin(t * 71) * Math.sin(t * 23) : 0);
+
 export const Reel33: React.FC = () => {
   const t = useCurrentFrame() / FPS;
   const face = isFace(t);
@@ -408,12 +407,19 @@ export const Reel33: React.FC = () => {
           </AbsoluteFill>
         ) : (
           <AbsoluteFill>
-            <div style={{ position: "absolute", left: 0, top: 0, width: SCN.w, height: SCN.h }}>
+            <div style={{ position: "absolute", left: 0, top: 0, width: SCN.w, height: SCN.h, overflow: "hidden", transform: `translate(${shake(t) * 7}px, ${shake(t + 0.37) * 5}px)` }}>
               <ThreeCanvas width={SCN.w} height={SCN.h} camera={{ fov: 38, near: 0.1, far: 60, position: [0, 1.6, 4.3] }} gl={{ antialias: true }}>
                 <React.Suspense fallback={null}><World t={t} /></React.Suspense>
               </ThreeCanvas>
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(12,11,10,0.0) 70%, rgba(12,11,10,1) 100%)" }} />
+              <div style={{ position: "absolute", inset: 0, background: "radial-gradient(80% 60% at 50% 45%, transparent 55%, rgba(0,0,0,0.55))" }} />
+              <div style={{ position: "absolute", inset: 0, background: "#0C0B0A", opacity: 0.5 * Math.max(scrim(t, 11.15, 18.4), scrim(t, 26.35, 31.6)) }} />
+              <Dust t={t} />
+              <RingGlow t={t} on={(t >= 9.8 && t < 11.05)} x={540} y={520} />
+              {KEYS.map((k, i) => <Streak key={i} t={t} at={k.t} />)}
             </div>
+            <WaitWin t={t} /><Pricing t={t} /><Flow t={t} /><OAuth t={t} /><McpList t={t} /><PromptWin t={t} /><Transcript t={t} />
+            <Kinetic t={t} /><OnHold t={t} /><Booking t={t} /><Stuck t={t} />
             <SceneTags t={t} />
             <FaceCam t={t} />
             <Captions t={t} y={1100} />
@@ -424,11 +430,13 @@ export const Reel33: React.FC = () => {
       <Audio src={staticFile(BASE)} />
       <Music src="r/r33_music.wav" total={END} base={0.07} boosts={[[D.duration, END, 0.12]]} />
       {KEYS.map((k, i) => <Sfx key={"w" + i} at={k.t} name="swish" vol={0.05} />)}
-      {[9.8, 10.4, 29.6, 30.2, 30.8, 51.7, 52.3].map((a, i) => <Sfx key={"r" + i} at={a} name="notify" vol={0.06} />)}
-      {[4.6, 11.6, 12.4, 18.4, 26.3, 37.6, 44.2, 50.6, 61.2, 67.4].map((a, i) => <Sfx key={"p" + i} at={a} name="pop" vol={0.05} />)}
-      {[18.6, 21.5, 23.5, 27.5].map((a, i) => <Sfx key={"k" + i} at={a} name="typing" vol={0.04} />)}
-      {[22.4, 25.2, 31.75, 47.7].map((a, i) => <Sfx key={"d" + i} at={a} name="ding" vol={0.06} />)}
-      <Sfx at={67.9} name="click" vol={0.1} />
+      {[9.8, 10.4, 29.6, 30.2, 30.8, 51.7, 52.3, 56.0].map((a, i) => <Sfx key={"r" + i} at={a} name="notify" vol={0.06} />)}
+      {[4.55, 6.0, 11.15, 12.45, 12.75, 13.7, 14.1, 14.5, 14.9, 21.65, 23.8, 25.55, 29.3, 31.8, 32.0, 32.75, 33.4, 37.65, 39.8, 43.5, 44.2, 44.5, 44.8, 45.1, 48.9, 50.9, 54.6, 61.2, 67.4].map((a, i) => <Sfx key={"p" + i} at={a} name="pop" vol={0.045} />)}
+      {[13.1, 22.3, 51.4, 67.9].map((a, i) => <Sfx key={"c" + i} at={a} name="click" vol={0.1} />)}
+      {[4.6, 18.6, 21.5, 23.5, 27.6].map((a, i) => <Sfx key={"k" + i} at={a} name="typing" vol={0.04} />)}
+      {[22.45, 25.35, 31.75, 43.5, 58.1].map((a, i) => <Sfx key={"d" + i} at={a} name="ding" vol={0.06} />)}
+      {[34.1, 35.0, 35.6].map((a, i) => <Sfx key={"w2" + i} at={a} name="whoosh" vol={0.035} />)}
+      <Sfx at={47.75} name="impact" vol={0.06} />
       <Sfx at={53.1} name="blip" vol={0.05} />
     </AbsoluteFill>
   );
