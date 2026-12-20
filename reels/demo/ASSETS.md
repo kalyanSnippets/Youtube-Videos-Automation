@@ -187,3 +187,9 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Screenshots: github.com/webadderallorg/Recordly (38.6k stars, AGPL-3.0) and recordly.dev/pricing (Free $0 personal; Plus $9/month commercial). Not committed.
 - Emoji are system text emoji; no third-party music (own generated bed).
 - v2 logos (not committed): apple.svg, linux.svg, github.svg, googlechrome.svg from Simple Icons 13.21.0 (CC0 data); win.svg = Windows logo 2021 and tux.svg = Tux (Larry Ewing, The GIMP), both from Wikimedia Commons. Trademarks of their owners, shown only to name the platforms.
+
+## R33 Claude calls you (20 Dec 2026)
+- Claude logo: Simple Icons 13.21.0 (CC0 icon data; trademark of Anthropic, used for identification) → `public/b/r33/claude.svg`.
+- All 3D objects (hourglass, phone, SIM, terminal, jukebox, table, robot) built in three.js code; no stock or AI-generated footage.
+- Setup commands and pricing from docs.bland.ai and bland.ai/pricing (read 20 Dec 2026).
+- Music: generated with `music.py` (own). SFX: existing in-repo library.
