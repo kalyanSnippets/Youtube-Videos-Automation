@@ -70,7 +70,7 @@ const Env: React.FC = () => {
   return null;
 };
 const Glossy: React.FC<{ color: string; rough?: number; metal?: number; emissive?: string; ei?: number }> = ({ color, rough = 0.25, metal = 0.1, emissive, ei = 0 }) => (
-  <meshPhysicalMaterial color={color} roughness={rough} metalness={metal} clearcoat={0.8} clearcoatRoughness={0.15} emissive={emissive ?? "#000"} emissiveIntensity={ei} />
+  <meshStandardMaterial color={color} roughness={rough} metalness={metal} emissive={emissive ?? "#000"} emissiveIntensity={ei} />
 );
 const Spot: React.FC<{ x: number; on?: number }> = ({ x, on = 1 }) => (
   <spotLight position={[x, 5.5, 2.2]} angle={0.42} penumbra={0.65} intensity={60 * on} distance={12} decay={1.6} color="#FFB37A" target-position={[x, 0, 0]} />
@@ -118,7 +118,7 @@ const Hourglass: React.FC<{ t: number }> = ({ t }) => {
   const k = lin(t, 4.5, 8.4);
   return (
     <group position={[X.wait - 0.6, 0.85, 0]} rotation={[0, 0, 0.04 * Math.sin(t * 2)]}>
-      <mesh geometry={glass}><meshPhysicalMaterial color="#ffffff" transmission={0.9} roughness={0.05} thickness={0.2} transparent opacity={0.45} /></mesh>
+      <mesh geometry={glass}><meshStandardMaterial color="#ffffff" roughness={0.05} metalness={0.2} transparent opacity={0.28} /></mesh>
       <mesh position={[0, 0.3 - 0.12 * k, 0]}><coneGeometry args={[0.26 * (1 - 0.6 * k), 0.28 * (1 - 0.5 * k), 32]} /><Glossy color={GOLD} rough={0.6} /></mesh>
       <mesh position={[0, -0.47 + 0.08 * k, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.3, 0.12 + 0.2 * k, 32]} /><Glossy color={GOLD} rough={0.6} /></mesh>
       {[0.68, -0.68].map((y) => <mesh key={y} position={[0, y, 0]}><cylinderGeometry args={[0.44, 0.44, 0.08, 40]} /><Glossy color="#6B3F24" rough={0.35} /></mesh>)}
@@ -147,7 +147,7 @@ const Sim: React.FC<{ t: number }> = ({ t }) => {
   return (
     <group position={[X.sim, 1.0 + 0.05 * Math.sin(t * 1.4), 0]} rotation={[-0.25, flip + 0.2 * Math.sin(t * 0.5), 0.05]} scale={0.6 + 0.4 * p}>
       <mesh geometry={shape} position={[0, 0, -0.02]}><Glossy color={ORANGE} rough={0.3} /></mesh>
-      <mesh geometry={chip} position={[-0.3, 0.12, 0.05]}><meshPhysicalMaterial color="#E9C46A" metalness={1} roughness={0.22} clearcoat={1} /></mesh>
+      <mesh geometry={chip} position={[-0.3, 0.12, 0.05]}><meshStandardMaterial color="#E9C46A" metalness={1} roughness={0.22} /></mesh>
       {[-0.07, 0.0, 0.07].map((y) => <mesh key={y} position={[-0.3, 0.12 + y, 0.067]}><boxGeometry args={[0.4, 0.008, 0.002]} /><meshStandardMaterial color="#B08A35" /></mesh>)}
       <mesh position={[0.05, -0.05, 0.072]}><planeGeometry args={[1.2, 0.88]} /><meshBasicMaterial map={tex} transparent toneMapped={false} /></mesh>
       {t > 13.5 && [0, 1, 2].map((i) => { const q = (t * 0.9 + i / 3) % 1; return <mesh key={i} position={[0.55, 0.6, 0]} rotation={[0, 0, -0.5]}><torusGeometry args={[0.15 + q * 0.5, 0.018, 8, 40, Math.PI / 2]} /><meshBasicMaterial color={GOLD} transparent opacity={1 - q} toneMapped={false} /></mesh>; })}
@@ -225,7 +225,7 @@ const Table: React.FC<{ t: number }> = ({ t }) => {
       {[-0.6, 0.6].map((x) => <group key={x} position={[x, 0.66, 0.25]}>
         <mesh><cylinderGeometry args={[0.3, 0.22, 0.03, 40]} /><Glossy color="#B5462B" rough={0.2} /></mesh>
         <mesh position={[0, 0.03, 0]}><sphereGeometry args={[0.14, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><Glossy color="#F2B544" rough={0.5} /></mesh>
-        <mesh position={[0.18, 0.18, -0.3]}><cylinderGeometry args={[0.07, 0.04, 0.32, 24]} /><meshPhysicalMaterial color="#ffffff" transmission={0.9} transparent opacity={0.4} roughness={0.05} /></mesh>
+        <mesh position={[0.18, 0.18, -0.3]}><cylinderGeometry args={[0.07, 0.04, 0.32, 24]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.35} roughness={0.05} /></mesh>
       </group>)}
       <mesh position={[0, 0.85, -0.2]}><cylinderGeometry args={[0.07, 0.07, 0.42, 24]} /><Glossy color="#FFF6E8" rough={0.5} /></mesh>
       <mesh position={[0, 1.12, -0.2]} scale={[1, 1.6 * flick, 1]}><sphereGeometry args={[0.05, 16, 16]} /><meshBasicMaterial color="#FFD27A" toneMapped={false} /></mesh>
@@ -276,23 +276,24 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   const c = camAt(t);
   const { camera } = useThree();
   camera.position.set(c.x, c.y, c.z); camera.lookAt(c.lx, c.ly, 0);
+const near = (x: number) => Math.abs(x - c.x) < 7.5;
   // the robot's phone call re-uses a second phone near the robot
   return (
     <>
       <Env />
       <ambientLight intensity={0.22} color="#FFD7B5" />
       <hemisphereLight args={["#FFCFA6", "#1A120C", 0.25]} />
-      {Object.values(X).map((x) => <React.Fragment key={x}><Spot x={x} /><Pool x={x} /></React.Fragment>)}
+      {Object.values(X).filter((x) => Math.abs(x - c.x) < 6).map((x) => <React.Fragment key={x}><Spot x={x} /><Pool x={x} /></React.Fragment>)}
       <Floor />
-      <Hourglass t={t} /><TypingBubble t={t} />
-      <Phone t={t} logo={logo} />
-      <Prompt t={t} />
-      <Sim t={t} />
-      <Terminal t={t} />
-      <Jukebox t={t} />
-      <Table t={t} />
-      <Robot t={t} />
-      <Phone t={t} logo={logo} px={X.robot - 1.75} py={0.75} sc={0.6} />
+      {near(X.wait) && <><Hourglass t={t} /><TypingBubble t={t} /></>}
+      {near(X.phone) && <Phone t={t} logo={logo} />}
+      {near(X.phone) && <><Prompt t={t} /></>}
+      {near(X.sim) && <><Sim t={t} /></>}
+      {near(X.term) && <><Terminal t={t} /></>}
+      {near(X.juke) && <><Jukebox t={t} /></>}
+      {near(X.table) && <><Table t={t} /></>}
+      {near(X.robot) && <><Robot t={t} /></>}
+      {near(X.robot) && <Phone t={t} logo={logo} px={X.robot - 1.75} py={0.75} sc={0.6} />}
       {[8.3, 11.0, 18.25, 26.1, 37.45, 44.05, 48.7].map((a, i) => <Sparkles key={i} t={t} x={KEYS.find((k) => k.t === a)?.x ?? 0} at={a + 0.6} />)}
     </>
   );
