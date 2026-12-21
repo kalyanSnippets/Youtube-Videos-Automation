@@ -1,0 +1,88 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Rattle – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🛡️ AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>Rattle:<br>Anthropic's Language That Proves Your Code Is Correct</h1>
+  <p class="sub">A Rust-like programming language where you write the rules your code must follow, and the compiler proves the code follows them before it turns into a program.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts from the Rattle GitHub repository (github.com/anthropics/rattle: main README and rattle/README.md), checked 21 December 2026. Rattle is a research preview: check the repo for the latest.</div>
+</div>
+<main>
+<h2>1. What is Rattle?</h2>
+<p>Rattle is a programming language released by <b>Anthropic</b> as open source. Its syntax, type system and standard library follow <b>Rust</b>. The big difference: every function can carry <b>contracts</b> (rules), and Rattle <b>proves</b> the code meets them. It checks this all the way down to the bytes of the Linux x86 program it produces.</p>
+<table>
+<tr><th></th><th>Details (21 Dec 2026)</th></tr>
+<tr><td>Made by</td><td>Anthropic (Copyright 2026 Anthropic PBC)</td></tr>
+<tr><td>Status</td><td><b>Research preview.</b> In Anthropic's words: "Not maintained and not accepting contributions."</td></tr>
+<tr><td>Licence</td><td>Open source, <b>Apache-2.0</b></td></tr>
+<tr><td>GitHub</td><td>27.7k stars, 2.2k forks (github.com/anthropics/rattle)</td></tr>
+<tr><td>Target</td><td>x86 Linux executables</td></tr>
+</table>
+
+<h2>2. Why Anthropic built it</h2>
+<p>The README explains it in one line: <i>"We believe formal verification of programs is a critical technology for enabling the correct and secure development of software when LLMs write most code."</i></p>
+<p>AI can now write thousands of lines in seconds, but people can't read and check that much code. Rattle's answer: instead of reading every line, you check a short list of rules, and a <b>proof</b> shows the code follows them.</p>
+
+<h2>3. How it works (simple version)</h2>
+<ol>
+<li>You write a function, like in Rust.</li>
+<li>You add <b><code>requires</code></b>: what must be true <b>before</b> the function runs.</li>
+<li>You add <b><code>ensures</code></b>: what must be true <b>after</b> it runs.</li>
+<li>Rattle's compiler and proof system check that the code really satisfies those rules.</li>
+<li>Only then does it become machine code (an x86 Linux executable).</li>
+</ol>
+<p>The real example from the README: this <code>Vec</code> accessor has no bounds check, because every caller must prove the index is in range.</p>
+<pre>#[total]
+pub fn at(&amp;self, index: usize) -&gt; &amp;T
+    requires { index &lt; length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{ unsafe { &amp;*self.buffer.as_ptr().add(index) } }</pre>
+<div class="box info">The add-function example in the video (<code>requires a + b fits</code>, <code>ensures result == a + b</code>) is an <b>illustration</b> in this style. It isn't copied from the repo. Contracts are written in <b>AnTT</b>, the proof language that comes with Rattle.</div>
+
+<h2>4. What it has already done (from the README)</h2>
+<ul>
+<li><b>A verified compiler</b> from a small expression language to x86 executables.</li>
+<li><b>A verified zlib</b> that decompresses files about <b>1.5× as fast as libdeflate</b> in their preliminary benchmark.</li>
+<li>Nearly all of Lean's <b>Mathlib</b> translated into AnTT: over 230,000 theorems, checked.</li>
+<li>A formal <b>x86 processor model</b> that boots Linux and runs apps such as GCC, Python, nginx and Doom.</li>
+<li>Goals: about <b>10× faster debug builds than Rust</b> and an O3 backend that is competitive with LLVM O3.</li>
+</ul>
+
+<h2>5. Try it: the easy way (no install)</h2>
+<ol>
+<li>Open <b>github.com/anthropics/rattle</b>.</li>
+<li>Read the main <b>README</b>, then <b>rattle/docs/GUIDE.md</b> (the language guide).</li>
+<li>Look at real programs in <b>rattle/examples</b> (for example <code>exprc</code> and <code>zlib</code>).</li>
+<li>To learn the proof language, read <b>antt/docs/primer.md</b>.</li>
+<li><b>Using AI?</b> The repo has <b>two skills</b> in the <code>skills</code> folder, in the Agent Skills format. Copy them into your AI tool's skills folder (for example Claude Code) and ask it to help you write and prove Rattle code.</li>
+</ol>
+
+<h2>6. Build the compiler (advanced)</h2>
+<div class="box warn"><b>Heavy:</b> the repo says bootstrapping takes <b>4–6 hours on 12 cores with 32 GiB of memory</b>. It's Linux-focused and needs rustup, Bash 4.4+, GNU coreutils 8.31+, network access and the <code>x86-model</code> folder.</div>
+<ol>
+<li>Clone the repo: <code>git clone https://github.com/anthropics/rattle</code></li>
+<li>Go into the language folder: <code>cd rattle/rattle</code></li>
+<li>Run:
+<pre>(cd ../antt &amp;&amp; rustup target add x86_64-unknown-linux-musl)
+./bootstrap.sh</pre></li>
+<li>The finished compiler is at <code>build/rattle</code>. A healthy run can be silent for an hour, and it prints a harmless note that some functions aren't compiled.</li>
+<li>Tests take 45–90 minutes, need about 32 GiB of memory and 100 GB of disk, and should run in a sandbox (see rattle/README.md).</li>
+</ol>
+
+<h2>7. Honest limits</h2>
+<ul>
+<li>It's a <b>research preview</b>: not maintained and not accepting contributions.</li>
+<li>Not security audited. Its threat model is in <code>rattle/docs/THREAT_MODEL.md</code>.</li>
+<li>The frontend (from your Rattle source to its internal MIR form) is <b>trusted</b>, not proved.</li>
+<li>No guarantees for a program built without proofs. Builds assume a Bazel monorepo setup, with no package registry yet.</li>
+</ul>
+
+<h2>8. Rattle vs Jev (from the video)</h2>
+<table>
+<tr><th>Rattle (Anthropic)</th><th>Jev (TypeSafe AI)</th></tr>
+<tr><td>A <b>programming language</b> + proof system</td><td>An <b>AI model</b> (typesafe.ai)</td></tr>
+<tr><td>Proves your code meets its rules</td><td>Gives typed answers and decisions with probabilities</td></tr>
+</table>
+
+<h2>9. Verdict</h2>
+<div class="box info">Rattle is a peek at how code could be checked when AI writes most of it: you check the <b>rules</b>, and the proof checks the <b>code</b>. Read the README and the guide, and try the skills with your AI coding tool.<br><br>💬 Comment <b>RATTLE</b> on the reel and I'll send you the link · More free AI tools at <b>aiwithkalyan.com</b> · Follow <b>@ai_with_kalyan</b></div>
+</main>
+</body></html>
