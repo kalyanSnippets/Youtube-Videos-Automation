@@ -101,7 +101,7 @@ const Burst: React.FC<{ x: number; y: number; at: number; items?: string[]; n?: 
 type Key = [number, number, number, number]; // [abs time, scale (1 = fit width), centre x, centre y] in capture px
 type Box = { at: number; x: number; y: number; w: number; h: number; c?: string; label?: string; below?: boolean };
 const SW = 1920, SH = 1200;
-const Screen: React.FC<{ a: number; src: string; video?: boolean; from?: number; url: string; keys: Key[]; boxes?: Box[]; x?: number; y?: number; w?: number; h?: number; at?: number }> = ({ a, src, video, from = 0, url, keys, boxes = [], x = 40, y = 120, w = 1000, h = 660, at = 0 }) => {
+const Screen: React.FC<{ a: number; src: string; video?: boolean; from?: number; url: string; keys: Key[]; boxes?: Box[]; x?: number; y?: number; w?: number; h?: number; at?: number }> = ({ a, src, video, from = 0, url, keys, boxes = [], x = 40, y = 210, w = 1000, h = 600, at = 0 }) => {
   const frame = useCurrentFrame(); const t = a + frame / FPS;
   const ts = keys.map((k) => k[0]);
   const ease = { ...clamp, easing: Easing.inOut(Easing.cubic) };
@@ -125,12 +125,12 @@ const Screen: React.FC<{ a: number; src: string; video?: boolean; from?: number;
   );
 };
 /* stock clip in a card */
-const Clip: React.FC<{ src: string; from?: number; x?: number; y?: number; w?: number; h?: number; pos?: string; zoom?: [number, number] }> = ({ src, from = 0, x = 40, y = 120, w = 1000, h = 660, pos = "50% 50%", zoom = [1.0, 1.08] }) => {
+const Clip: React.FC<{ src: string; from?: number; x?: number; y?: number; w?: number; h?: number; pos?: string; zoom?: [number, number] }> = ({ src, from = 0, x = 40, y = 210, w = 1000, h = 600, pos = "50% 50%", zoom = [1.0, 1.08] }) => {
   const frame = useCurrentFrame(); const z = interpolate(frame, [0, 200], zoom, clamp);
   return <Card x={x} y={y} w={w} h={h}><OffthreadVideo src={B(src)} muted startFrom={Math.round(from * FPS)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, transform: `scale(${z})` }} /></Card>;
 };
-const Credit: React.FC<{ children: React.ReactNode; y?: number }> = ({ children, y = 790 }) => (
-  <div style={{ position: "absolute", left: 60, top: y, fontFamily: INTER, fontWeight: 600, fontSize: 22, color: "#7A7468" }}>{children}</div>
+const Credit: React.FC<{ children: React.ReactNode; y?: number }> = ({ children }) => (
+  <div style={{ position: "absolute", left: 56, top: 766, fontFamily: INTER, fontWeight: 700, fontSize: 21, color: "#4A4E57", background: "rgba(255,255,255,0.9)", borderRadius: 999, padding: "6px 14px", boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>{children}</div>
 );
 
 /* ---------- beats ---------- */
@@ -147,7 +147,7 @@ const Models: React.FC = () => { // "top AI models... Claude is right up there"
     <>
       <Screen a={a} src="cc.png" url="claude.com/product/claude-code" keys={[[4.44, 1.0, 960, 600], [7.0, 1.0, 960, 600], [8.6, 1.55, 560, 420]]} boxes={[{ at: 8.8, x: 85, y: 290, w: 560, h: 110, c: OR }]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(5.2, a)} bg={INK} color={GOLD}>🏆 top AI models right now</Pill></div>
-      <Serif at={L(8.8, a)} y={800} size={84} x={60} center={false} color={OR}>Claude</Serif>
+      <Serif at={L(8.8, a)} y={112} size={76} color={OR}>Claude</Serif>
       <Credit y={905}>claude.com</Credit>
     </>
   );
@@ -177,7 +177,7 @@ const Speed: React.FC = () => { // "Claude Code writes thousands of lines of cod
     <>
       <Screen a={a} src="cc.png" url="claude.com/product/claude-code" keys={[[16.92, 1.6, 1270, 600], [21.3, 1.8, 1300, 680]]} boxes={[{ at: 18.6, x: 1190, y: 752, w: 560, h: 50, c: MINT, label: "agent at work" }]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(17.6, a)} bg={INK} color={GOLD}>⚡ thousands of lines · in seconds</Pill></div>
-      <Serif at={L(20.4, a)} y={800} size={84} x={60} center={false} color={OR}>seconds.</Serif>
+      <Serif at={L(20.4, a)} y={112} size={76} color={OR}>seconds.</Serif>
       <Credit y={905}>claude.com · Claude Code product page</Credit>
     </>
   );
@@ -188,8 +188,8 @@ const Check: React.FC = () => { // "is it actually correct? who is going to chec
     <>
       <Clip src="mk_29961.mp4" from={2} pos="50% 35%" />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(21.6, a)} bg="#fff" color={INK}>🤔 the big question</Pill></div>
-      <div style={{ position: "absolute", right: 60, top: 150 }}><Pill at={L(22.8, a)} bg={RED}>is it correct?</Pill></div>
-      <Serif at={L(24.32, a)} y={800} size={78} x={60} center={false}>who checks it all?</Serif>
+      <div style={{ position: "absolute", right: 60, top: 236 }}><Pill at={L(22.8, a)} bg={RED}>is it correct?</Pill></div>
+      <Serif at={L(24.32, a)} y={112} size={76}>who checks it all?</Serif>
       <Credit y={905}>stock · Mixkit</Credit>
     </>
   );
@@ -201,8 +201,8 @@ const Lines: React.FC = () => { // "humans can't keep up... reading 10,000 lines
     <>
       <Clip src="mk_24063.mp4" from={3} pos="50% 40%" />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(26.6, a)} bg="#fff" color={INK}>🧍 humans can't keep up</Pill></div>
-      {frame >= L(28.4, a) && <div style={{ position: "absolute", right: 70, top: 150 }}><Pill at={L(28.4, a)} bg={INK} color={GOLD}>📄 {n.toLocaleString()} lines</Pill></div>}
-      <Serif at={L(31.2, a)} y={800} size={78} x={60} center={false} color={RED}>practically impossible</Serif>
+      {frame >= L(28.4, a) && <div style={{ position: "absolute", right: 70, top: 236 }}><Pill at={L(28.4, a)} bg={INK} color={GOLD}>📄 {n.toLocaleString()} lines</Pill></div>}
+      <Serif at={L(31.2, a)} y={112} size={76} color={RED}>practically impossible</Serif>
       <Credit y={905}>stock · Mixkit</Credit>
     </>
   );
@@ -233,7 +233,7 @@ const Contracts: React.FC = () => { // "you define rules... true before the func
         { at: 48.66, x: 150, y: 414, w: 590, h: 34, c: MINT, label: "true AFTER", below: true },
       ]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(40.98, a)} bg={INK} color={GOLD}>📝 code + rules you expect</Pill></div>
-      <Serif at={L(45.74, a)} y={800} size={78} x={60} center={false}><span style={{ color: OR }}>requires</span> · <span style={{ color: MINT }}>ensures</span></Serif>
+      <Serif at={L(45.74, a)} y={112} size={76}><span style={{ color: OR }}>requires</span> · <span style={{ color: MINT }}>ensures</span></Serif>
       <Credit y={905}>Source: Rattle README (real example)</Credit>
     </>
   );
@@ -248,16 +248,16 @@ const AddEx: React.FC = () => { // "for example a simple add function..."
   const frame = useCurrentFrame(); const a = 50.24;
   return (
     <>
-      <Card x={60} y={150} w={960} h={470} dark at={2}>
+      <Card x={60} y={120} w={960} h={470} dark at={2}>
         <MacBar title="add.rt · example" />
         <div style={{ padding: "34px 36px", fontFamily: MONO, fontSize: 36, lineHeight: 1.7, color: "#D6D9E0", whiteSpace: "pre" }}>
           {CODE.map((l, i) => { const k = fadeIn(frame, L(l.at, a), 8); return <div key={i} style={{ opacity: k, transform: `translateX(${(1 - k) * 20}px)` }}>{l.text}</div>; })}
         </div>
       </Card>
-      <div style={{ position: "absolute", left: 60, top: 40 }}><Pill at={L(50.3, a)} bg={INK} color={GOLD}>➕ for example</Pill></div>
-      <div style={{ position: "absolute", left: 60, top: 650 }}><Pill at={L(54.5, a)} bg={OR} size={28}>the sum must fit the number type</Pill></div>
-      <div style={{ position: "absolute", left: 60, top: 730 }}><Pill at={L(57.1, a)} bg={MINT} size={28}>result = A + B</Pill></div>
-      <Credit y={905}>illustration in Rattle's requires / ensures style</Credit>
+      <div style={{ position: "absolute", right: 60, top: 40 }}><Pill at={L(50.3, a)} bg={INK} color={GOLD}>➕ for example</Pill></div>
+      <div style={{ position: "absolute", left: 60, top: 612 }}><Pill at={L(54.5, a)} bg={OR} size={28}>the sum must fit the number type</Pill></div>
+      <div style={{ position: "absolute", right: 60, top: 612 }}><Pill at={L(57.1, a)} bg={MINT} size={28}>result = A + B</Pill></div>
+      <div style={{ position: "absolute", left: 96, top: 540, fontFamily: INTER, fontWeight: 700, fontSize: 21, color: "#C9CDD5" }}>illustration in Rattle's requires / ensures style</div>
     </>
   );
 };
@@ -271,8 +271,8 @@ const Proves: React.FC = () => { // "the compiler and its proof system check... 
         { at: 65.9, x: 96, y: 640, w: 1260, h: 62, c: MINT, label: "→ x86 Linux executable", below: true },
       ]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(59.2, a)} bg={INK} color={GOLD}>🔍 compiler + proof system</Pill></div>
-      {frame >= L(63.82, a) && <div style={{ position: "absolute", right: 70, top: 120, transform: `rotate(-8deg) scale(${2.2 - 1.2 * st})`, opacity: Math.min(1, st * 1.5), border: `8px solid ${MINT}`, color: MINT, background: "rgba(255,255,255,0.92)", borderRadius: 18, padding: "10px 26px", fontFamily: INTER, fontWeight: 900, fontSize: 64 }}>✓ PROVED</div>}
-      <Serif at={L(68.2, a)} y={800} size={74} x={60} center={false}>nothing left to <span style={{ color: OR }}>guess</span></Serif>
+      {frame >= L(63.82, a) && <div style={{ position: "absolute", right: 70, top: 250, transform: `rotate(-8deg) scale(${2.2 - 1.2 * st})`, opacity: Math.min(1, st * 1.5), border: `8px solid ${MINT}`, color: MINT, background: "rgba(255,255,255,0.92)", borderRadius: 18, padding: "10px 26px", fontFamily: INTER, fontWeight: 900, fontSize: 64 }}>✓ PROVED</div>}
+      <Serif at={L(68.2, a)} y={112} size={74}>nothing left to <span style={{ color: OR }}>guess</span></Serif>
       <Credit y={905}>Source: Rattle README</Credit>
     </>
   );
@@ -283,7 +283,7 @@ const Jev: React.FC = () => { // "a tool called Jev from TypeSafe AI..."
     <>
       <Screen a={a} src="typesafe.png" url="typesafe.ai" keys={[[69.52, 1.0, 960, 600], [74.4, 1.15, 960, 640]]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(71.66, a)} bg="#fff" color={INK}>Jev · TypeSafe AI</Pill></div>
-      <Serif at={L(73.0, a)} y={800} size={74} x={60} center={false}>same thing? 🤔</Serif>
+      <Serif at={L(73.0, a)} y={112} size={74}>same thing? 🤔</Serif>
       <Credit y={905}>typesafe.ai</Credit>
     </>
   );
@@ -318,7 +318,7 @@ const Why: React.FC = () => { // "that's exactly why Anthropic built it... faced
     <>
       <Screen a={a} src="gh_why.png" url="rattle · README" keys={[[82.92, 1.0, 960, 600], [84.2, 1.35, 700, 560], [91.5, 1.45, 700, 590]]} boxes={[{ at: 84.9, x: 96, y: 582, w: 1240, h: 58, c: OR, label: "“…when LLMs write most code”" }]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(83.2, a)} bg="#fff" color={INK}><Img src={B("claude.svg")} style={{ width: 36, height: 36 }} /> why Anthropic built it</Pill></div>
-      <Serif at={L(87.0, a)} y={800} size={70} x={60} center={false}>their <span style={{ color: OR }}>own</span> problem</Serif>
+      <Serif at={L(87.0, a)} y={112} size={70}>their <span style={{ color: OR }}>own</span> problem</Serif>
       <Credit y={905}>Source: Rattle README</Credit>
     </>
   );
@@ -330,7 +330,7 @@ const Repo: React.FC = () => {
     <>
       <Screen a={a} src="gh_top.png" url="github.com/anthropics/rattle" keys={[[93.22, 1.0, 960, 600], [95.7, 1.06, 960, 580]]} boxes={[{ at: 93.6, x: 1700, y: 280, w: 180, h: 44, c: GOLD }]} />
       <div style={{ position: "absolute", left: 60, top: 30 }}><Pill at={L(93.5, a)} bg={INK} color={GOLD}>🔗 github.com/anthropics/rattle</Pill></div>
-      <Serif at={L(94.92, a)} y={800} size={78} x={60} center={false} color={OR}>go check it out</Serif>
+      <Serif at={L(94.92, a)} y={112} size={76} color={OR}>go check it out</Serif>
     </>
   );
 };
