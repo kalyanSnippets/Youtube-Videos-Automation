@@ -205,3 +205,9 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Mixkit stock (Mixkit Free License): 29961 (tired businessman), 24063 (exhausted worker at night). Downloaded 41654, not used.
 - add.rt window = our own illustration in the README's requires/ensures style, labelled as such.
 - Music: generated with music.py (own). SFX: existing library.
+
+## R35 — 3 new Claude features (21 Dec 2026)
+- Claude Help Center captures (support.claude.com articles 18519800 profiles/usernames, 18999074 iOS widgets, 18981055 Quick write) + claude.com/changelog widgets entry; screenshots taken 21 Dec 2026, shown with source credit.
+- Logos: simple-icons@13.21.0 (CC0) — gmail, slack, notion, googledocs, claude.
+- Stock: Mixkit free licence — mk_4915 (hands typing on phone), mk_39774 (phone keyboard close-up).
+- Music: generated locally (music.py). No AI-generation credits used.
