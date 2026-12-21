@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import { AbsoluteFill, Audio, Easing, Freeze, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import data from "../public/r/r10f_words.json";
 import shots from "../public/r/r10_shots.json";
 import face from "../public/r/r10f_face.json";
@@ -7,15 +7,15 @@ import { activeChunk, chunkWords, f, FPS, INTER, MONO, Music, PopIn, ReelData, S
 
 /* Reel 10: "Persistent Mode" in Codex. Dark Tech Keynote look: near-black stage, hairline grid, one violet accent
    (matches the Persistent slider in the real app). The how-to uses Kalyan's own phone footage of the app.
-   Amber is only used for the usage-limit warning. Graphics on top, Kalyan below, blended into his relit room;
-   the how-to is full screen from the moment he reaches for the phone until "You're done". */
+   Amber is only used for the usage-limit warning. Graphics on top, Kalyan below; captions sit on the seam.
+   The how-to is full screen from the moment he reaches for the phone. Logos and the picker clip are OpenAI's own. */
 const D = data as ReelData;
 const END = D.duration + 0.5;
 export const R10_FRAMES = Math.ceil(END * FPS);
 const C = { bg: "#090A10", s1: "#12141D", s2: "#1A1D29", line: "rgba(255,255,255,0.09)", v: "#A66BFF", vd: "#6D28D9", amber: "#FFB020", text: "#F4F5FA", mute: "#9AA0B4" };
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
-const SEAM = 960, LIFT = 160; // footage starts LIFT px above the seam and the panel fades into it
+const SEAM = 960;
 
 /* Overlay mode: draws only the graphics on a transparent layer. r10_plate.py lays the footage underneath with the same
    camera maths, which renders many times faster than decoding every video layer in the browser. */
@@ -35,35 +35,30 @@ const FaceBox: React.FC<{ offset: number }> = ({ offset }) => {
   const top = Math.min(0, Math.max(h - 1920 * s, h * 0.56 - smooth(FT.cy, t) * s));
   if (overlay) return null;
   return (
-    <div style={{ position: "absolute", left: 0, top: SEAM - LIFT, width: 1080, height: h + LIFT, overflow: "hidden", background: "#000" }}>
-      <OffthreadVideo src={staticFile("r/r10f_aroll.mp4")} muted startFrom={offset} style={{ position: "absolute", left: 0, top: top + LIFT, width: 1080, height: 1920 }} />
+    <div style={{ position: "absolute", left: 0, top: SEAM, width: 1080, height: h, overflow: "hidden", background: "#000" }}>
+      <OffthreadVideo src={staticFile("r/r10f_aroll.mp4")} muted startFrom={offset} style={{ position: "absolute", left: 0, top, width: 1080, height: 1920 }} />
     </div>
   );
 };
-const Stage: React.FC = () => {
-  const t = useCurrentFrame() / FPS;
-  return (
-    <AbsoluteFill style={{ height: SEAM + 50, background: C.bg, overflow: "hidden", WebkitMaskImage: `linear-gradient(#000 ${SEAM - LIFT + 10}px, transparent ${SEAM + 45}px)` }}>
-      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at ${28 + 14 * Math.sin(t * 0.9)}% ${30 + 10 * Math.cos(t * 0.7)}%, rgba(140,70,255,0.50), transparent 46%), radial-gradient(circle at ${80 + 10 * Math.cos(t * 0.8)}% ${62 + 12 * Math.sin(t * 0.6)}%, rgba(60,110,255,0.34), transparent 44%), radial-gradient(circle at 50% 110%, rgba(166,107,255,0.30), transparent 50%)` }} />
-      <div style={{ position: "absolute", inset: 0, backgroundImage: "linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)", backgroundSize: "72px 72px", backgroundPosition: `0 ${t * 14}px`, WebkitMaskImage: "radial-gradient(ellipse at 50% 45%, #000 10%, transparent 72%)" }} />
-      {Array.from({ length: 16 }).map((_, i) => { const x = (i * 197) % 1080, y = 960 - (((i * 131) % 960) + t * (18 + (i % 4) * 9)) % 960, r = 2 + (i % 3) * 1.5; return <div key={i} style={{ position: "absolute", left: x, top: y, width: r * 2, height: r * 2, borderRadius: r, background: "#D9C2FF", opacity: 0.25 + 0.35 * Math.abs(Math.sin(t * 1.3 + i)), boxShadow: `0 0 12px ${C.v}` }} />; })}
-    </AbsoluteFill>
-  );
-};
-/* panels rise and settle with a little depth */
-const Split: React.FC<{ offset: number; children: React.ReactNode }> = ({ offset, children }) => {
-  const p = interpolate(useCurrentFrame(), [0, 11], [0, 1], { ...clamp, easing: ease });
-  return (
-    <AbsoluteFill>
-      <FaceBox offset={offset} /><Stage />
-      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: SEAM, perspective: 1600 }}><div style={{ position: "absolute", inset: 0, transform: `translateY(${(1 - p) * 90}px) rotateX(${(1 - p) * 16}deg) scale(${0.94 + 0.06 * p})`, opacity: p }}>{children}</div></div>
-    </AbsoluteFill>
-  );
-};
+const Stage: React.FC = () => (
+  <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 25%, #191C2A, ${C.bg} 72%)` }}>
+    <AbsoluteFill style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+  </AbsoluteFill>
+);
+const Split: React.FC<{ offset: number; children: React.ReactNode }> = ({ offset, children }) => (
+  <AbsoluteFill>
+    <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: SEAM, overflow: "hidden" }}><Stage />{children}</div>
+    <FaceBox offset={offset} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: SEAM - 3, height: 6, background: C.v, boxShadow: `0 0 24px ${C.v}` }} />
+  </AbsoluteFill>
+);
 const T: React.FC<{ s: number; c?: string; w?: number; mono?: boolean; style?: React.CSSProperties; children: React.ReactNode }> = ({ s, c = C.text, w = 900, mono, style, children }) => (
   <div style={{ fontFamily: mono ? MONO : INTER, fontWeight: w, fontSize: s, color: c, letterSpacing: mono ? 0 : -s * 0.035, lineHeight: 1.05, ...style }}>{children}</div>
 );
-const card: React.CSSProperties = { background: "linear-gradient(160deg, rgba(48,42,78,0.94), rgba(18,20,30,0.94))", border: "1px solid rgba(190,150,255,0.28)", borderRadius: 30, boxShadow: "0 30px 70px rgba(0,0,0,0.55), 0 0 50px rgba(124,58,237,0.22), inset 0 1px 0 rgba(255,255,255,0.08)" };
+const card: React.CSSProperties = { background: C.s1, border: `1px solid ${C.line}`, borderRadius: 30, boxShadow: "0 30px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)" };
+
+const asset = (n: string) => staticFile(`r/r10_assets/${n}`);
+const Logo: React.FC<{ n: "openai" | "codex" | "openai-text"; s: number; w?: number }> = ({ n, s, w = s }) => <Img src={asset(`${n}.svg`)} style={{ height: s, width: w, display: "block" }} />;
 
 /* infinity track with a dot that never stops: the visual for Persistent Mode */
 const inf = (a: number, w: number): [number, number] => { const d = 1 + Math.sin(a) ** 2; return [(w * Math.cos(a)) / d, (w * 1.1 * Math.sin(a) * Math.cos(a)) / d]; };
@@ -72,7 +67,7 @@ const Infinity8: React.FC<{ w: number; draw?: number; speed?: number }> = ({ w, 
   const N = 160, pts = Array.from({ length: Math.floor(N * draw) + 1 }, (_, i) => inf((i / N) * Math.PI * 2, w));
   const p = "M" + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L");
   return (
-    <svg width={w * 2.4} height={w * 1.1} viewBox={`${-w * 1.2} ${-w * 0.55} ${w * 2.4} ${w * 1.1}`} style={{ overflow: "visible", display: "block", filter: `drop-shadow(0 0 ${w * 0.09}px ${C.v})` }}>
+    <svg width={w * 2.4} height={w * 1.1} viewBox={`${-w * 1.2} ${-w * 0.55} ${w * 2.4} ${w * 1.1}`} style={{ overflow: "visible", display: "block" }}>
       <path d={p} fill="none" stroke={C.v} strokeWidth={w * 0.15} opacity={0.18} strokeLinecap="round" strokeLinejoin="round" />
       <path d={p} fill="none" stroke={C.v} strokeWidth={w * 0.075} strokeLinecap="round" strokeLinejoin="round" />
       {draw >= 1 && Array.from({ length: 9 }).map((_, i) => { const [x, y] = inf((frame - i * 0.9) * speed, w); return <circle key={i} cx={x} cy={y} r={w * 0.062 * (1 - i / 11)} fill="#fff" opacity={1 - i / 9} />; })}
@@ -112,42 +107,35 @@ const Mark: React.FC<{ s: Shot; at: number; x: number; y: number; w: number; h: 
   if (!p) return null;
   return <div style={{ position: "absolute", left: (x - w / 2) * c.z + c.l, top: (y - h / 2) * c.z + c.t, width: w * c.z, height: h * c.z, transform: "rotate(-4.8deg)" }}><div style={{ width: `${p * 100}%`, height: "100%", border: `6px solid ${color}`, borderRadius: 22, boxShadow: `0 0 0 4000px rgba(6,6,12,${0.5 * p}), 0 0 40px ${color}` }} /></div>;
 };
+const Shade: React.FC = () => <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 560, background: "linear-gradient(rgba(9,10,16,0.94) 35%, transparent)" }} />;
 const Step: React.FC<{ n: number; children: React.ReactNode; still?: boolean }> = ({ n, children, still }) => {
-  const frame = useCurrentFrame(), p = still ? 1 : interpolate(frame, [0, 9], [0, 1], { ...clamp, easing: ease });
+  const x = interpolate(useCurrentFrame(), [0, 8], [still ? 0 : -900, 0], { ...clamp, easing: ease });
   return (
     <>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 620, background: "linear-gradient(rgba(9,8,18,0.94) 35%, transparent)" }} />
-      <div style={{ position: "absolute", left: 60, top: 230, transform: `translateX(${(p - 1) * 500}px)`, opacity: p }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
-          <div style={{ width: 116, height: 116, borderRadius: 34, background: `linear-gradient(145deg, #C79BFF, ${C.vd})`, boxShadow: `0 0 50px ${C.vd}, inset 0 2px 0 rgba(255,255,255,0.5)`, display: "flex", alignItems: "center", justifyContent: "center" }}><T s={76} c="#fff">{n}</T></div>
-          <T s={72} style={{ textShadow: "0 4px 24px #000", maxWidth: 800 }}>{children}</T>
-        </div>
-        <div style={{ marginTop: 28, display: "flex", gap: 12 }}>{[1, 2, 3, 4, 5].map((i) => <div key={i} style={{ width: 180, height: 9, borderRadius: 5, background: i <= n ? C.v : "rgba(255,255,255,0.22)", boxShadow: i <= n ? `0 0 16px ${C.v}` : undefined }} />)}</div>
+      <Shade />
+      <div style={{ position: "absolute", left: 60, top: 230, display: "flex", alignItems: "center", gap: 24, transform: `translateX(${x}px)` }}>
+        <div style={{ width: 104, height: 104, borderRadius: 28, background: C.v, display: "flex", alignItems: "center", justifyContent: "center" }}><T s={68} c="#0B0613">{n}</T></div>
+        <T s={70} style={{ textShadow: "0 4px 20px #000" }}>{children}</T>
       </div>
+      <div style={{ position: "absolute", left: 60, top: 364, display: "flex", gap: 12 }}>{[1, 2, 3, 4, 5].map((i) => <div key={i} style={{ width: 182, height: 9, borderRadius: 5, background: i <= n ? C.v : "rgba(255,255,255,0.22)" }} />)}</div>
     </>
   );
 };
-const FollowAlong: React.FC = () => {
-  const fr = useCurrentFrame();
-  return <>{fr < f(1.52) ? <><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 620, background: "linear-gradient(rgba(9,8,18,0.94) 35%, transparent)" }} /><PopIn delay={3} style={{ position: "absolute", left: 60, top: 230 }}><T s={104}>Follow along</T><T s={56} w={700} c={C.v} style={{ marginTop: 14 }}>5 quick steps</T></PopIn></> : <Sequence from={f(1.52)}><Step n={1}>Codex app → Settings</Step></Sequence>}</>;
-};
+const FollowAlong: React.FC = () => useCurrentFrame() < f(1.52)
+  ? <><Shade /><PopIn delay={2} style={{ position: "absolute", left: 60, top: 220, display: "flex", alignItems: "center", gap: 32 }}><Logo n="codex" s={150} /><div><T s={88}>Open Codex</T><T s={48} w={700} c={C.v} style={{ marginTop: 10 }}>5 quick steps</T></div></PopIn></>
+  : <Sequence from={f(1.52)}><Step n={1}>Codex app → Settings</Step></Sequence>;
 const Warn: React.FC = () => {
   const p = interpolate(useCurrentFrame(), [f(1.9), f(3.4)], [0.18, 0.92], { ...clamp, easing: Easing.inOut(Easing.quad) });
   return (
     <PopIn from="down" style={{ position: "absolute", left: 60, right: 60, top: 230 }}>
-      <div style={{ ...card, border: `2px solid ${C.amber}`, boxShadow: "0 30px 70px rgba(0,0,0,0.6), 0 0 60px rgba(255,176,32,0.25)", padding: "36px 44px" }}>
+      <div style={{ ...card, border: `2px solid ${C.amber}`, padding: "36px 44px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}><T s={70}>Usage limit</T><T s={44} c={C.amber} w={800}>fills up faster</T></div>
-        <div style={{ height: 64, borderRadius: 32, background: "rgba(0,0,0,0.45)", marginTop: 28, overflow: "hidden" }}><div style={{ width: `${p * 100}%`, height: "100%", background: `linear-gradient(90deg, #FFD27A, ${C.amber})`, borderRadius: 32 }} /></div>
+        <div style={{ height: 64, borderRadius: 20, background: C.s2, marginTop: 28, overflow: "hidden" }}><div style={{ width: `${p * 100}%`, height: "100%", background: C.amber, borderRadius: 20 }} /></div>
       </div>
     </PopIn>
   );
 };
-const Done: React.FC = () => <PopIn delay={f(1.45)} from="up" style={{ position: "absolute", left: 0, right: 0, top: 1480, display: "flex", justifyContent: "center" }}><div style={{ ...card, borderRadius: 99, padding: "24px 50px", display: "flex", gap: 26, alignItems: "center" }}><Infinity8 w={44} /><T s={60}>Persistent is on</T></div></PopIn>;
-/* violet light streak across a scene change */
-const Sweep: React.FC = () => {
-  const p = interpolate(useCurrentFrame(), [0, 11], [0, 1], clamp);
-  return <AbsoluteFill style={{ overflow: "hidden" }}><div style={{ position: "absolute", top: -300, bottom: -300, width: 760, left: -900 + 2100 * p, transform: "rotate(14deg)", background: "linear-gradient(90deg, transparent, rgba(150,80,255,0.55) 45%, rgba(245,235,255,0.85) 55%, rgba(110,140,255,0.45) 65%, transparent)", opacity: Math.sin(p * Math.PI), filter: "blur(18px)" }} /></AbsoluteFill>;
-};
+const Done: React.FC = () => <PopIn delay={f(1.45)} from="up" style={{ position: "absolute", left: 0, right: 0, top: 1480, display: "flex", justifyContent: "center" }}><div style={{ ...card, borderRadius: 99, padding: "22px 50px 22px 34px", display: "flex", gap: 24, alignItems: "center" }}><Logo n="codex" s={76} /><T s={58}>Persistent is on</T></div></PopIn>;
 
 /* ---------- panels ---------- */
 const TitlePanel: React.FC = () => {
@@ -155,7 +143,7 @@ const TitlePanel: React.FC = () => {
   const z = interpolate(frame, [0, 110], [1, 1.07], clamp);
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 28, transform: `scale(${z})` }}>
-      <T s={38} c={C.mute} w={700} mono>OPENAI</T>
+      <div style={{ display: "flex", alignItems: "center", gap: 26, marginBottom: 8 }}><Logo n="openai" s={112} /><Logo n="openai-text" s={84} w={301} /></div>
       <T s={168}>GPT-6.3</T>
       <T s={168} c={C.v} style={{ textShadow: `0 0 70px ${C.vd}`, marginTop: -30 }}>Astra</T>
       <PopIn delay={f(3.32)} style={{ height: 80 }}><div style={{ ...card, borderRadius: 99, padding: "16px 36px" }}><T s={42} w={800}>Just dropped</T></div></PopIn>
@@ -166,8 +154,14 @@ const ModePanel: React.FC = () => {
   const frame = useCurrentFrame();
   return (
     <>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 190, display: "flex", justifyContent: "center" }}><Infinity8 w={280} draw={interpolate(frame, [4, 22], [0, 1], { ...clamp, easing: ease })} /></div>
-      <PopIn delay={f(0.5)} from="up" style={{ position: "absolute", left: 0, right: 0, top: 560, textAlign: "center" }}><T s={118}>Persistent</T><T s={118} c={C.v}>Mode</T></PopIn>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 105, display: "flex", justifyContent: "center" }}><Infinity8 w={170} draw={interpolate(frame, [4, 22], [0, 1], { ...clamp, easing: ease })} /></div>
+      <PopIn delay={f(0.5)} from="up" style={{ position: "absolute", left: 0, right: 0, top: 318, textAlign: "center" }}><T s={112}>Persistent <span style={{ color: C.v }}>Mode</span></T></PopIn>
+      {/* OpenAI's own clip of the picker: the infinity button is pressed at 3.28s in the source, on the word "change" */}
+      <PopIn delay={f(1.3)} from="up" style={{ position: "absolute", left: 80, top: 474 }}>
+        <div style={{ width: 920, height: 416, borderRadius: 34, overflow: "hidden", position: "relative", background: "#fff", boxShadow: `0 30px 80px rgba(0,0,0,0.6), 0 0 0 5px ${C.v}` }}>
+          <Sequence from={f(1.3)} layout="none"><OffthreadVideo src={asset("picker.mp4")} muted startFrom={f(2.08)} style={{ position: "absolute", height: 416, width: 1404, right: 0, top: 0, maxWidth: "none" }} /></Sequence>
+        </div>
+      </PopIn>
     </>
   );
 };
@@ -187,10 +181,25 @@ const NagPanel: React.FC = () => {
         ))}
       </div>
       <div style={{ position: "absolute", left: 60, right: 60, top: 120, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <T s={48} w={800} c={C.mute}>You, all day</T>
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}><Logo n="codex" s={76} /><T s={48} w={800}>Codex</T></div>
         <div style={{ ...card, borderRadius: 99, padding: "14px 30px" }}><T s={40} mono w={800}>{shown.length} prompts</T></div>
       </div>
     </>
+  );
+};
+/* real text from OpenAI's docs page, highlighted as he says "without you babysitting it" */
+const DocsCard: React.FC<{ delay: number }> = ({ delay }) => {
+  const p = interpolate(useCurrentFrame(), [delay + f(1.5), delay + f(2.2)], [0, 1], { ...clamp, easing: ease });
+  return (
+    <PopIn delay={delay} from="up" style={{ position: "absolute", left: 50, top: 300 }}>
+      <div style={{ width: 980, borderRadius: 30, overflow: "hidden", background: "#000", border: `3px solid ${C.v}`, boxShadow: "0 30px 70px rgba(0,0,0,0.6)" }}>
+        <div style={{ position: "relative", height: 262, overflow: "hidden" }}>
+          <Img src={asset("docs.png")} style={{ position: "absolute", left: 14, top: 0, width: 1000, maxWidth: "none" }} />
+          <div style={{ position: "absolute", left: 24, top: 206, width: 786 * p, height: 45, borderRadius: 9, background: C.v, opacity: 0.45, mixBlendMode: "screen" }} />
+        </div>
+        <div style={{ background: C.s2, padding: "16px 32px", display: "flex", alignItems: "center", gap: 16 }}><Logo n="openai" s={36} /><T s={30} w={700} c={C.mute} style={{ letterSpacing: 0 }}>OpenAI docs: learn.chatgpt.com</T></div>
+      </div>
+    </PopIn>
   );
 };
 const LoopPanel: React.FC = () => {
@@ -200,9 +209,9 @@ const LoopPanel: React.FC = () => {
   return (
     <>
       <div style={{ position: "absolute", left: 0, right: 0, top: 120, display: "flex", justifyContent: "center" }}>
-        {t >= 29.29 ? <PopIn delay={f(29.29 - 26.52)}><div style={{ ...card, padding: "22px 40px", display: "flex", gap: 24, alignItems: "center" }}><T s={34} mono w={700} c={C.mute}>1 prompt</T><T s={54} w={800}>The big picture</T></div></PopIn> : <T s={72} style={{ marginTop: 20 }}>Persistent Mode</T>}
+        {t >= 29.29 ? <PopIn delay={f(29.29 - 26.52)}><div style={{ ...card, padding: "22px 40px", display: "flex", gap: 24, alignItems: "center" }}><T s={34} mono w={700} c={C.mute}>1 prompt</T><T s={54} w={800}>The big picture</T></div></PopIn> : <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 4 }}><Logo n="codex" s={96} /><T s={72}>Persistent Mode</T></div>}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 300, display: "flex", justifyContent: "center" }}><Infinity8 w={320} /></div>
+      {t < 30.87 ? <div style={{ position: "absolute", left: 0, right: 0, top: 300, display: "flex", justifyContent: "center" }}><Infinity8 w={320} /></div> : <DocsCard delay={f(30.87 - 26.52)} />}
       <div style={{ position: "absolute", left: 50, right: 50, top: 720, display: "flex", justifyContent: "space-between" }}>
         {steps.map((s, i) => <div key={s} style={{ width: 230, textAlign: "center", padding: "22px 0", borderRadius: 24, background: on === i ? C.v : C.s1, border: `1px solid ${C.line}`, opacity: t < 30.87 ? 0.35 : 1 }}><T s={42} w={800} c={on === i ? "#0B0613" : C.text}>{s}</T></div>)}
       </div>
@@ -214,7 +223,7 @@ const BenchPanel: React.FC = () => {
   const rows: [string, number, string, number][] = [["Max effort", 67.3, "#59607A", f(35.25 - 34.26)], ["Persistent", 78.5, C.v, f(36.7 - 34.26)]];
   return (
     <div style={{ position: "absolute", left: 60, right: 60, top: 130 }}>
-      <T s={64}>OpenAI's own test</T>
+      <div style={{ display: "flex", alignItems: "center", gap: 24 }}><Logo n="openai" s={78} /><T s={64}>OpenAI's own test</T></div>
       <T s={36} w={600} c={C.mute} style={{ marginTop: 14, letterSpacing: -0.5 }}>Hard math research problems, GPT-6.3 Astra</T>
       {rows.map(([n, v, c, d]) => {
         const p = interpolate(fr, [d, d + 24], [0, 1], { ...clamp, easing: ease });
@@ -231,7 +240,7 @@ const BenchPanel: React.FC = () => {
 };
 const CtaPanel: React.FC = () => (
   <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 30 }}>
-    <Infinity8 w={170} />
+    <div style={{ display: "flex", alignItems: "center", gap: 40 }}><Logo n="codex" s={170} /><Infinity8 w={120} /></div>
     <T s={92} style={{ textAlign: "center" }}>Best for</T>
     <PopIn delay={f(0.95)}><div style={{ ...card, padding: "24px 44px" }}><T s={66} w={800}>Big coding tasks</T></div></PopIn>
     <PopIn delay={f(2.05)}><div style={{ ...card, padding: "24px 44px" }}><T s={66} w={800}>Long projects</T></div></PopIn>
@@ -250,7 +259,7 @@ const app = (i: number, over: React.ReactNode): Seg => ({ a: SHOTS[i].a, b: SHOT
 type Seg = { a: number; b: number; split?: React.ReactNode; over?: React.ReactNode };
 const SEGS: Seg[] = [
   { a: 0, b: 3.84, split: <TitlePanel /> },
-  { a: 3.84, b: 8.28, over: <Fx n="hidden" /> },
+  { a: 3.84, b: 8.28, over: <><Fx n="hidden" /><PopIn delay={f(2.05)} from="down" style={{ position: "absolute", left: 0, right: 0, top: 250, display: "flex", justifyContent: "center" }}><div style={{ ...card, background: "rgba(12,13,20,0.9)", borderRadius: 40, padding: "20px 48px 20px 26px", display: "flex", gap: 26, alignItems: "center" }}><Logo n="codex" s={116} /><T s={76}>Codex</T></div></PopIn></> },
   { a: 8.28, b: 11.84, split: <ModePanel /> },
   { a: 16.79, b: 23.68, split: <NagPanel /> },
   { a: 25.1, b: 26.52, over: <Fx n="handsoff" /> },
@@ -270,7 +279,6 @@ const SEGS: Seg[] = [
   { a: 78.14, b: 79.89, over: <Fx n="comment" /> },
   { a: 82.08, b: 84.17, over: <Fx n="follow" /> },
 ];
-const CUTS = [8.28, 16.79, 26.52, 34.26, SHOTS[0].a, SHOTS[8].b];
 const isSplit = (t: number) => SEGS.some((s) => s.split && t >= s.a && t < s.b);
 
 /* ---------- captions ---------- */
@@ -282,12 +290,12 @@ const Captions: React.FC = () => {
   if (!c) return null;
   const split = isSplit(t);
   return (
-    <div style={{ position: "absolute", top: split ? SEAM - 40 : 1340, left: 40, right: 40, display: "flex", justifyContent: "center" }}>
-      <div style={{ display: "flex", gap: 4 }}>
+    <div style={{ position: "absolute", top: split ? SEAM - 50 : 1340, left: 40, right: 40, display: "flex", justifyContent: "center" }}>
+      <div style={{ background: "rgba(9,10,16,0.9)", border: `1px solid ${C.line}`, borderRadius: 28, padding: "14px 34px", display: "flex", gap: 18 }}>
         {c.words.map((w, i) => {
           const s = w.w.replace(/["“”]/g, "").replace(/[,.]$/, "");
-          const on = t >= w.s - 0.03, now = on && (i === c.words.length - 1 || t < c.words[i + 1].s - 0.03);
-          return <span key={i} style={{ fontFamily: INTER, fontWeight: 900, fontSize: 74, letterSpacing: -2.6, lineHeight: 1.1, whiteSpace: "nowrap", padding: "6px 14px 10px", borderRadius: 20, background: now ? `linear-gradient(145deg, #8B46F5, ${C.vd})` : "transparent", boxShadow: now ? "0 8px 34px rgba(109,40,217,0.6)" : "none", color: KEY.test(s) && on && !now ? "#C9A3FF" : "#fff", opacity: on ? 1 : 0.55, textShadow: "0 3px 6px rgba(0,0,0,0.85), 0 0 26px rgba(0,0,0,0.8)" }}>{s}</span>;
+          const on = t >= w.s - 0.03;
+          return <span key={i} style={{ fontFamily: INTER, fontWeight: 800, fontSize: 66, letterSpacing: -2, lineHeight: 1.1, whiteSpace: "nowrap", color: KEY.test(s) && on ? C.v : "#fff", opacity: on ? 1 : 0.45 }}>{s}</span>;
         })}
       </div>
     </div>
@@ -296,7 +304,7 @@ const Captions: React.FC = () => {
 
 /* small sound family: whoosh = scene change, pop = item appears, click = real click in the footage, ding = payoff */
 const SFX: [number, string, number][] = [
-  [0, "impact", 0.32], [3.32, "pop", 0.25], [8.28, "whoosh", 0.22], [8.77, "impact", 0.3], [16.79, "whoosh", 0.16],
+  [0, "impact", 0.32], [3.32, "pop", 0.25], [8.28, "whoosh", 0.22], [8.77, "impact", 0.3], [5.92, "pop", 0.22], [9.6, "pop", 0.22], [10.78, "click", 0.4], [30.9, "pop", 0.22], [16.79, "whoosh", 0.16],
   ...NAG.map(([a]) => [a, "pop", 0.25] as [number, string, number]),
   [26.52, "whoosh", 0.22], [29.29, "pop", 0.25], [34.26, "whoosh", 0.2], [35.25, "pop", 0.2], [36.7, "pop", 0.25], [40.77, "pop", 0.22],
   [74.42, "pop", 0.22], [75.52, "pop", 0.22], [82.42, "click", 0.4],
@@ -307,9 +315,8 @@ export const Reel10: React.FC<{ overlay?: boolean }> = ({ overlay = false }) => 
   <Overlay.Provider value={overlay}><AbsoluteFill style={{ background: overlay ? undefined : "#000" }}>
     {!overlay && <OffthreadVideo src={staticFile("r/r10f_aroll.mp4")} muted style={{ width: "100%", height: "100%" }} />}
     {SEGS.map((s, i) => (
-      <Sequence key={i} from={f(s.a)} durationInFrames={f(s.b) - f(s.a)}>{s.split ? <Split offset={f(s.a)} >{s.split}</Split> : s.over}</Sequence>
+      <Sequence key={i} from={f(s.a)} durationInFrames={f(s.b) - f(s.a)}>{s.split ? <Split offset={f(s.a)}>{s.split}</Split> : s.over}</Sequence>
     ))}
-    {CUTS.map((t) => <Sequence key={t} from={f(t) - 5} durationInFrames={11}><Sweep /></Sequence>)}
     <Captions />
     <Audio src={staticFile("r/r10f_aroll.mp4")} />
     <Music src="r/r10_music.wav" total={END} base={0.1} />

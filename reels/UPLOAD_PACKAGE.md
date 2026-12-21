@@ -555,7 +555,7 @@ Docs: https://learn.chatgpt.com/docs/long-running-work
 
 **Pinned comment:** `What big task would you hand to Persistent Mode first? 👇`
 
-**Credits:** app footage filmed by Kalyan. Music and sound effects made from scratch. Nothing needs a licence.
+**Credits:** app footage filmed by Kalyan. Music and sound effects made from scratch. OpenAI and Codex logos are OpenAI trademarks; the picker animation and docs screenshot are from learn.chatgpt.com.
 
 ---
 
