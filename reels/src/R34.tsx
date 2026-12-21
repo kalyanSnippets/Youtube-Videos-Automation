@@ -406,6 +406,10 @@ const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ of
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: CARD.y + 2, overflow: "hidden", filter: "drop-shadow(0 10px 14px rgba(40,30,20,0.25))" }}>
         <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left, top: p.top, width: vw, height: vh }} />
       </div>
+      {/* the same cut-out carried 140 px into the card and faded out, so there is no seam across the forehead */}
+      <div style={{ position: "absolute", left: CARD.x, top: CARD.y, width: CARD.w, height: 140, overflow: "hidden", WebkitMaskImage: "linear-gradient(180deg, #000 0%, #000 35%, transparent 100%)", maskImage: "linear-gradient(180deg, #000 0%, #000 35%, transparent 100%)" }}>
+        <OffthreadVideo src={staticFile(MATTE)} transparent muted startFrom={offset} style={{ position: "absolute", left: p.left - CARD.x, top: p.top - CARD.y, width: vw, height: vh }} />
+      </div>
     </Stage>
   );
 };
