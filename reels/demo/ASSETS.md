@@ -199,3 +199,9 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Screen recordings / captures (Playwright, 20 Dec 2026): bland.ai home (`web_home.mp4`), bland.ai/pricing (`pricing.jpg`), Bland sign-in page reached from the real OAuth link (`login.png`), docs.bland.ai Claude Code guide (`docs_cc.png`), Personal AI agents (`docs_agents.png`), MCP tool reference (`web_tools.mp4`). Used as commentary on the product; source shown on screen.
 - Bland wordmark cropped from the pricing-page capture (`bland_word.png`).
 - Mixkit free licence stock (mixkit.co/license/#videoFree): 34091 hands waiting at desk, 99896 man on phone at laptop, 49934 woman answering phone at home office, 39790 woman stressed on a phone call, 29050 empty restaurant, 4385 minimalist restaurant, 41638 programmer using phone at desk.
+
+## R34 Rattle (21 Dec 2026)
+- Real captures (Playwright, 21 Dec 2026): github.com/anthropics/rattle repo page + README (Overview example, "when LLMs write most code" paragraph; 27.7k stars, 2.2k forks, Apache-2.0, research preview); claude.com/product/claude-code; typesafe.ai (Jev 1.16 hero). Shown as editorial reference with the source on screen.
+- Mixkit stock (Mixkit Free License): 29961 (tired businessman), 24063 (exhausted worker at night). Downloaded 41654, not used.
+- add.rt window = our own illustration in the README's requires/ensures style, labelled as such.
+- Music: generated with music.py (own). SFX: existing library.

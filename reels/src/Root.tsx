@@ -48,6 +48,7 @@ import { Reel31b, R31B_FRAMES } from "./R31b";
 import { Reel31c, R31C_FRAMES } from "./R31c";
 import { Reel32, R32_FRAMES } from "./R32";
 import { Reel33, R33_FRAMES } from "./R33";
+import { Reel34, R34_FRAMES } from "./R34";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
@@ -95,6 +96,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel31c-Iconik" component={Reel31c} durationInFrames={R31C_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel32-Recordly" component={Reel32} durationInFrames={R32_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel33-ClaudeCalls" component={Reel33} durationInFrames={R33_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="Reel34-Rattle" component={Reel34} durationInFrames={R34_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Reel26-Obscura" component={Reel26} durationInFrames={R26_FRAMES} {...common} />
     <Composition id="Cover26-Obscura" component={Cover26} durationInFrames={1} {...common} />
     <Composition id="Reel26b-ObscuraCanvas" component={Reel26b} durationInFrames={R26B_FRAMES} {...common} />
