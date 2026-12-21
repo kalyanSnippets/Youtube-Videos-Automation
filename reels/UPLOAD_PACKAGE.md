@@ -513,7 +513,7 @@ Are you paying for Claude right now? Comment below 👇
 
 ## Reel 10: Persistent Mode in Codex (GPT-6.3 Astra)
 
-**Video:** `10_Codex_Persistent-Mode.mp4` (87s). Status: rough cut, waiting for Kalyan's approval.
+**Video:** `10_Codex_Persistent-Mode_v3.mp4` (84.7s). Status: approved by Kalyan 2026-12-21. **Cover:** `cover.png` (1080x1920, source in `videos/codex-persistent-mode/cover/`).
 
 **Instagram caption**
 ```
