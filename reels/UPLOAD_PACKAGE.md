@@ -511,6 +511,54 @@ Are you paying for Claude right now? Comment below 👇
 
 ---
 
+## Reel 10: Persistent Mode in Codex (GPT-6.3 Astra)
+
+**Video:** `10_Codex_Persistent-Mode.mp4` (87s). Status: rough cut, waiting for Kalyan's approval.
+
+**Instagram caption**
+```
+Stop typing "keep going" to your AI 🛑
+
+GPT-6.3 Astra has a hidden setting in Codex called Persistent Mode. Give it the big picture once and it keeps working on the long task without you babysitting it.
+
+How to turn it on:
+1️⃣ Open the Codex app → Settings
+2️⃣ General → scroll down
+3️⃣ Turn on "Persistent mode"
+4️⃣ Go back to your chat and open the model selector
+5️⃣ Pick GPT-6.3 Astra, then Persistent (∞)
+
+⚠️ It can use up your usage limit faster, so save it for big jobs. Test it on your own work first.
+
+Did it work for you? Tell me in the comments 👇
+
+#Codex #ChatGPT #OpenAI #GPT6 #AIcoding #AItools #AItips #CodingTips #AIagents #AIwithKalyan
+```
+
+**YouTube Shorts title:** `Codex Has a Hidden "Persistent Mode" (Turn This On) #shorts`
+
+**YouTube description**
+```
+GPT-6.3 Astra can keep working on a long task without you typing "keep going" again and again. Here is how to turn on Persistent Mode in the Codex app.
+
+Codex app → Settings → General → Persistent mode → back to chat → model selector → GPT-6.3 Astra → Persistent
+
+It can use substantially more tokens, so you may reach your usage limits sooner.
+
+Benchmark shown: OpenAI internal evaluation, difficult math research problems, 78.5% in persistent mode (up to 24 hours per problem) vs 67.3% at max effort.
+Source: https://openai.com/index/introducing-gpt-6-3-astra
+Docs: https://learn.chatgpt.com/docs/long-running-work
+#Codex #ChatGPT #AIcoding #shorts
+```
+
+**YouTube tags:** `codex persistent mode, gpt 6.3 astra, chatgpt codex, codex settings, openai codex tutorial, ai coding, ai agents, long running tasks, codex tips, ai with kalyan`
+
+**Pinned comment:** `What big task would you hand to Persistent Mode first? 👇`
+
+**Credits:** app footage filmed by Kalyan. Music and sound effects made from scratch. Nothing needs a licence.
+
+---
+
 ## Credits and licences (summary)
 
 | Reel | Third-party material | Credit needed |

@@ -1,0 +1,4 @@
+{"hidden":   {"a": 4.3,  "b": 8.5,   "effects": [{"fx": "backdrop-word", "start": 0.7, "end": 4.2, "text": "HIDDEN", "color": "#A66BFF"}]},
+ "handsoff": {"a": 26.0, "b": 27.55, "effects": [{"fx": "backdrop-word", "start": 0.0, "end": 1.55, "text": "HANDS-OFF", "color": "#A66BFF"}]},
+ "comment":  {"a": 80.6, "b": 82.26, "effects": [{"fx": "comment-box", "start": 0.0, "end": 1.66, "text": "Trying it now", "handle": "you", "initial": "Y"}]},
+ "follow":   {"a": 84.5, "b": 86.6,  "effects": [{"fx": "tap", "start": 0.0, "end": 2.1, "at": "0.7"}]}}
