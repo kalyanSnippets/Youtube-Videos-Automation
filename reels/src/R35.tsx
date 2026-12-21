@@ -5,8 +5,8 @@ import face from "../public/r/r35_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk } from "./lib";
 import { clamp } from "./split";
 
-/* Reel 35: 3 new Claude features (usernames, Home Screen widgets, dictation / Quick write). Cream Pop-out with a
-   3-step chapter pill; real visuals = Claude Help Center + changelog captures (21 Dec 2026), real app logos, Mixkit stock.
+/* Reel 35: 3 new Claude features (usernames, Home Screen widgets, dictation / Quick write). v2: hard switches between full-screen face
+   and full-screen animated UI demos (recreations of the Help Center steps), mystery cards, real widget image from the changelog.
    Plan notes from the Help Center: profiles and widgets need Pro/Max/Ultra; Quick write works on Free. */
 const D = data as unknown as ReelData;
 const FT = face as { t: number[]; cy: number[]; h: number[] };
@@ -132,105 +132,223 @@ const Credit: React.FC<{ children: React.ReactNode; y?: number }> = ({ children 
   <div style={{ position: "absolute", left: 56, top: 766, fontFamily: INTER, fontWeight: 700, fontSize: 21, color: "#4A4E57", background: "rgba(255,255,255,0.9)", borderRadius: 999, padding: "6px 14px", boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}>{children}</div>
 );
 
-/* ---------- chapter pill: the 3 features, current one lit ---------- */
-const CH: [string, number, number][] = [["Usernames", 14.7, 42.9], ["Widgets", 42.9, 61.15], ["Dictation", 61.15, 92.3]];
+/* ---------- v2 demo kit: everything in absolute reel seconds ---------- */
+const useT = (a: number) => a + useCurrentFrame() / FPS;
+const ap = (t: number, t0: number, d = 0.28) => interpolate(t - t0, [0, d], [0, 1], { ...clamp, easing: backE });
+const lin = (t: number, t0: number, t1: number) => interpolate(t, [t0, t1], [0, 1], clamp);
+const eio = (t: number, t0: number, t1: number) => interpolate(t, [t0, t1], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+const typed = (s: string, t: number, t0: number, t1: number) => s.slice(0, Math.round(s.length * lin(t, t0, t1)));
+const Caret: React.FC<{ t: number; c?: string }> = ({ t, c = OR }) => <span style={{ color: c, opacity: Math.floor(t * 4) % 2 ? 1 : 0, fontWeight: 400 }}>|</span>;
+const CL = "#FAF9F5", SIDE = "#F0EEE6", LINE = "#E3DFD5", GREY = "#6B6F78";
+
+type P = [number, number, number];
+const Cursor: React.FC<{ t: number; path: P[]; clicks?: number[]; hide?: number }> = ({ t, path, clicks = [], hide = 1e9 }) => {
+  if (t < path[0][0] || t >= hide) return null;
+  const ts = path.map((p) => p[0]); const e = { ...clamp, easing: Easing.inOut(Easing.cubic) };
+  const x = path.length > 1 ? interpolate(t, ts, path.map((p) => p[1]), e) : path[0][1];
+  const y = path.length > 1 ? interpolate(t, ts, path.map((p) => p[2]), e) : path[0][2];
+  const c = clicks.find((c) => t >= c && t < c + 0.45); const press = clicks.some((c) => t >= c && t < c + 0.12);
+  return (
+    <>
+      {c !== undefined && <div style={{ position: "absolute", left: x - 40, top: y - 40, width: 80, height: 80, borderRadius: 99, border: `5px solid ${OR}`, opacity: 1 - (t - c) / 0.45, transform: `scale(${0.4 + ((t - c) / 0.45) * 1.2})`, zIndex: 60 }} />}
+      <svg style={{ position: "absolute", left: x - 6, top: y - 4, zIndex: 61, transform: `scale(${press ? 0.85 : 1})`, filter: "drop-shadow(0 4px 6px rgba(0,0,0,.35))" }} width={46} height={58} viewBox="0 0 22 28"><path d="M2 2 L2 22 L7.5 17 L11 25.5 L14.5 24 L11 15.8 L18.5 15.8 Z" fill="#fff" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+    </>
+  );
+};
+const Tap: React.FC<{ t: number; at: number; x: number; y: number; hold?: number }> = ({ t, at, x, y, hold = 0 }) => {
+  const u = t - at; if (u < 0 || u > hold + 0.5) return null;
+  const fill = hold ? Math.min(1, u / hold) : 1; const out = u > hold ? (u - hold) / 0.5 : 0;
+  return (
+    <div style={{ position: "absolute", left: x - 50, top: y - 50, width: 100, height: 100, zIndex: 60, opacity: 1 - out }}>
+      <div style={{ position: "absolute", inset: 22, borderRadius: 99, background: "rgba(255,255,255,0.75)", border: "4px solid rgba(22,24,29,0.5)" }} />
+      {hold > 0 && <svg width={100} height={100} style={{ position: "absolute", inset: 0 }}><circle cx={50} cy={50} r={44} fill="none" stroke={OR} strokeWidth={7} strokeDasharray={`${fill * 276} 276`} transform="rotate(-90 50 50)" strokeLinecap="round" /></svg>}
+      {out > 0 && <div style={{ position: "absolute", inset: 0, borderRadius: 99, border: `5px solid ${OR}`, transform: `scale(${1 + out})`, opacity: 1 - out }} />}
+    </div>
+  );
+};
+const Toggle: React.FC<{ k: number; s?: number }> = ({ k, s = 1 }) => (
+  <div style={{ width: 96 * s, height: 56 * s, borderRadius: 99, background: k > 0.5 ? MINT : "#C9CCD3", position: "relative", flexShrink: 0 }}>
+    <div style={{ position: "absolute", top: 5 * s, left: (5 + 40 * k) * s, width: 46 * s, height: 46 * s, borderRadius: 99, background: "#fff", boxShadow: "0 2px 6px rgba(0,0,0,.25)" }} />
+  </div>
+);
+const Win: React.FC<{ t: number; at: number; x: number; y: number; w: number; h: number; title: string; children?: React.ReactNode; bg?: string }> = ({ t, at, x, y, w, h, title, children, bg = CL }) => {
+  const k = ap(t, at, 0.35); if (t < at) return null;
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 26, overflow: "hidden", background: bg, boxShadow: "0 30px 70px rgba(40,30,20,0.22), 0 4px 12px rgba(40,30,20,0.08)", transform: `translateY(${(1 - k) * 60}px) scale(${0.94 + 0.06 * k})`, opacity: Math.min(1, k * 1.5) }}>
+      <MacBar title={title} dark={false} />
+      <div style={{ position: "relative", width: w, height: h - 54, overflow: "hidden" }}>{children}</div>
+    </div>
+  );
+};
+const Title: React.FC<{ t: number; items: [number, React.ReactNode][]; y?: number; size?: number; color?: string }> = ({ t, items, y = 92, size = 72, color = INK }) => {
+  let i = -1; items.forEach((it, j) => { if (t >= it[0]) i = j; }); if (i < 0) return null;
+  const k = ap(t, items[i][0], 0.3);
+  return <div style={{ position: "absolute", left: 30, right: 30, top: y, textAlign: "center", fontFamily: SERIF, fontStyle: "italic", fontWeight: 800, fontSize: size, lineHeight: 1.05, letterSpacing: -1.5, color, opacity: Math.min(1, k * 1.4), transform: `translateY(${(1 - k) * 24}px) scale(${0.92 + 0.08 * k})` }}>{items[i][1]}</div>;
+};
+const Chip: React.FC<{ t: number; at: number; x?: number; y: number; bg?: string; color?: string; size?: number; children: React.ReactNode; until?: number }> = ({ t, at, x, y, bg = INK, color = "#fff", size = 28, children, until = 1e9 }) => {
+  if (t < at || t >= until) return null; const k = ap(t, at);
+  const box = <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "10px 22px", borderRadius: 999, background: bg, color, fontFamily: INTER, fontWeight: 800, fontSize: size, boxShadow: "0 10px 24px rgba(40,30,20,0.18)", transform: `scale(${0.8 + 0.2 * k})`, opacity: Math.min(1, k * 1.5), whiteSpace: "nowrap" }}>{children}</div>;
+  return x === undefined ? <div style={{ position: "absolute", left: 0, right: 0, top: y, display: "flex", justifyContent: "center", zIndex: 40 }}>{box}</div> : <div style={{ position: "absolute", left: x, top: y, zIndex: 40 }}>{box}</div>;
+};
+const Plan: React.FC<{ t: number; at: number; y?: number; free?: boolean }> = ({ t, at, y = 190, free }) => <Chip t={t} at={at} y={y} bg={free ? MINT : "#fff"} color={free ? "#fff" : INK} size={26}>{free ? "✓ works on the FREE plan" : "needs Pro · Max · Ultra"}</Chip>;
+const DemoTag: React.FC<{ y: number; text?: string }> = ({ y, text = "demo recreation · steps from the Claude Help Center" }) => (
+  <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 21, color: "#8A8E97" }}>{text}</div>
+);
+const Logo: React.FC<{ src: string; c: string; s: number }> = ({ src, c, s }) => <div style={{ width: s, height: s, background: c, WebkitMaskImage: `url(${B(src)})`, maskImage: `url(${B(src)})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center", flexShrink: 0 }} />;
+const Bar: React.FC<{ w: number; c?: string; h?: number }> = ({ w, c = "#DCD8CE", h = 16 }) => <div style={{ width: w, height: h, borderRadius: 99, background: c }} />;
+
+/* ---------- chapter pill: only features already reached are named ---------- */
+const CH: [string, number, number][] = [["Usernames", 15.78, 42.9], ["Widgets", 44.22, 61.15], ["Dictation", 63.56, 92.3]];
 const ChapterBar: React.FC = () => {
   const t = useCurrentFrame() / FPS;
   if (t < 14.7 || t >= 92.3) return null;
   const k = interpolate(t, [14.7, 15.0], [0, 1], clamp);
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 22, display: "flex", justifyContent: "center", opacity: k, zIndex: 20 }}>
-      <div style={{ display: "flex", gap: 8, padding: 8, borderRadius: 999, background: "rgba(22,24,29,0.92)", boxShadow: "0 10px 26px rgba(0,0,0,0.25)" }}>
-        {CH.map(([n, a, b], i) => { const on = t >= a && t < b, done = t >= b; const fill = on ? interpolate(t, [a, b], [0, 1], clamp) : done ? 1 : 0; return (
-          <div key={n} style={{ position: "relative", overflow: "hidden", borderRadius: 999, padding: "8px 20px", background: on ? "#2A2D35" : "transparent", fontFamily: INTER, fontWeight: 800, fontSize: 26, color: on ? "#fff" : done ? MINT : "#8C919C", transform: `scale(${on ? 1.04 : 1})` }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 18, display: "flex", justifyContent: "center", opacity: k, zIndex: 70 }}>
+      <div style={{ display: "flex", gap: 6, padding: 7, borderRadius: 999, background: "rgba(22,24,29,0.92)", boxShadow: "0 10px 26px rgba(0,0,0,0.25)" }}>
+        {CH.map(([n, a, b], i) => { const named = t >= a, on = named && t < b, done = t >= b; const fill = on ? interpolate(t, [a, b], [0, 1], clamp) : done ? 1 : 0; return (
+          <div key={n} style={{ position: "relative", overflow: "hidden", borderRadius: 999, padding: "7px 18px", background: on ? "#2A2D35" : "transparent", fontFamily: INTER, fontWeight: 800, fontSize: 24, color: on ? "#fff" : done ? MINT : "#8C919C" }}>
             {on && <div style={{ position: "absolute", left: 0, bottom: 0, height: 5, width: `${fill * 100}%`, background: OR }} />}
-            {done ? "✓" : `${i + 1}`} {n}
+            {done ? "✓" : `${i + 1}`} {named ? n : "🔒 ???"}
           </div>); })}
       </div>
     </div>
   );
 };
-const PlanChip: React.FC<{ at: number; free?: boolean }> = ({ at, free }) => (
-  <div style={{ position: "absolute", right: 60, top: 236, zIndex: 3 }}><Pill at={at} bg={free ? MINT : "#fff"} color={free ? "#fff" : INK} size={26}>{free ? "✓ Free plan too" : "Pro · Max · Ultra plans"}</Pill></div>
-);
-const SUP = "support.claude.com";
 
-/* ---------- beats ---------- */
-const Start: React.FC = () => { // full face hook
-  const a = 0;
+/* ---------- mystery cards (nothing revealed up front) ---------- */
+const MCard: React.FC<{ t: number; at: number; x: number; y: number; w: number; h: number; num: string; flip?: number; name?: string; icon?: string; hl?: boolean; is?: number }> = ({ t, at, x, y, w, h, num, flip = 1e9, name, icon, hl, is = 0.34 }) => {
+  if (t < at) return null; const k = ap(t, at, 0.3);
+  const r = interpolate(t, [flip, flip + 0.4], [0, 180], { ...clamp, easing: Easing.inOut(Easing.cubic) }); const back = r > 90;
+  const glow = hl ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
   return (
-    <>
-      <Row y={150}><Pill at={L(1.5, a)} bg="#fff" color={INK}><Img src={B("claude_color.svg")} style={{ width: 40, height: 40 }} /> Claude just launched</Pill></Row>
-      <Serif at={L(2.38, a)} y={230} size={130} color="#fff">3 new features</Serif>
-      <Row y={390}><Pill at={L(4.4, a)} bg={RED} size={32}>😬 startups should be worried</Pill></Row>
-      <Row y={470}><Pill at={L(7.6, a)} bg={MINT} size={32}>⭐ best one works on the FREE plan</Pill></Row>
-    </>
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, transform: `scale(${0.85 + 0.15 * k}) perspective(1400px) rotateY(${back ? r - 180 : r}deg)`, opacity: Math.min(1, k * 1.5) }}>
+      <div style={{ width: "100%", height: "100%", borderRadius: 34, background: back ? "#fff" : INK, border: hl ? `6px solid ${OR}` : "none", boxShadow: `0 24px 50px rgba(40,30,20,0.2)${hl ? `, 0 0 ${30 + 30 * glow}px ${OR}` : ""}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }}>
+        <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: w * 0.1, color: back ? "#8C919C" : "#6B7280" }}>{num}</div>
+        {back ? <><div style={{ fontSize: w * is, lineHeight: 1 }}>{icon}</div><div style={{ fontFamily: INTER, fontWeight: 900, fontSize: w * (is < 0.3 ? 0.09 : 0.12), color: INK, textAlign: "center", padding: "0 20px", lineHeight: 1.1 }}>{name}</div></>
+          : <><div style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 800, fontSize: w * 0.5, color: hl ? OR : "#fff", lineHeight: 1 }}>?</div><div style={{ fontSize: w * 0.12 }}>🔒</div></>}
+      </div>
+    </div>
   );
 };
-const Roadmap: React.FC = () => { // full cream: the three features, best saved for last
-  const a = 10.4; const frame = useCurrentFrame();
-  const card = (i: number, at: number, icon: string, name: string, hl?: boolean) => (
-    <Card x={60 + i * 330} y={470} w={300} h={360} at={at} style={hl ? { border: `5px solid ${OR}` } : undefined}>
-      <div style={{ textAlign: "center", paddingTop: 34 }}>
-        <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 30, color: "#8C919C" }}>0{i + 1}</div>
-        <div style={{ fontSize: 96, marginTop: 10 }}>{icon}</div>
-        <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 40, color: hl ? OR : INK, marginTop: 10 }}>{name}</div>
-      </div>
-    </Card>
-  );
+const Mystery: React.FC = () => {
+  const a = 10.4; const t = useT(a);
   return (
     <Stage>
-      <Serif at={2} y={200} size={110}>how to set up <span style={{ color: OR }}>each</span></Serif>
-      {card(0, L(10.9, a), "🪪", "Usernames")}
-      {card(1, L(11.2, a), "📱", "Widgets")}
-      {card(2, L(12.6, a), "🎙️", "Dictation", true)}
-      {frame >= L(12.9, a) && <div style={{ position: "absolute", left: 760, top: 400 }}><Pill at={L(12.9, a)} bg={OR} size={28}>🏆 saved for last</Pill></div>}
-      <Serif at={L(13.86, a)} y={930} size={84}>stay till the end 👀</Serif>
-      <Mascot x={470} y={1080} prop="star" at={L(11.6, a)} px={9} />
+      <Title t={t} items={[[10.5, <>how to set up <span style={{ color: OR }}>each one</span></>]]} y={230} size={92} />
+      <MCard t={t} at={10.9} x={60} y={520} w={300} h={420} num="01" />
+      <MCard t={t} at={11.2} x={390} y={520} w={300} h={420} num="02" />
+      <MCard t={t} at={11.5} x={720} y={520} w={300} h={420} num="03" hl={t >= 12.6} />
+      <Chip t={t} at={12.92} x={700} y={448} bg={OR}>🏆 best one · FREE</Chip>
+      <Title t={t} items={[[13.86, <>stay till the end 👀</>]]} y={1030} size={88} />
+      <Mascot x={470} y={1200} prop="key" at={L(11.6, a)} px={9} />
     </Stage>
   );
 };
-const UserPage: React.FC = () => { // "first one is Claude usernames... your own public page claude.ai/your username"
-  const a = 14.7;
+const Unlock: React.FC<{ a: number; t: number; t0: number; flip: number; t1: number; num: string; name: string; icon: string }> = ({ a, t, t0, flip, t1, num, name, icon }) => {
+  if (t >= t1 + 0.3) return null; const out = lin(t, t1, t1 + 0.3);
   return (
-    <>
-      <Screen a={a} src="p_user.png" url={SUP + " · Claude profile"} keys={[[14.7, 1.0, 960, 600], [16.6, 1.35, 1080, 480], [21.4, 1.5, 1000, 500]]} boxes={[
-        { at: 16.1, x: 622, y: 442, w: 694, h: 36, c: OR, label: "your public @name" },
-        { at: 19.6, x: 831, y: 486, w: 361, h: 36, c: MINT, label: "your own page", below: true },
-      ]} />
-      <Serif at={L(15.78, a)} y={112} size={76}>Claude <span style={{ color: OR }}>usernames</span></Serif>
-      <PlanChip at={L(17.2, a)} />
-      <Credit>Source: Claude Help Center</Credit>
-    </>
+    <div style={{ position: "absolute", inset: 0, opacity: 1 - out, transform: `scale(${1 - 0.1 * out})`, zIndex: 30 }}>
+      <MCard t={t} at={t0} x={240} y={420} w={600} h={760} num={num} flip={flip} name={name} icon={icon} />
+      {t >= flip + 0.35 && <Burst x={540} y={800} at={L(flip + 0.35, a)} />}
+    </div>
   );
 };
-const Clone: React.FC = () => { // "showcase everything you built... people can clone anything you made"
-  const a = 21.5;
+
+/* ---------- 1 · usernames: the public page ---------- */
+const ARTS: [string, string, string][] = [["📊", "Budget tracker", "#DDE8FF"], ["🎮", "Word game", "#FFE3D6"], ["✅", "Habit app", "#D8F3E6"], ["🍳", "Recipe finder", "#FFF1C9"]];
+const ProfileDemo: React.FC = () => {
+  const a = 14.7; const t = useT(a); const frame = useCurrentFrame();
+  const url1 = "claude.ai", url2 = "/u/", url3 = "your-username";
+  const url = typed(url1, t, 19.6, 19.9) + (t >= 20.36 ? url2 : "") + typed(url3, t, 20.72, 21.2);
+  const loaded = t >= 21.5; const wy = 330;
+  const hover = t >= 26.4; const copied = t >= 27.0;
   return (
-    <>
-      <Screen a={a} src="p_copy.png" url={SUP + " · Claude profile"} keys={[[21.5, 1.0, 960, 600], [25.6, 1.4, 1150, 460]]} boxes={[{ at: 26.94, x: 662, y: 360, w: 1103, h: 81, c: OR, label: "people can make their own copy" }]} />
-      <Serif at={L(22.8, a)} y={112} size={76}>show off what you <span style={{ color: OR }}>built</span></Serif>
-      <Credit>Source: Claude Help Center</Credit>
-    </>
+    <Stage>
+      <Unlock a={a} t={t} t0={14.75} flip={15.7} t1={17.0} num="01" name="Claude usernames" icon="🪪" />
+      {t >= 17.0 && <>
+        <Title t={t} items={[[17.0, <>your own <span style={{ color: OR }}>public page</span></>], [22.8, <>show off what you <span style={{ color: OR }}>built</span></>], [25.5, <>people can <span style={{ color: OR }}>copy</span> it</>]]} />
+        <Plan t={t} at={17.2} y={196} />
+        <Win t={t} at={17.0} x={40} y={wy} w={1000} h={1200} title="Claude profile" bg="#fff">
+          <div style={{ margin: "22px 28px", height: 66, borderRadius: 18, background: "#F1F0EC", display: "flex", alignItems: "center", gap: 14, padding: "0 24px", fontFamily: INTER, fontWeight: 700, fontSize: 34, color: INK, border: t >= 19.5 && t < 21.4 ? `3px solid ${OR}` : "3px solid transparent" }}>
+            <span style={{ fontSize: 26 }}>🔒</span>{url}{t < 21.4 && <Caret t={t} />}
+          </div>
+          {!loaded && t >= 21.2 && <div style={{ position: "absolute", left: 470, top: 400, width: 60, height: 60, borderRadius: 99, border: "6px solid #E3DFD5", borderTopColor: OR, transform: `rotate(${frame * 20}deg)` }} />}
+          {loaded && <div style={{ padding: "10px 44px", opacity: lin(t, 21.5, 21.75) }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+              <div style={{ width: 150, height: 150, borderRadius: 99, background: `linear-gradient(135deg, ${OR}, ${GOLD})`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 900, fontSize: 70, color: "#fff" }}>Y</div>
+              <div>
+                <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 52, color: INK }}>Your Name</div>
+                <div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 32, color: OR }}>@your-username</div>
+                <div style={{ fontFamily: INTER, fontWeight: 500, fontSize: 28, color: GREY, marginTop: 6 }}>I build simple AI tools ✨ · 🔗 yoursite.com</div>
+              </div>
+            </div>
+            <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 30, color: INK, margin: "40px 0 18px" }}>Artifacts {t >= 22.8 && <span style={{ color: GREY, fontWeight: 600 }}>· {Math.min(4, Math.floor((t - 22.8) / 0.35) + 1)}</span>}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
+              {ARTS.map(([ic, n, c], i) => { const at = 22.8 + i * 0.35; const k = ap(t, at); if (t < at) return <div key={n} style={{ height: 300 }} />; const hv = i === 0 && hover; return (
+                <div key={n} style={{ height: 300, borderRadius: 24, border: `3px solid ${hv ? OR : LINE}`, overflow: "hidden", position: "relative", transform: `scale(${(0.8 + 0.2 * k) * (hv ? 1.03 : 1)})`, opacity: Math.min(1, k * 1.5), boxShadow: hv ? "0 18px 36px rgba(40,30,20,.18)" : undefined }}>
+                  <div style={{ height: 200, background: c, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 96 }}>{ic}</div>
+                  <div style={{ padding: "18px 22px", fontFamily: INTER, fontWeight: 800, fontSize: 30, color: INK }}>{n}</div>
+                  {hv && <div style={{ position: "absolute", right: 16, top: 16, padding: "10px 18px", borderRadius: 14, background: copied ? MINT : INK, color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 24 }}>{copied ? "✓ Copied" : "⧉ Make a copy"}</div>}
+                </div>); })}
+            </div>
+          </div>}
+        </Win>
+        <Chip t={t} at={25.94} x={640} y={wy + 300} bg="#fff" color={INK} size={26} until={28.3}>👀 visitors: 12</Chip>
+        <Cursor t={t} path={[[25.6, 1000, 1500], [26.5, 400, 990]]} clicks={[26.94]} />
+        <Chip t={t} at={27.1} y={1440} bg={MINT}>✓ copied to their own Claude</Chip>
+        <DemoTag y={1548} />
+      </>}
+    </Stage>
   );
 };
-const Steps: React.FC = () => { // set-up steps
-  const a = 28.3;
+
+/* ---------- 1 · usernames: setting it up ---------- */
+const FIELDS: [string, string, number, number][] = [["Username", "@your-username", 35.6, 36.15], ["Name", "Your Name", 36.44, 36.85], ["Bio", "I make simple AI videos", 37.22, 37.85], ["Links", "aiwithkalyan.com", 38.3, 38.85]];
+const MENU = ["⚙️  Settings", "✨  Create Claude profile", "❓  Get help", "↪  Log out"];
+const SetupDemo: React.FC = () => {
+  const a = 28.3; const t = useT(a);
+  const wy = 330, menuOn = t >= 31.85, modal = t >= 34.75; const tog = eio(t, 40.02, 40.22);
+  const hoverCreate = t >= 33.3;
   return (
-    <>
-      <Screen a={a} src="p_steps.png" url={SUP + " · Create your profile"} keys={[[28.3, 1.0, 960, 600], [30.2, 1.35, 1040, 500], [36.5, 1.35, 1040, 560]]} boxes={[
-        { at: 30.74, x: 668, y: 373, w: 663, h: 36, c: OR },
-        { at: 33.34, x: 668, y: 433, w: 400, h: 36, c: OR },
-        { at: 35.26, x: 668, y: 553, w: 560, h: 36, c: OR },
-        { at: 36.3, x: 668, y: 613, w: 344, h: 36, c: OR },
-        { at: 39.4, x: 668, y: 718, w: 187, h: 36, c: MINT, label: "toggle ON", below: true },
-      ]} />
-      <Serif at={L(29.44, a)} y={112} size={76}>set it up in <span style={{ color: OR }}>1 minute</span></Serif>
-      <div style={{ position: "absolute", right: 60, top: 236, zIndex: 3 }}>
-        {([[30.74, "① bottom-left → your name"], [33.34, "② Create Claude profile"], [35.26, "③ username · name · bio · links"], [39.2, "④ Public profile ON"]] as [number, string][]).filter(([t]) => useCurrentFrame() >= L(t, a)).slice(-1).map(([t, s]) => <Pill key={s} at={L(t, a)} bg={INK} color={GOLD} size={28}>{s}</Pill>)}
-      </div>
-      <Credit>Source: Claude Help Center</Credit>
-    </>
+    <Stage>
+      <Title t={t} items={[[28.36, <>set it up in <span style={{ color: OR }}>1 minute</span></>], [30.74, <>① bottom-left → <span style={{ color: OR }}>your name</span></>], [33.34, <>② <span style={{ color: OR }}>Create Claude profile</span></>], [35.26, <>③ username · name · <span style={{ color: OR }}>bio</span></>], [39.24, <>④ <span style={{ color: MINT }}>Public profile</span> ON</>]]} size={66} />
+      <Plan t={t} at={28.5} y={196} />
+      <Win t={t} at={28.3} x={40} y={wy} w={1000} h={1200} title="claude.ai">
+        <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 330, background: SIDE, borderRight: `1px solid ${LINE}`, padding: "26px 22px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: SERIF, fontWeight: 700, fontSize: 36, color: INK }}><Img src={B("claude_color.svg")} style={{ width: 40, height: 40 }} /> Claude</div>
+          <div style={{ marginTop: 30, fontFamily: INTER, fontWeight: 700, fontSize: 26, color: OR }}>＋ New chat</div>
+          <div style={{ marginTop: 30, fontFamily: INTER, fontWeight: 700, fontSize: 20, color: GREY }}>Recents</div>
+          {["Reel script ideas", "Budget sheet", "Trip plan", "Email draft"].map((s) => <div key={s} style={{ marginTop: 16, fontFamily: INTER, fontWeight: 500, fontSize: 24, color: "#3B3E45" }}>{s}</div>)}
+          <div style={{ position: "absolute", left: 14, right: 14, bottom: 18, height: 86, borderRadius: 18, background: t >= 31.4 && !modal ? "#E4E0D5" : "transparent", border: t >= 31.4 && t < 31.9 ? `3px solid ${OR}` : "3px solid transparent", display: "flex", alignItems: "center", gap: 14, padding: "0 12px" }}>
+            <div style={{ width: 54, height: 54, borderRadius: 99, background: OR, color: "#fff", fontFamily: INTER, fontWeight: 900, fontSize: 28, display: "flex", alignItems: "center", justifyContent: "center" }}>Y</div>
+            <div><div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 24, color: INK }}>Your Name</div><div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 19, color: GREY }}>Pro plan</div></div>
+          </div>
+          {menuOn && !modal && <div style={{ position: "absolute", left: 14, bottom: 116, width: 420, borderRadius: 18, background: "#fff", boxShadow: "0 18px 40px rgba(0,0,0,.18)", padding: 10, transform: `scale(${0.9 + 0.1 * ap(t, 31.85)})`, transformOrigin: "bottom left", zIndex: 5 }}>
+            {MENU.map((m, i) => <div key={m} style={{ padding: "16px 18px", borderRadius: 12, fontFamily: INTER, fontWeight: i === 1 ? 800 : 600, fontSize: 25, color: INK, background: i === 1 && hoverCreate ? `${OR}26` : "transparent", border: i === 1 && hoverCreate ? `3px solid ${OR}` : "3px solid transparent" }}>{m}</div>)}
+          </div>}
+        </div>
+        <div style={{ position: "absolute", left: 330, right: 0, top: 380, textAlign: "center", fontFamily: SERIF, fontSize: 50, color: INK }}>✻ Good evening</div>
+        <div style={{ position: "absolute", left: 380, right: 50, top: 480, height: 110, borderRadius: 24, background: "#fff", border: `2px solid ${LINE}`, fontFamily: INTER, fontSize: 26, color: "#A3A7AF", padding: "24px 26px" }}>How can I help you today?</div>
+        {modal && <div style={{ position: "absolute", inset: 0, background: `rgba(22,24,29,${0.35 * lin(t, 34.75, 35.0)})`, zIndex: 8 }}>
+          <div style={{ position: "absolute", left: 70, top: 90, width: 860, height: 980, borderRadius: 30, background: "#fff", padding: "40px 46px", transform: `scale(${0.9 + 0.1 * ap(t, 34.75)})`, opacity: lin(t, 34.75, 34.95), boxShadow: "0 30px 60px rgba(0,0,0,.25)" }}>
+            <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 48, color: INK }}>Create your profile</div>
+            {FIELDS.map(([lb, v, t0, t1], i) => { const act = t >= t0 - 0.2 && t < (FIELDS[i + 1]?.[2] ?? 39.0) - 0.2; return (
+              <div key={lb} style={{ marginTop: 26 }}>
+                <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 24, color: GREY }}>{lb}</div>
+                <div style={{ marginTop: 8, height: 76, borderRadius: 16, border: `3px solid ${act ? OR : LINE}`, padding: "0 22px", display: "flex", alignItems: "center", fontFamily: INTER, fontWeight: 700, fontSize: 32, color: INK }}>{typed(v, t, t0, t1)}{act && <Caret t={t} />}</div>
+              </div>); })}
+            <div style={{ marginTop: 34, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 22px", borderRadius: 18, background: tog > 0.5 ? `${MINT}18` : "#F4F3EF", border: `3px solid ${t >= 39.24 ? MINT : "transparent"}` }}>
+              <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 30, color: INK }}>🌐 Public profile</div><Toggle k={tog} />
+            </div>
+            <div style={{ marginTop: 30, height: 80, borderRadius: 18, background: tog > 0.5 ? INK : "#C9CCD3", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 800, fontSize: 30 }}>Create profile</div>
+          </div>
+        </div>}
+      </Win>
+      <Cursor t={t} path={[[28.3, 700, 980], [30.8, 700, 980], [31.5, 190, 1460], [32.6, 190, 1460], [33.3, 260, 1222], [34.9, 260, 1222], [35.4, 600, 700], [36.3, 600, 820], [37.1, 600, 935], [38.15, 600, 1050], [39.4, 600, 1050], [39.95, 920, 1180]]} clicks={[31.75, 34.62, 35.45, 40.02]} />
+      {t >= 40.25 && <Burst x={920} y={1180} at={L(40.25, a)} items={["✨", "✅"]} />}
+      <DemoTag y={1548} />
+    </Stage>
   );
 };
 const FirstCome: React.FC = () => (
@@ -239,130 +357,268 @@ const FirstCome: React.FC = () => (
     <Serif at={L(41.9, 40.9)} y={340} size={96} color={GOLD}>first served ⏱</Serif>
   </>
 );
-const WidgetsTop: React.FC = () => {
-  const a = 42.9;
-  return (
-    <>
-      <Screen a={a} src="w_top.png" url={SUP + " · Widgets for iOS"} keys={[[42.9, 1.0, 960, 600], [45.0, 1.3, 1100, 560]]} boxes={[{ at: 45.2, x: 622, y: 300, w: 1200, h: 110, c: OR, label: "ask Claude in a chat → Home Screen" }]} />
-      <Serif at={L(44.22, a)} y={112} size={76}>phone <span style={{ color: OR }}>widgets</span> 📱</Serif>
-      <PlanChip at={L(45.8, a)} />
-      <Credit>Source: Claude Help Center</Credit>
-    </>
-  );
-};
-const PROMPT = "build me a widget for my phone home screen that shows today's tasks";
-const WidgetPrompt: React.FC = () => { // "open the Claude app and type something like..."
-  const frame = useCurrentFrame(); const a = 47.4;
-  const n = Math.round(interpolate(frame, [L(50.42, a), L(53.1, a)], [0, PROMPT.length], clamp));
-  return (
-    <>
-      <Clip src="mk_4915.mp4" from={1} pos="50% 50%" />
-      {frame >= L(49.0, a) && <div style={{ position: "absolute", left: 90, right: 90, top: 470, zIndex: 3 }}>
-        <Card x={0} y={0} w={900} h={200} at={L(49.0, a)}>
-          <div style={{ padding: "22px 28px", display: "flex", gap: 18, alignItems: "flex-start" }}>
-            <Img src={B("claude_color.svg")} style={{ width: 54, height: 54, flexShrink: 0 }} />
-            <div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 34, color: INK, lineHeight: 1.3 }}>{PROMPT.slice(0, n)}<span style={{ color: OR, opacity: Math.floor(frame / 8) % 2 ? 1 : 0 }}>|</span></div>
-          </div>
-        </Card>
-      </div>}
-      <div style={{ position: "absolute", left: 60, top: 236, zIndex: 3 }}><Pill at={L(53.62, a)} bg={MINT} size={28}>✓ Claude builds it · you check & tweak</Pill></div>
-      <Serif at={L(48.5, a)} y={112} size={76}>just <span style={{ color: OR }}>ask</span> for it</Serif>
-      <Credit>stock · Mixkit · example prompt</Credit>
-    </>
-  );
-};
-const WidgetSteps: React.FC = () => {
-  const a = 56.1;
-  return (
-    <>
-      <Screen a={a} src="w_ios.png" url={SUP + " · Add a widget"} keys={[[56.1, 1.0, 960, 600], [57.0, 1.35, 1060, 460]]} boxes={[
-        { at: 56.44, x: 668, y: 336, w: 560, h: 36, c: OR, label: "long press → Edit" },
-        { at: 59.3, x: 668, y: 456, w: 760, h: 36, c: MINT, label: "find Claude → place it", below: true },
-      ]} />
-      <Serif at={L(56.3, a)} y={112} size={76}>add it to your <span style={{ color: OR }}>home screen</span></Serif>
-      <Credit>Source: Claude Help Center (iPhone steps)</Credit>
-    </>
-  );
-};
-const BestLast: React.FC = () => <><Serif at={L(61.3, 61.15)} y={230} size={92} color="#fff">saved the best</Serif><Serif at={L(62.2, 61.15)} y={340} size={92} color={GOLD}>for last 🏆</Serif></>;
-const Dictation: React.FC = () => {
-  const a = 63.5;
-  return (
-    <>
-      <Screen a={a} src="q_top.png" url={SUP + " · Quick write"} keys={[[63.5, 1.0, 960, 600], [64.6, 1.3, 1200, 420]]} boxes={[
-        { at: 65.36, x: 662, y: 453, w: 795, h: 36, c: MINT, label: "works on the FREE plan" , below: true },
-        { at: 67.0, x: 622, y: 300, w: 1263, h: 81, c: OR },
-      ]} />
-      <Serif at={L(63.56, a)} y={112} size={76}>Claude <span style={{ color: OR }}>dictation</span> 🎙️</Serif>
-      <PlanChip at={L(65.4, a)} free />
-      <Credit>Official name: Quick write · Claude Help Center</Credit>
-    </>
-  );
-};
-const KeyCap: React.FC<{ at: number; x: number; y: number; label?: string }> = ({ at, x, y, label = "right ⌘" }) => {
-  const frame = useCurrentFrame(); if (frame < at) return null; const k = pop(frame, at);
-  const down = Math.floor((frame - at) / 18) % 4 !== 3;
-  return <div style={{ position: "absolute", left: x, top: y + (down ? 8 : 0), transform: `scale(${0.8 + 0.2 * k})`, opacity: k, padding: "22px 30px", borderRadius: 22, background: "#fff", border: "3px solid #D6D1C7", boxShadow: down ? "0 2px 0 #C9C2B5" : "0 10px 0 #C9C2B5, 0 18px 30px rgba(0,0,0,0.2)", fontFamily: INTER, fontWeight: 900, fontSize: 40, color: INK, zIndex: 4 }}>{label}</div>;
-};
-const DictStock: React.FC = () => { // "hold down a key, speak, and Claude types for you in almost any app"
-  const a = 68.0; const frame = useCurrentFrame();
-  return (
-    <>
-      <Clip src="mk_39774.mp4" from={1} pos="50% 50%" />
-      <KeyCap at={L(68.2, a)} x={80} y={600} />
-      <div style={{ position: "absolute", left: 340, top: 620, zIndex: 4 }}><Pill at={L(69.1, a)} bg={OR}>🎙 speak</Pill></div>
-      <div style={{ position: "absolute", left: 600, top: 620, zIndex: 4 }}><Pill at={L(69.72, a)} bg={MINT}>⌨️ Claude types</Pill></div>
-      <Serif at={L(68.46, a)} y={112} size={76}>hold · <span style={{ color: OR }}>speak</span> · done</Serif>
-      {frame >= 0 && <Credit>stock · Mixkit</Credit>}
-    </>
-  );
-};
-const LOGOS: [string, string, number][] = [["gmail.svg", "#EA4335", 72.8], ["slack.svg", "#4A154B", 73.24], ["notion.svg", "#000000", 73.68], ["googledocs.svg", "#4285F4", 74.08]];
-const Logos: React.FC = () => { // full cream: "Gmail, Slack, Notion, Google Docs, anything"
-  const a = 72.6; const frame = useCurrentFrame();
+
+/* ---------- 2 · widgets ---------- */
+const WidgetIntro: React.FC = () => {
+  const a = 42.9; const t = useT(a);
   return (
     <Stage>
-      <Serif at={2} y={230} size={100}>in almost <span style={{ color: OR }}>any app</span></Serif>
-      {LOGOS.map(([src, c, t], i) => { const k = pop(frame, L(t, a), 9); if (frame < L(t, a)) return null; const x = 90 + i * 235, y = 500 + Math.sin((frame + i * 20) / 12) * 10; return (
-        <div key={src} style={{ position: "absolute", left: x, top: y, width: 200, height: 200, borderRadius: 44, background: "#fff", boxShadow: "0 20px 40px rgba(40,30,20,0.16)", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${0.6 + 0.4 * k})`, opacity: k }}>
-          <div style={{ width: 110, height: 110, background: c, WebkitMaskImage: `url(${B(src)})`, maskImage: `url(${B(src)})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }} />
-        </div>); })}
-      <Serif at={L(74.76, a)} y={790} size={96} color={OR}>anything ✨</Serif>
-      <Mascot x={470} y={960} prop="key" at={L(73.0, a)} px={9} />
+      <Unlock a={a} t={t} t0={42.95} flip={44.0} t1={44.7} num="02" name="Phone widgets" icon="📱" />
+      {t >= 44.7 && <>
+        <Title t={t} items={[[44.76, <>Claude <span style={{ color: OR }}>builds</span> it for you</>], [46.84, <>right on your <span style={{ color: OR }}>home screen</span></>]]} />
+        <Plan t={t} at={45.0} y={196} />
+        <div style={{ position: "absolute", left: 40, top: 360, width: 1000, height: 563, borderRadius: 30, overflow: "hidden", boxShadow: "0 30px 70px rgba(40,30,20,0.22)", transform: `scale(${0.92 + 0.08 * ap(t, 44.8)}) scale(${1 + 0.04 * lin(t, 45, 48)})`, opacity: lin(t, 44.8, 45.0) }}>
+          <Img src={B("widget_hero.png")} style={{ width: "100%", height: "100%" }} />
+          {t >= 46.16 && <div style={{ position: "absolute", left: 152, top: 140, width: 696, height: 316, borderRadius: 40, border: `6px solid ${OR}`, opacity: lin(t, 46.16, 46.4), boxShadow: `0 0 0 8px ${OR}33` }} />}
+        </div>
+        <Chip t={t} at={46.2} x={60} y={960} bg={OR}>← a real Claude widget</Chip>
+        <Chip t={t} at={47.0} y={1080} bg="#fff" color={INK}>📱 iPhone · iPad · Android</Chip>
+        <DemoTag y={1548} text="Image: Claude changelog (official example)" />
+      </>}
     </Stage>
   );
 };
-const DictSteps: React.FC = () => { // set-up: Settings > Desktop app > Dictate anywhere, permissions, key
-  const a = 75.3;
+const PH = { x: 245, y: 150, w: 590, h: 1260 };
+const Phone: React.FC<{ children?: React.ReactNode; wall?: string }> = ({ children, wall = CL }) => (
+  <div style={{ position: "absolute", left: PH.x, top: PH.y, width: PH.w, height: PH.h, borderRadius: 84, background: "#121317", padding: 16, boxShadow: "0 40px 80px rgba(40,30,20,.32)" }}>
+    <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 70, overflow: "hidden", background: wall }}>
+      {children}
+      <div style={{ position: "absolute", top: 20, left: "50%", marginLeft: -80, width: 160, height: 44, borderRadius: 99, background: "#121317", zIndex: 30 }} />
+      <div style={{ position: "absolute", top: 26, left: 44, fontFamily: INTER, fontWeight: 800, fontSize: 26, color: wall === CL ? INK : "#fff", zIndex: 30 }}>9:41</div>
+    </div>
+  </div>
+);
+const TaskWidget: React.FC<{ c: string; w: number; h: number; k?: number }> = ({ c, w, h, k = 1 }) => (
+  <div style={{ width: w, height: h, borderRadius: 40, background: c, padding: "26px 30px", boxSizing: "border-box", color: "#fff", fontFamily: INTER, transform: `scale(${k})` }}>
+    <div style={{ fontWeight: 900, fontSize: w * 0.07 }}>Today's tasks</div>
+    {[["Record reel", 0], ["Reply to comments", 0], ["Gym 💪", 1]].map(([s, d]) => <div key={s as string} style={{ marginTop: h * 0.07, fontWeight: 700, fontSize: w * 0.055, display: "flex", gap: 14, alignItems: "center", opacity: d ? 0.7 : 1 }}><span style={{ width: w * 0.05, height: w * 0.05, borderRadius: 8, border: "3px solid #fff", background: d ? "#fff" : "transparent", display: "inline-block" }} />{s}</div>)}
+  </div>
+);
+const WPROMPT = "build me a widget for my phone home screen that shows today's tasks";
+const WidgetChat: React.FC = () => {
+  const a = 48.0; const t = useT(a); const frame = useCurrentFrame();
+  const open = eio(t, 48.75, 49.1); const sent = t >= 53.25;
+  const built = t >= 54.15; const orange = eio(t, 55.3, 55.6);
+  const col = orange > 0.5 ? OR : "#1F4FD8";
+  return (
+    <Stage>
+      <Phone>
+        {/* home with the Claude icon */}
+        {open < 1 && <div style={{ position: "absolute", inset: 0, background: "linear-gradient(160deg,#F6D9C6,#E9B9A0)", opacity: 1 - open }}>
+          <div style={{ position: "absolute", left: 220, top: 520, width: 120, height: 120, borderRadius: 30, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 8px 18px rgba(0,0,0,.15)" }}><Img src={B("claude_color.svg")} style={{ width: 80, height: 80 }} /></div>
+          <div style={{ position: "absolute", left: 200, top: 650, width: 160, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 22, color: "#fff" }}>Claude</div>
+        </div>}
+        {open > 0 && <div style={{ position: "absolute", inset: 0, background: CL, transform: `scale(${0.3 + 0.7 * open})`, opacity: open, transformOrigin: "50% 45%" }}>
+          <div style={{ position: "absolute", top: 90, left: 0, right: 0, textAlign: "center", fontFamily: SERIF, fontWeight: 700, fontSize: 34, color: INK }}>Claude</div>
+          {!sent && <div style={{ position: "absolute", top: 420, left: 0, right: 0, textAlign: "center", fontFamily: SERIF, fontSize: 40, color: INK }}>✻ How can I help?</div>}
+          {sent && <div style={{ position: "absolute", top: 160, right: 26, width: 380, borderRadius: 26, background: "#E9E5DA", padding: "18px 22px", fontFamily: INTER, fontWeight: 600, fontSize: 23, color: INK, transform: `translateY(${(1 - ap(t, 53.25)) * 300}px)` }}>{WPROMPT}</div>}
+          {t >= 53.62 && <div style={{ position: "absolute", top: 340, left: 26, right: 26 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: INTER, fontWeight: 700, fontSize: 24, color: INK }}><Img src={B("claude_color.svg")} style={{ width: 34, height: 34 }} />{built ? "Here's your widget:" : "Building your widget…"}</div>
+            <div style={{ marginTop: 18, position: "relative" }}>
+              {built ? <TaskWidget c={col} w={526} h={330} k={0.9 + 0.1 * ap(t, 54.15)} /> : <div style={{ width: 526, height: 330, borderRadius: 40, background: `linear-gradient(90deg,#E7E3D9 ${((frame * 6) % 200) - 100}%,#F3F0E8,#E7E3D9)` }} />}
+              {t >= 54.5 && <div style={{ position: "absolute", right: -6, top: -14, padding: "8px 14px", borderRadius: 99, background: MINT, color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 22, transform: `scale(${ap(t, 54.5)})` }}>✓ check</div>}
+            </div>
+            {t >= 55.08 && <div style={{ marginTop: 22, marginLeft: "auto", width: 300, borderRadius: 24, background: "#E9E5DA", padding: "14px 20px", fontFamily: INTER, fontWeight: 600, fontSize: 23, color: INK, transform: `scale(${ap(t, 55.08)})` }}>✏️ make it orange</div>}
+          </div>}
+          <div style={{ position: "absolute", left: 22, right: 22, bottom: 40, minHeight: 92, borderRadius: 30, background: "#fff", border: `3px solid ${t >= 49.72 && !sent ? OR : LINE}`, padding: "18px 22px", fontFamily: INTER, fontWeight: 600, fontSize: 24, color: t >= 50.42 && !sent ? INK : "#A3A7AF", boxSizing: "border-box" }}>
+            {sent ? "Reply to Claude…" : t >= 50.42 ? <>{typed(WPROMPT, t, 50.42, 53.1)}<Caret t={t} /></> : "Chat with Claude"}
+          </div>
+        </div>}
+      </Phone>
+      <Tap t={t} at={48.55} x={PH.x + 16 + 280} y={PH.y + 16 + 580} />
+      <Tap t={t} at={53.15} x={PH.x + PH.w - 70} y={PH.y + PH.h - 110} />
+      <Title t={t} items={[[48.08, <>open the <span style={{ color: OR }}>Claude app</span></>], [49.72, <>just <span style={{ color: OR }}>ask</span> for it</>], [53.62, <>Claude <span style={{ color: OR }}>builds</span> it ⚡</>], [54.5, <>check · <span style={{ color: OR }}>tweak</span></>]]} y={1440} size={68} />
+      <DemoTag y={1548} />
+    </Stage>
+  );
+};
+const ICONS: [string, string][] = [["📷", "#3B82F6"], ["🗺️", "#10B981"], ["🎵", "#EF4444"], ["📅", "#F59E0B"], ["✉️", "#6366F1"], ["⚙️", "#6B7280"], ["📝", "#EAB308"], ["🌤️", "#0EA5E9"], ["📚", "#8B5CF6"], ["🎬", "#EC4899"], ["💬", "#22C55E"], ["🧭", "#14B8A6"]];
+const HomeScreen: React.FC = () => {
+  const a = 56.1; const t = useT(a);
+  const jig = t >= 57.0 && t < 60.3; const sheet = t >= 58.65 && t < 60.25 ? eio(t, 58.65, 58.95) : t >= 60.25 ? 1 - eio(t, 60.25, 60.45) : 0;
+  const placed = t >= 60.35; const fly = eio(t, 60.35, 60.7);
+  const sx = PH.x + 16, sy = PH.y + 16;
+  return (
+    <Stage>
+      <Phone wall="linear-gradient(165deg,#3A4A7A,#C9785A)">
+        <div style={{ position: "absolute", left: 34, top: placed ? 120 + 330 * fly : 120, right: 34, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", rowGap: 46, columnGap: 20 }}>
+          {ICONS.map(([e, c], i) => <div key={i} style={{ height: 106, borderRadius: 26, background: c, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 54, transform: jig ? `rotate(${Math.sin(t * 30 + i) * 3}deg)` : undefined }}>{e}</div>)}
+        </div>
+        {placed && <div style={{ position: "absolute", left: 34, top: 120, opacity: fly, transform: `scale(${0.6 + 0.4 * fly})`, transformOrigin: "50% 100%" }}><TaskWidget c={OR} w={490} h={300} /></div>}
+        {jig && <div style={{ position: "absolute", left: 30, top: 70, padding: "10px 24px", borderRadius: 99, background: t >= 57.92 ? "#fff" : "rgba(255,255,255,0.35)", fontFamily: INTER, fontWeight: 800, fontSize: 24, color: INK, zIndex: 20 }}>Edit</div>}
+        {t >= 58.05 && t < 58.7 && <div style={{ position: "absolute", left: 30, top: 130, width: 280, borderRadius: 20, background: "#fff", padding: 10, zIndex: 20, transform: `scale(${ap(t, 58.05)})`, transformOrigin: "top left" }}>
+          {["＋ Add Widget", "Customize"].map((m, i) => <div key={m} style={{ padding: "14px 16px", borderRadius: 12, fontFamily: INTER, fontWeight: 800, fontSize: 24, color: INK, background: i === 0 && t >= 58.4 ? `${OR}26` : "transparent" }}>{m}</div>)}
+        </div>}
+        {sheet > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 760, borderRadius: "40px 40px 0 0", background: "#F4F3EF", transform: `translateY(${(1 - sheet) * 780}px)`, padding: "40px 30px", zIndex: 25 }}>
+          <div style={{ height: 76, borderRadius: 20, background: "#E5E3DC", display: "flex", alignItems: "center", padding: "0 22px", fontFamily: INTER, fontWeight: 700, fontSize: 28, color: t >= 59.3 ? INK : "#9A9DA5", border: t >= 59.2 && t < 59.95 ? `3px solid ${OR}` : "3px solid transparent" }}>🔍 {t >= 59.3 ? <>{typed("Claude", t, 59.4, 59.9)}<Caret t={t} /></> : "Search widgets"}</div>
+          {t >= 59.95 && <div style={{ marginTop: 26, height: 110, borderRadius: 22, background: "#fff", display: "flex", alignItems: "center", gap: 20, padding: "0 22px", border: `3px solid ${OR}`, transform: `scale(${ap(t, 59.95)})` }}><Img src={B("claude_color.svg")} style={{ width: 66, height: 66 }} /><span style={{ fontFamily: INTER, fontWeight: 800, fontSize: 32, color: INK }}>Claude</span></div>}
+          {t < 59.95 && ["Weather", "Calendar", "Notes"].map((s) => <div key={s} style={{ marginTop: 22, fontFamily: INTER, fontWeight: 700, fontSize: 28, color: "#9A9DA5" }}>{s}</div>)}
+        </div>}
+      </Phone>
+      <Tap t={t} at={56.44} x={sx + 280} y={sy + 900} hold={0.5} />
+      <Tap t={t} at={57.92} x={sx + 90} y={sy + 92} />
+      <Tap t={t} at={58.45} x={sx + 130} y={sy + 165} />
+      <Tap t={t} at={60.1} x={sx + 280} y={sy + 1360 - 760 + 40 + 76 + 26 + 55} />
+      {placed && <Burst x={PH.x + PH.w / 2} y={PH.y + 290} at={L(60.6, a)} items={["✨", "⭐"]} dist={330} n={12} />}
+      <Title t={t} items={[[56.22, <>long-press your <span style={{ color: OR }}>home screen</span></>], [57.92, <>tap <span style={{ color: OR }}>Edit → Add Widget</span></>], [59.3, <>search <span style={{ color: OR }}>Claude</span></>], [60.24, <>place it ✅</>]]} y={1440} size={64} />
+      <DemoTag y={1548} text="demo recreation · iPhone steps from the Claude Help Center" />
+    </Stage>
+  );
+};
+
+/* ---------- 3 · dictation (face intro) ---------- */
+const DictIntro: React.FC = () => {
+  const a = 61.15; const t = useT(a);
+  const outB = lin(t, 63.2, 63.45);
   return (
     <>
-      <Screen a={a} src="q_steps.png" url={SUP + " · Set up quick write"} keys={[[75.3, 1.0, 960, 600], [76.4, 1.35, 1100, 470], [84.8, 1.35, 1100, 560], [87.2, 1.35, 1050, 760]]} boxes={[
-        { at: 76.98, x: 1003, y: 337, w: 329, h: 36, c: OR, label: "Settings → Desktop app" },
-        { at: 79.6, x: 1040, y: 442, w: 253, h: 36, c: OR, label: "turn this on", below: true },
-        { at: 81.04, x: 668, y: 552, w: 760, h: 36, c: OR, label: "microphone + accessibility", below: true },
-        { at: 87.64, x: 788, y: 922, w: 413, h: 36, c: MINT, label: "e.g. right ⌘ on Mac" },
-      ]} />
-      <Serif at={L(75.5, a)} y={112} size={76}>turn it <span style={{ color: OR }}>on</span></Serif>
-      <PlanChip at={L(76.0, a)} free />
-      <Credit>Claude Desktop · Claude Help Center</Credit>
+      {t < 63.45 && <div style={{ opacity: 1 - outB }}><Serif at={L(61.3, a)} y={200} size={92} color="#fff">saved the best</Serif><Serif at={L(62.2, a)} y={310} size={92} color={GOLD}>for last 🏆</Serif></div>}
+      {t >= 63.3 && <div style={{ position: "absolute", inset: 0 }}>
+        <MCard t={t} at={63.3} x={270} y={100} w={540} h={300} num="03" flip={63.5} name="Claude dictation" icon="🎙️" hl is={0.18} />
+        <Chip t={t} at={64.2} y={425} bg="#fff" color={INK} size={26}>official name: “Quick write”</Chip>
+        <Chip t={t} at={66.0} y={495} bg={MINT} size={30}>✓ works on the FREE plan</Chip>
+      </div>}
     </>
   );
 };
-const KeyDemo: React.FC = () => { // "click in any text box, hold the key and just speak" (illustration)
-  const frame = useCurrentFrame(); const a = 88.6;
-  const TXT = "Hey team, the new report is ready ✅";
-  const n = Math.round(interpolate(frame, [L(91.0, a), L(92.1, a)], [0, TXT.length], clamp));
+/* a compact Mac keyboard row with the right ⌘ key */
+const KeyRow: React.FC<{ t: number; down: (t: number) => boolean; y: number; at: number }> = ({ t, down, y, at }) => {
+  if (t < at) return null; const k = ap(t, at, 0.3); const d = down(t);
+  const keys: [string, number, boolean?][] = [["fn", 90], ["⌃", 90], ["⌥", 90], ["⌘", 120], ["", 330], ["⌘", 120, true], ["⌥", 90]];
   return (
-    <>
-      <Card x={60} y={220} w={960} h={330} at={2}>
-        <MacBar title="any app · text box" dark={false} />
-        <div style={{ padding: "30px 34px", fontFamily: INTER, fontWeight: 600, fontSize: 40, color: INK }}>{TXT.slice(0, n)}<span style={{ color: OR, opacity: Math.floor(frame / 8) % 2 ? 1 : 0 }}>|</span></div>
-      </Card>
-      <KeyCap at={L(90.1, a)} x={90} y={600} />
-      <div style={{ position: "absolute", left: 360, top: 616 }}><Pill at={L(91.1, a)} bg={OR}>🎙 just speak</Pill></div>
-      <Serif at={L(88.7, a)} y={112} size={76}>click · hold · <span style={{ color: OR }}>speak</span></Serif>
-      <div style={{ position: "absolute", left: 96, top: 500, fontFamily: INTER, fontWeight: 700, fontSize: 21, color: "#8C919C" }}>illustration</div>
-    </>
+    <div style={{ position: "absolute", left: 0, right: 0, top: y, display: "flex", justifyContent: "center", gap: 12, opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 40}px)` }}>
+      {keys.map(([s, w, hot], i) => <div key={i} style={{ position: "relative", width: w, height: 110, borderRadius: 20, background: hot && d ? OR : "#fff", border: `3px solid ${hot ? OR : "#D6D1C7"}`, boxShadow: hot && d ? `0 2px 0 #A9502E, 0 0 30px ${OR}` : "0 8px 0 #C9C2B5", transform: `translateY(${hot && d ? 6 : 0}px)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 800, fontSize: 40, color: hot && d ? "#fff" : INK }}>
+        {s}{hot && <div style={{ position: "absolute", top: -54, left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap", fontFamily: INTER, fontWeight: 800, fontSize: 24, color: OR }}>{d ? "holding…" : "right ⌘"}</div>}
+      </div>)}
+    </div>
+  );
+};
+const Wave: React.FC<{ t: number; on: boolean }> = ({ t, on }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 6, height: 50 }}>
+    {Array.from({ length: 12 }, (_, i) => <div key={i} style={{ width: 7, borderRadius: 9, background: "#fff", height: on ? 10 + 36 * Math.abs(Math.sin(t * 9 + i * 1.3)) : 8 }} />)}
+  </div>
+);
+const QWPill: React.FC<{ t: number; at: number; until: number; x: number; y: number }> = ({ t, at, until, x, y }) => {
+  if (t < at || t >= until) return null; const k = ap(t, at);
+  return <div style={{ position: "absolute", left: x, top: y, display: "flex", alignItems: "center", gap: 16, padding: "14px 26px", borderRadius: 999, background: INK, boxShadow: "0 16px 34px rgba(0,0,0,.3)", transform: `scale(${0.8 + 0.2 * k})`, opacity: k, zIndex: 50 }}>
+    <span style={{ fontSize: 34 }}>🎙️</span><Wave t={t} on /><span style={{ fontFamily: INTER, fontWeight: 800, fontSize: 26, color: "#fff" }}>Listening…</span>
+  </div>;
+};
+const APPS: { at: number; logo?: string; c: string; name: string; field: string; text: string }[] = [
+  { at: 66.6, c: "#6B6F78", name: "Notes", field: "New note", text: "Hey team, the report is ready. I'll share it by Friday." },
+  { at: 72.8, logo: "gmail.svg", c: "#EA4335", name: "Gmail · New message", field: "To: sam@team.com", text: "Hi Sam, thanks for the update!" },
+  { at: 73.24, logo: "slack.svg", c: "#4A154B", name: "Slack · #team", field: "Message #team", text: "On it 👍" },
+  { at: 73.68, logo: "notion.svg", c: "#000000", name: "Notion · Meeting notes", field: "Meeting notes", text: "• Launch plan for Friday" },
+  { at: 74.08, logo: "googledocs.svg", c: "#4285F4", name: "Google Docs · Script", field: "Script", text: "Hook: Claude just launched…" },
+];
+const DictDemo: React.FC = () => {
+  const a = 66.6; const t = useT(a);
+  let i = 0; APPS.forEach((p, j) => { if (t >= p.at) i = j; }); const app = APPS[i];
+  const t0 = i === 0 ? 69.72 : app.at + 0.05, t1 = i === 0 ? 71.8 : app.at + 0.38;
+  const grid = t >= 74.76;
+  return (
+    <Stage>
+      <Title t={t} items={[[66.84, <>hold a key · <span style={{ color: OR }}>speak</span></>], [69.72, <>Claude <span style={{ color: OR }}>types</span> for you</>], [70.88, <>in almost <span style={{ color: OR }}>any app</span></>], [74.76, <><span style={{ color: OR }}>anything</span> ✨</>]]} />
+      {!grid && <Win t={t} at={66.6} x={40} y={220} w={1000} h={760} title={app.name} bg="#fff">
+        <div style={{ padding: "30px 40px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, paddingBottom: 22, borderBottom: `2px solid ${LINE}` }}>
+            {app.logo ? <Logo src={app.logo} c={app.c} s={64} /> : <span style={{ fontSize: 56 }}>📝</span>}
+            <span style={{ fontFamily: INTER, fontWeight: 800, fontSize: 34, color: INK }}>{app.field}</span>
+          </div>
+          <div style={{ marginTop: 34, fontFamily: INTER, fontWeight: 600, fontSize: 46, lineHeight: 1.35, color: INK }}>{typed(app.text, t, t0, t1)}<Caret t={t} /></div>
+        </div>
+      </Win>}
+      {grid && APPS.slice(1).map((p, j) => { const at = 74.76 + j * 0.08; const k = ap(t, at); return (
+        <div key={p.name} style={{ position: "absolute", left: 60 + (j % 2) * 490, top: 260 + Math.floor(j / 2) * 380, width: 470, height: 350, borderRadius: 30, background: "#fff", boxShadow: "0 20px 44px rgba(40,30,20,.16)", padding: 30, boxSizing: "border-box", transform: `scale(${0.7 + 0.3 * k})`, opacity: Math.min(1, k * 1.5) }}>
+          <Logo src={p.logo!} c={p.c} s={90} />
+          <div style={{ marginTop: 26, fontFamily: INTER, fontWeight: 700, fontSize: 30, color: INK }}>{p.text}</div>
+        </div>); })}
+      {grid && <Burst x={540} y={640} at={L(74.9, a)} />}
+      <QWPill t={t} at={69.14} until={74.76} x={300} y={1010} />
+      <KeyRow t={t} at={67.4} y={1200} down={(x) => x >= 68.46 && x < 74.76} />
+      <DemoTag y={1548} text="demo recreation · Quick write (Claude desktop)" />
+    </Stage>
+  );
+};
+
+/* ---------- 3 · dictation: setting it up in Claude desktop ---------- */
+const NAV = ["General", "Account", "Privacy", "Desktop app", "Connectors", "Billing"];
+const DictSetup: React.FC = () => {
+  const a = 75.3; const t = useT(a);
+  const settings = t >= 77.3, desk = t >= 78.06; const scroll = eio(t, 79.04, 80.2) * 470;
+  const mic = t >= 81.3 && t < 83.5, acc = t >= 83.75 && t < 84.35; const tog = eio(t, 84.85, 85.05);
+  const wx = 40, wy = 200;
+  const sec = (title: string, rows: [string, React.ReactNode][], hl = false) => (
+    <div style={{ marginBottom: 40, padding: hl ? 20 : 0, borderRadius: 22, border: hl ? `4px solid ${OR}` : "4px solid transparent", background: hl ? `${OR}10` : "transparent" }}>
+      <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 32, color: INK, marginBottom: 14 }}>{title}</div>
+      {rows.map(([l, r]) => <div key={l} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 0", borderBottom: `2px solid ${LINE}`, fontFamily: INTER, fontWeight: 600, fontSize: 27, color: "#33363D" }}><span>{l}</span>{r}</div>)}
+    </div>
+  );
+  return (
+    <Stage>
+      <Title t={t} items={[[75.34, <>open <span style={{ color: OR }}>Claude desktop</span></>], [76.98, <>Settings → <span style={{ color: OR }}>Desktop app</span></>], [79.04, <>find <span style={{ color: OR }}>Quick write</span></>], [81.04, <>allow the <span style={{ color: OR }}>permissions</span></>], [84.52, <>turn it <span style={{ color: MINT }}>ON</span></>], [85.4, <>hold <span style={{ color: OR }}>right ⌘</span> to talk</>]]} />
+      <Plan t={t} at={75.6} y={1520} free />
+      <Win t={t} at={75.34} x={wx} y={wy} w={1000} h={1290} title="Claude">
+        {!settings && <>
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 300, background: SIDE, borderRight: `1px solid ${LINE}`, padding: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: SERIF, fontWeight: 700, fontSize: 34, color: INK }}><Img src={B("claude_color.svg")} style={{ width: 38, height: 38 }} /> Claude</div>
+            <div style={{ position: "absolute", left: 14, right: 14, bottom: 18, height: 80, borderRadius: 18, background: t >= 76.5 ? "#E4E0D5" : "transparent", display: "flex", alignItems: "center", gap: 12, padding: "0 12px" }}>
+              <div style={{ width: 50, height: 50, borderRadius: 99, background: OR, color: "#fff", fontFamily: INTER, fontWeight: 900, fontSize: 26, display: "flex", alignItems: "center", justifyContent: "center" }}>Y</div>
+              <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 23, color: INK }}>Your Name</div>
+            </div>
+            {t >= 76.9 && <div style={{ position: "absolute", left: 14, bottom: 108, width: 320, borderRadius: 18, background: "#fff", boxShadow: "0 18px 40px rgba(0,0,0,.18)", padding: 10, zIndex: 5 }}>
+              {["⚙️  Settings", "❓  Get help"].map((m, i) => <div key={m} style={{ padding: "14px 16px", borderRadius: 12, fontFamily: INTER, fontWeight: 800, fontSize: 25, color: INK, background: i === 0 && t >= 77.05 ? `${OR}26` : "transparent" }}>{m}</div>)}
+            </div>}
+          </div>
+          <div style={{ position: "absolute", left: 300, right: 0, top: 420, textAlign: "center", fontFamily: SERIF, fontSize: 50, color: INK }}>✻ Good evening</div>
+        </>}
+        {settings && <>
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 290, background: SIDE, borderRight: `1px solid ${LINE}`, padding: "30px 16px" }}>
+            <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 32, color: INK, margin: "0 10px 24px" }}>Settings</div>
+            {NAV.map((n) => { const on = n === "Desktop app" ? desk : n === "General" && !desk; return <div key={n} style={{ padding: "16px 16px", borderRadius: 14, fontFamily: INTER, fontWeight: on ? 800 : 600, fontSize: 26, color: on ? INK : GREY, background: on ? "#E4E0D5" : "transparent", border: n === "Desktop app" && t >= 77.6 && t < 78.6 ? `3px solid ${OR}` : "3px solid transparent" }}>{n}</div>; })}
+          </div>
+          <div style={{ position: "absolute", left: 290, right: 0, top: 0, bottom: 0, overflow: "hidden" }}>
+            <div style={{ padding: "34px 40px", transform: `translateY(${-scroll}px)` }}>
+              <div style={{ fontFamily: INTER, fontWeight: 900, fontSize: 40, color: INK, marginBottom: 30 }}>{desk ? "Desktop app" : "General"}</div>
+              {desk ? <>
+                {sec("Startup", [["Open at login", <Toggle key="a" k={1} s={0.8} />], ["Show in menu bar", <Toggle key="b" k={1} s={0.8} />]])}
+                {sec("Shortcuts", [["Quick entry", <span key="c" style={{ fontFamily: MONO, color: GREY }}>⌥ Space</span>], ["Screenshot", <span key="d" style={{ fontFamily: MONO, color: GREY }}>⇧⌘ 5</span>]])}
+                {sec("Quick write", [["Dictate anywhere", <Toggle key="e" k={tog} s={0.9} />], ["Dictate key", <span key="f" style={{ fontFamily: INTER, fontWeight: 800, color: t >= 85.4 ? OR : GREY, padding: "6px 14px", borderRadius: 10, border: t >= 85.4 ? `3px solid ${OR}` : "3px solid transparent" }}>Right ⌘ Command</span>], ["Clean up dictation", <Toggle key="g" k={1} s={0.8} />]], t >= 80.2)}
+              </> : sec("Appearance", [["Theme", <span key="h" style={{ color: GREY }}>System</span>], ["Font", <span key="i" style={{ color: GREY }}>Default</span>]])}
+            </div>
+          </div>
+        </>}
+        {(mic || acc) && <div style={{ position: "absolute", inset: 0, background: "rgba(22,24,29,0.28)", zIndex: 9 }}>
+          <div style={{ position: "absolute", left: 200, top: 360, width: 600, borderRadius: 26, background: "#F6F5F2", padding: "34px 36px", boxShadow: "0 30px 60px rgba(0,0,0,.3)", textAlign: "center", transform: `scale(${0.85 + 0.15 * ap(t, mic ? 81.3 : 83.75)})` }}>
+            <div style={{ fontSize: 76 }}>{mic ? "🎙️" : "♿️"}</div>
+            <div style={{ marginTop: 14, fontFamily: INTER, fontWeight: 800, fontSize: 30, color: INK, lineHeight: 1.3 }}>{mic ? "“Claude” would like to access the Microphone." : "“Claude” would like to use Accessibility features."}</div>
+            <div style={{ marginTop: 28, display: "flex", gap: 16 }}>
+              <div style={{ flex: 1, padding: "16px 0", borderRadius: 14, background: "#E3E1DB", fontFamily: INTER, fontWeight: 700, fontSize: 26, color: INK }}>Don't Allow</div>
+              <div style={{ flex: 1, padding: "16px 0", borderRadius: 14, background: "#2F6BFF", fontFamily: INTER, fontWeight: 800, fontSize: 26, color: "#fff" }}>Allow</div>
+            </div>
+          </div>
+        </div>}
+      </Win>
+      <Cursor t={t} path={[[75.6, 700, 900], [76.4, 180, 1430], [76.9, 180, 1430], [77.25, 200, 1290], [77.4, 200, 1290], [77.85, 200, 600], [78.6, 200, 600], [79.0, 760, 900], [81.5, 760, 900], [83.0, 735, 950], [83.85, 735, 950], [84.2, 735, 950], [84.7, 960, 1000], [85.6, 960, 1000], [86.2, 930, 1090]]} clicks={[76.98, 77.32, 78.06, 83.35, 84.25, 84.88]} />
+      {t >= 85.05 && <Burst x={960} y={1000} at={L(85.05, a)} items={["✨", "🎙️"]} />}
+      {t >= 87.64 && <div style={{ position: "absolute", left: 360, top: 1180, width: 360, zIndex: 65 }}><Chip t={t} at={87.64} y={0} bg={OR} size={40}>⌘ right Command · Mac</Chip></div>}
+      <DemoTag y={1580} text="demo recreation · steps from the Claude Help Center" />
+    </Stage>
+  );
+};
+const KeyDemo: React.FC = () => {
+  const a = 88.6; const t = useT(a);
+  const TXT = "Thanks! See you tomorrow 🙂";
+  return (
+    <Stage>
+      <Title t={t} items={[[88.68, <>click any <span style={{ color: OR }}>text box</span></>], [90.12, <>hold the key · <span style={{ color: OR }}>speak</span></>]]} />
+      <Win t={t} at={88.6} x={40} y={220} w={1000} h={620} title="any app" bg="#fff">
+        <div style={{ margin: 40, height: 300, borderRadius: 22, border: `4px solid ${t >= 88.9 ? OR : LINE}`, padding: 30, fontFamily: INTER, fontWeight: 600, fontSize: 48, color: INK }}>{t >= 88.9 && <>{typed(TXT, t, 91.22, 92.2)}<Caret t={t} /></>}</div>
+      </Win>
+      <Cursor t={t} path={[[88.6, 800, 1000], [88.85, 520, 520]]} clicks={[88.9]} hide={89.6} />
+      <QWPill t={t} at={90.6} until={99} x={300} y={880} />
+      <KeyRow t={t} at={88.7} y={1200} down={(x) => x >= 90.12} />
+    </Stage>
   );
 };
 const CommentBox: React.FC = () => {
@@ -386,6 +642,17 @@ const CommentBox: React.FC = () => {
     </>
   );
 };
+const Start: React.FC = () => {
+  const a = 0;
+  return (
+    <>
+      <Row y={150}><Pill at={L(1.5, a)} bg="#fff" color={INK}><Img src={B("claude_color.svg")} style={{ width: 40, height: 40 }} /> Claude just launched</Pill></Row>
+      <Serif at={L(2.38, a)} y={230} size={130} color="#fff">3 new features</Serif>
+      <Row y={390}><Pill at={L(4.4, a)} bg={RED} size={32}>😬 startups should be worried</Pill></Row>
+      <Row y={470}><Pill at={L(7.6, a)} bg={MINT} size={32}>⭐ the best one is FREE</Pill></Row>
+    </>
+  );
+};
 const Outro: React.FC = () => {
   const frame = useCurrentFrame(); const out = interpolate(frame, [f(OUTRO) - 16, f(OUTRO)], [1, 0], clamp);
   return (
@@ -402,28 +669,26 @@ const Outro: React.FC = () => {
   );
 };
 
-/* ---------- layouts ---------- */
+/* ---------- layouts: hard switches between full-screen face and full-screen demo ---------- */
 type Kind = "split" | "face" | "full";
 type Seg = { a: number; b: number; kind: Kind; C?: React.FC };
 const SEGS: Seg[] = [
   { a: 0, b: 10.4, kind: "face", C: Start },
-  { a: 10.4, b: 14.7, kind: "full", C: Roadmap },
-  { a: 14.7, b: 21.5, kind: "split", C: UserPage },
-  { a: 21.5, b: 28.3, kind: "split", C: Clone },
-  { a: 28.3, b: 40.9, kind: "split", C: Steps },
+  { a: 10.4, b: 14.7, kind: "full", C: Mystery },
+  { a: 14.7, b: 28.3, kind: "full", C: ProfileDemo },
+  { a: 28.3, b: 40.9, kind: "full", C: SetupDemo },
   { a: 40.9, b: 42.9, kind: "face", C: FirstCome },
-  { a: 42.9, b: 47.4, kind: "split", C: WidgetsTop },
-  { a: 47.4, b: 56.1, kind: "split", C: WidgetPrompt },
-  { a: 56.1, b: 61.15, kind: "split", C: WidgetSteps },
-  { a: 61.15, b: 63.5, kind: "face", C: BestLast },
-  { a: 63.5, b: 68.0, kind: "split", C: Dictation },
-  { a: 68.0, b: 72.6, kind: "split", C: DictStock },
-  { a: 72.6, b: 75.3, kind: "full", C: Logos },
-  { a: 75.3, b: 88.6, kind: "split", C: DictSteps },
-  { a: 88.6, b: 92.3, kind: "split", C: KeyDemo },
+  { a: 42.9, b: 48.0, kind: "full", C: WidgetIntro },
+  { a: 48.0, b: 56.1, kind: "full", C: WidgetChat },
+  { a: 56.1, b: 61.15, kind: "full", C: HomeScreen },
+  { a: 61.15, b: 66.6, kind: "face", C: DictIntro },
+  { a: 66.6, b: 75.3, kind: "full", C: DictDemo },
+  { a: 75.3, b: 88.6, kind: "full", C: DictSetup },
+  { a: 88.6, b: 92.3, kind: "full", C: KeyDemo },
   { a: 92.3, b: D.duration, kind: "face", C: CommentBox },
   { a: D.duration, b: END, kind: "full", C: Outro },
 ];
+
 const segAt = (t: number) => SEGS.find((s) => t >= s.a && t < s.b) ?? SEGS[SEGS.length - 1];
 
 const SplitShot: React.FC<{ offset: number; children: React.ReactNode }> = ({ offset, children }) => {
@@ -485,13 +750,17 @@ export const Reel35: React.FC = () => {
   const zf = since < 10 ? interpolate(since, [0, 9], [1.06, 1.0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
   const sfx: [number, string, number][] = [
     [0.05, "pop", 0.12], [1.5, "pop", 0.08], [2.38, "ding", 0.1], [4.4, "pop", 0.08], [7.6, "pop", 0.08],
-    [10.4, "swish", 0.06], [10.9, "pop", 0.07], [11.2, "pop", 0.07], [12.6, "pop", 0.08], [12.9, "ding", 0.08],
-    [14.7, "swish", 0.06], [16.1, "pop", 0.07], [19.6, "ding", 0.08], [21.5, "click", 0.08], [26.94, "pop", 0.08],
-    [28.3, "click", 0.08], [30.74, "click", 0.08], [33.34, "click", 0.08], [35.26, "typing", 0.07], [39.4, "ding", 0.09],
-    [40.9, "pop", 0.08], [42.9, "swish", 0.06], [45.2, "pop", 0.07], [47.4, "click", 0.08], [50.42, "typing", 0.08], [53.62, "ding", 0.08],
-    [56.1, "click", 0.08], [56.44, "pop", 0.07], [59.3, "pop", 0.07], [61.15, "pop", 0.08], [63.5, "swish", 0.06], [65.36, "ding", 0.1],
-    [68.0, "click", 0.08], [69.1, "pop", 0.07], [69.72, "pop", 0.07], [72.6, "swish", 0.06], [72.8, "pop", 0.08], [73.24, "pop", 0.08], [73.68, "pop", 0.08], [74.08, "pop", 0.08],
-    [75.3, "click", 0.08], [76.98, "click", 0.08], [79.6, "click", 0.08], [81.04, "pop", 0.07], [87.64, "ding", 0.08], [88.6, "click", 0.08], [91.0, "typing", 0.07],
+    [10.4, "swish", 0.06], [10.9, "pop", 0.07], [11.2, "pop", 0.07], [11.5, "pop", 0.07], [12.92, "ding", 0.08],
+    [14.7, "swish", 0.06], [15.7, "swish", 0.05], [16.05, "8bit_coin", 0.06], [17.0, "swish", 0.05], [19.6, "typing", 0.07], [20.72, "typing", 0.07], [21.5, "pop", 0.07],
+    [22.8, "pop", 0.06], [23.15, "pop", 0.06], [23.5, "pop", 0.06], [23.85, "pop", 0.06], [26.94, "click", 0.1], [27.1, "ding", 0.08],
+    [28.3, "swish", 0.06], [31.75, "click", 0.1], [31.85, "pop", 0.06], [34.62, "click", 0.1], [34.75, "pop", 0.07], [35.6, "typing", 0.07], [36.44, "typing", 0.07], [37.22, "typing", 0.07], [38.3, "typing", 0.07], [40.02, "click", 0.1], [40.25, "ding", 0.09],
+    [40.9, "pop", 0.08], [42.9, "swish", 0.06], [44.0, "swish", 0.05], [44.35, "8bit_coin", 0.06], [44.8, "pop", 0.07], [46.16, "pop", 0.07],
+    [48.0, "swish", 0.06], [48.55, "click", 0.09], [50.42, "typing", 0.08], [51.8, "typing", 0.07], [53.15, "click", 0.09], [53.62, "pop", 0.06], [54.15, "ding", 0.08], [55.08, "pop", 0.07],
+    [56.1, "swish", 0.06], [56.44, "click", 0.08], [57.92, "click", 0.09], [58.45, "click", 0.09], [59.4, "typing", 0.07], [60.1, "click", 0.09], [60.6, "ding", 0.09],
+    [61.15, "pop", 0.08], [63.5, "swish", 0.05], [63.85, "8bit_coin", 0.06], [66.0, "ding", 0.09],
+    [66.6, "swish", 0.06], [68.46, "click", 0.1], [69.14, "pop", 0.07], [69.72, "typing", 0.08], [70.8, "typing", 0.07], [72.8, "pop", 0.07], [73.24, "pop", 0.07], [73.68, "pop", 0.07], [74.08, "pop", 0.07], [74.76, "ding", 0.08],
+    [75.3, "swish", 0.06], [76.98, "click", 0.09], [77.32, "click", 0.09], [78.06, "click", 0.09], [79.04, "swish", 0.04], [80.2, "pop", 0.07], [81.3, "pop", 0.07], [83.35, "click", 0.09], [83.75, "pop", 0.07], [84.25, "click", 0.09], [84.88, "click", 0.1], [85.05, "ding", 0.09], [87.64, "pop", 0.08],
+    [88.6, "swish", 0.06], [88.9, "click", 0.09], [90.12, "click", 0.09], [90.6, "pop", 0.06], [91.22, "typing", 0.08],
     [92.5, "pop", 0.1], [96.9, "click", 0.1], [D.duration + 0.05, "8bit_levelup", 0.08],
   ];
   return (

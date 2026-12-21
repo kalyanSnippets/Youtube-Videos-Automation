@@ -211,3 +211,4 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Logos: simple-icons@13.21.0 (CC0) — gmail, slack, notion, googledocs, claude.
 - Stock: Mixkit free licence — mk_4915 (hands typing on phone), mk_39774 (phone keyboard close-up).
 - Music: generated locally (music.py). No AI-generation credits used.
+- v2: real widget image from claude.com/changelog/home-screen-widgets-from-claude (official example, credited on screen); all other demo screens are labelled recreations built in code.
