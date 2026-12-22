@@ -5,10 +5,11 @@ import { appSecret, createSessionToken, SESSION_COOKIE, SESSION_DAYS, sessionExp
  * Everything is private (owner only) except the public resources site and the endpoints that
  * Google, Meta and the scheduler call. Anything not listed here requires a signed-in owner.
  */
-const PUBLIC_EXACT = new Set(["/", "/privacy", "/login", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/app.webmanifest", "/sw.js"]);
+const PUBLIC_EXACT = new Set(["/", "/privacy", "/library", "/login", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/app.webmanifest", "/sw.js"]);
 const PUBLIC_PREFIXES = [
   "/r/", // resource pages
   "/v/", // video pages
+  "/library/", // video library (Drive videos and their guides)
   "/api/auth/", // sign-in flow
   "/api/newsletter", // public signup form
   "/api/comment-bot/instagram/webhook", // Meta (checks its own signature)

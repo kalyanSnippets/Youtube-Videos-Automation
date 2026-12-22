@@ -105,6 +105,11 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
+- **Drive videos → Video library: built, waiting for Kalyan's feedback.** Every 12 hours the site reads his
+  public Drive folder, pairs each video with its setup guide by name (`R34_Rattle_v2.mp4` +
+  `R34_Rattle_setup_guide.pdf`), and copies the guide. New ones wait for his OK at Videos → Drive videos
+  (`/videos/drive`), then show on the public `/library` (plays from Drive, guide to read and download).
+  Code `lib/drive-videos.ts`, table `drive_videos` (migration 0025). Docs: `docs/DRIVE-VIDEOS.md`.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

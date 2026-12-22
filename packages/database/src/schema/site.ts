@@ -57,6 +57,9 @@ export const siteSettings = pgTable("site_settings", {
   facePhotos: jsonb("face_photos").$type<string[]>(),
   /** The face photos with the background removed (made in the browser). key = faceKey(photo). */
   faceCutouts: jsonb("face_cutouts").$type<{ key: string; data: string }[]>(),
+  /** Google Drive folder ("anyone with the link") checked every 12 hours for finished videos and their guides. */
+  driveFolderId: varchar("drive_folder_id", { length: 200 }),
+  driveCheckedAt: timestamp("drive_checked_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -1196,6 +1196,32 @@ INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('bd1ff44
 ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "send_to" varchar(20);
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5', 1797664478044);
 
+-- 0025_drive_videos
+CREATE TABLE IF NOT EXISTS "drive_videos" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"drive_file_id" varchar(100) NOT NULL,
+	"file_name" varchar(300) NOT NULL,
+	"match_key" varchar(300) NOT NULL,
+	"slug" varchar(160) NOT NULL,
+	"title" varchar(300) NOT NULL,
+	"summary" text,
+	"guide_file_id" varchar(100),
+	"guide_name" varchar(300),
+	"guide_type" varchar(150),
+	"guide_data" text,
+	"portrait" boolean DEFAULT true NOT NULL,
+	"status" varchar(20) DEFAULT 'new' NOT NULL,
+	"approved_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "drive_videos_drive_file_id_unique" UNIQUE("drive_file_id"),
+	CONSTRAINT "drive_videos_slug_unique" UNIQUE("slug")
+);
+--> statement-breakpoint
+ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_folder_id" varchar(200);--> statement-breakpoint
+ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_checked_at" timestamp with time zone;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3', 1797935723335);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

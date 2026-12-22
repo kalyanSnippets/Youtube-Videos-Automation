@@ -72,6 +72,9 @@ export async function PublicHeader({ settings }: { settings: ChromeSettings }) {
           <span className="truncate text-[1.0625rem] font-semibold tracking-[-0.01em]">{settings.siteName}</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-3" aria-label="Main">
+          <Link href="/library" className="bl-quiet px-2 text-[0.9375rem] font-medium">
+            Videos
+          </Link>
           <Link href="/#browse" className="bl-quiet hidden px-2 text-[0.9375rem] font-medium md:inline">
             Free Resources
           </Link>
@@ -101,6 +104,7 @@ export function PublicFooter({ settings }: { settings: ChromeSettings }) {
           <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-[0.9375rem] md:col-span-4 md:col-start-9 md:self-end">
             <li>
               <Link href="/#browse" className="bl-quiet">All videos</Link>
+              <Link href="/library" className="bl-quiet">Video library</Link>
             </li>
             {settings.youtubeUrl && (
               <li>

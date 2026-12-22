@@ -148,3 +148,31 @@ export const plannedPosts = pgTable("planned_posts", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Finished videos found in Kalyan's Google Drive folder, each with its setup guide (matched by file
+ * name: R34_Rattle_v2.mp4 + R34_Rattle_setup_guide.pdf). New ones wait for his OK, then appear in
+ * the public Video library (/library). The video plays from Drive; the guide is kept here.
+ */
+export const driveVideos = pgTable("drive_videos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  driveFileId: varchar("drive_file_id", { length: 100 }).notNull().unique(),
+  fileName: varchar("file_name", { length: 300 }).notNull(),
+  /** The shared part of the video and guide names, e.g. "R34_Rattle". */
+  matchKey: varchar("match_key", { length: 300 }).notNull(),
+  slug: varchar("slug", { length: 160 }).notNull().unique(),
+  title: varchar("title", { length: 300 }).notNull(),
+  summary: text("summary"),
+  guideFileId: varchar("guide_file_id", { length: 100 }),
+  guideName: varchar("guide_name", { length: 300 }),
+  guideType: varchar("guide_type", { length: 150 }),
+  /** The guide file (base64), so it downloads from the site even if Drive changes. */
+  guideData: text("guide_data"),
+  /** Tall (Reel/Short) or wide, from Drive's thumbnail; decides the player's shape. */
+  portrait: boolean("portrait").notNull().default(true),
+  /** "new" (waiting for OK), "approved" (on the site) or "hidden". */
+  status: varchar("status", { length: 20 }).notNull().default("new"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

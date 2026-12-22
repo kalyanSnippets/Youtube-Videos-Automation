@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   stepRules: null,
   facePhotos: null,
   faceCutouts: null,
+  driveFolderId: null,
+  driveCheckedAt: null,
   updatedAt: new Date(0),
 };
 

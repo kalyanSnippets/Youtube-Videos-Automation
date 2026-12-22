@@ -194,10 +194,34 @@ END $$`,
   `ALTER TABLE "planned_posts" ADD COLUMN IF NOT EXISTS "attachment_data" text`,
   // 0024: send the resource to every comment, or to emoji-only comments
   `ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "send_to" varchar(20)`,
+  // 0025: finished videos and their guides from the Google Drive folder
+  `CREATE TABLE IF NOT EXISTS "drive_videos" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"drive_file_id" varchar(100) NOT NULL,
+	"file_name" varchar(300) NOT NULL,
+	"match_key" varchar(300) NOT NULL,
+	"slug" varchar(160) NOT NULL,
+	"title" varchar(300) NOT NULL,
+	"summary" text,
+	"guide_file_id" varchar(100),
+	"guide_name" varchar(300),
+	"guide_type" varchar(150),
+	"guide_data" text,
+	"portrait" boolean DEFAULT true NOT NULL,
+	"status" varchar(20) DEFAULT 'new' NOT NULL,
+	"approved_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "drive_videos_drive_file_id_unique" UNIQUE("drive_file_id"),
+	CONSTRAINT "drive_videos_slug_unique" UNIQUE("slug")
+)`,
+  `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_folder_id" varchar(200)`,
+  `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_checked_at" timestamp with time zone`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3", createdAt: 1797935723335 },
   { hash: "d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5", createdAt: 1797664478044 },
   { hash: "bd1ff44bba2f60a199e5f04c61ca028f7f0edd564ea02200252917c7e1e3bad2", createdAt: 1796799484236 },
   { hash: "9b72cd85cfd7f597bd9e74e1dfe3ece0f318668f7a66084ed968803b275a26e1", createdAt: 1796356820379 },

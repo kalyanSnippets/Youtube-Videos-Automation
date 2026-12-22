@@ -91,6 +91,9 @@ export default async function VideosPage() {
           <a href="/videos/packages" className="rounded-lg bg-accent-cyan/10 border border-accent-cyan/40 px-3.5 py-2 text-sm text-accent-cyan hover:bg-accent-cyan/20">
             📦 Import upload package
           </a>
+          <a href="/videos/drive" className="rounded-lg border border-border px-3.5 py-2 text-sm hover:border-accent-cyan/40">
+            🎬 Drive videos
+          </a>
           <a href="/" target="_blank" className="hidden sm:inline-block rounded-lg border border-border px-3.5 py-2 text-sm text-text-dim hover:text-text">View website ↗</a>
         </div>
       </div>
