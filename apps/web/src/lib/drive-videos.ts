@@ -30,6 +30,8 @@ const GUIDE_TYPES: Record<string, string> = {
 export interface DriveEntry {
   id: string;
   name: string;
+  /** A sub-folder, a Google Doc, or any other file. */
+  kind?: "folder" | "doc" | "file";
 }
 
 /** "https://drive.google.com/drive/folders/ABC?usp=…" or "ABC" -> "ABC". */
@@ -65,9 +67,32 @@ export async function listFolder(folderId: string): Promise<DriveEntry[]> {
 
 export function parseFolderHtml(html: string): DriveEntry[] {
   const out: DriveEntry[] = [];
-  const re = /<div class="flip-entry" id="entry-([\w-]+)"[\s\S]*?flip-entry-title">([^<]*)</g;
-  for (let m = re.exec(html); m; m = re.exec(html)) out.push({ id: m[1]!, name: decodeHtml(m[2]!).trim() });
+  // One block per item: <div class="flip-entry" id="entry-ID"> … <a href="LINK"> … flip-entry-title">NAME<
+  for (const block of html.split('<div class="flip-entry" id="entry-').slice(1)) {
+    const id = block.match(/^([\w-]+)"/)?.[1];
+    const name = block.match(/flip-entry-title">([^<]*)</)?.[1];
+    if (!id || name === undefined) continue;
+    const href = block.match(/<a href="([^"]*)"/)?.[1] ?? "";
+    const kind = /\/drive\/folders\//.test(href) ? "folder" : /docs\.google\.com\/document\//.test(href) ? "doc" : "file";
+    out.push({ id, name: decodeHtml(name).trim(), kind });
+  }
   return out;
+}
+
+/** "R34_Rattle_upload_package" (a Google Doc, or a .md / .txt / .docx file). */
+export function isPackageDoc(e: DriveEntry): boolean {
+  return /upload[\s_-]*package/i.test(e.name) && (e.kind === "doc" || /\.(md|txt|docx)$/i.test(e.name));
+}
+
+/** The folder and its sub-folders (one per reel), each as its own group of files. */
+export async function listFolderGroups(folderId: string): Promise<DriveEntry[][]> {
+  const top = await listFolder(folderId);
+  const groups: DriveEntry[][] = [top.filter((e) => e.kind !== "folder")];
+  for (const f of top.filter((e) => e.kind === "folder").slice(0, 200)) {
+    const inner = await listFolder(f.id).catch(() => []);
+    if (inner.length) groups.push(inner.filter((e) => e.kind !== "folder"));
+  }
+  return groups;
 }
 
 /** "R34_Rattle_v2.mp4" and "R34_Rattle_setup_guide.pdf" -> "r34_rattle". */
@@ -88,19 +113,23 @@ function codeOf(key: string): string | null {
 
 export function isGuide(name: string): boolean {
   const ext = name.toLowerCase().split(".").pop() ?? "";
-  return ext in GUIDE_TYPES;
+  return ext in GUIDE_TYPES && !/upload[\s_-]*package/i.test(name);
 }
 
 /** Pair each video with its guide: same name key first, else the same episode code (R34). */
-export function pairFiles(entries: DriveEntry[]): { video: DriveEntry; key: string; guide: DriveEntry | null }[] {
-  const videos = entries.filter((e) => VIDEO_EXT.test(e.name));
-  const guides = entries.filter((e) => isGuide(e.name));
+export function pairFiles(entries: DriveEntry[]): { video: DriveEntry; key: string; guide: DriveEntry | null; packageDoc: DriveEntry | null }[] {
+  const videos = entries.filter((e) => e.kind !== "doc" && VIDEO_EXT.test(e.name));
+  const guides = entries.filter((e) => e.kind !== "doc" && isGuide(e.name));
+  const docs = entries.filter(isPackageDoc);
+  const keyOf = (n: string) => matchKeyOf(n.replace(/[\s_-]*upload[\s_-]*package$/i, ""));
+  const match = <T extends DriveEntry>(list: T[], key: string, code: string | null, k: (n: string) => string) =>
+    list.find((g) => k(g.name) === key) ?? (code ? list.find((g) => codeOf(k(g.name)) === code) : undefined) ?? null;
   return videos.map((video) => {
     const key = matchKeyOf(video.name);
     const code = codeOf(key);
-    const guide =
-      guides.find((g) => matchKeyOf(g.name) === key) ?? (code ? guides.find((g) => codeOf(matchKeyOf(g.name)) === code) : undefined) ?? null;
-    return { video, key, guide };
+    // In a reel's own folder, its only package doc belongs to it even if the names differ.
+    const packageDoc = match(docs, key, code, keyOf) ?? (videos.length === 1 && docs.length === 1 ? docs[0]! : null);
+    return { video, key, guide: match(guides, key, code, matchKeyOf), packageDoc };
   });
 }
 
@@ -243,22 +272,76 @@ export interface ScanResult {
   files: number;
   added: string[];
   guidesAdded: string[];
+  /** Upload packages started from the reels' package docs. */
+  packages: string[];
   problems: string[];
+}
+
+/** The upload package doc's text (Google Docs come out as Markdown). */
+async function readPackageDoc(doc: DriveEntry): Promise<string> {
+  if (doc.kind === "doc") {
+    const res = await fetch(`https://docs.google.com/document/d/${encodeURIComponent(doc.id)}/export?format=md`, { redirect: "follow", cache: "no-store" });
+    if (!res.ok) throw new Error(`can't read the doc (${res.status}). Share it as "Anyone with the link".`);
+    const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text.slice(0, 64))) throw new Error('can\'t read the doc: share it as "Anyone with the link".');
+    return text;
+  }
+  return guideText(await download(doc.id), doc.name);
+}
+
+/** Start an Upload Package from the reel's own package doc: YouTube draft + Instagram later. */
+async function startDocPackage(row: { id: string; title: string }, video: DriveEntry, doc: DriveEntry): Promise<void> {
+  const text = (await readPackageDoc(doc)).trim();
+  if (text.length < 200) throw new Error("the upload package doc looks empty");
+  const { createDrivePackage } = await import("@/lib/packages/core");
+  const pkg = await createDrivePackage({
+    url: `https://drive.google.com/file/d/${video.id}/view`,
+    title: row.title,
+    fileName: video.name,
+    notes: "Made from Kalyan's upload package doc in his Drive folder: keep his words and style.",
+    platforms: ["youtube", "instagram"],
+    publishMode: "draft",
+    sourceDoc: text.slice(0, 60_000),
+    driveVideoId: row.id,
+  });
+  await db
+    .update(schema.driveVideos)
+    .set({ packageFileId: doc.id, packageFileName: doc.name.slice(0, 300), videoPackageId: pkg.id, updatedAt: new Date() })
+    .where(eq(schema.driveVideos.id, row.id));
 }
 
 /** Read the folder now: add new videos (waiting for OK) and guides that were missing or replaced. */
 export async function scanDriveFolder(): Promise<ScanResult> {
   const { folderId } = await driveSettings();
-  const entries = await listFolder(folderId);
+  const groups = await listFolderGroups(folderId);
   const existing = await db
-    .select({ id: schema.driveVideos.id, driveFileId: schema.driveVideos.driveFileId, guideFileId: schema.driveVideos.guideFileId, title: schema.driveVideos.title })
+    .select({
+      id: schema.driveVideos.id,
+      driveFileId: schema.driveVideos.driveFileId,
+      guideFileId: schema.driveVideos.guideFileId,
+      title: schema.driveVideos.title,
+      videoPackageId: schema.driveVideos.videoPackageId,
+    })
     .from(schema.driveVideos);
   const byFile = new Map(existing.map((r) => [r.driveFileId, r]));
-  const result: ScanResult = { files: entries.length, added: [], guidesAdded: [], problems: [] };
+  const result: ScanResult = { files: groups.reduce((n, g) => n + g.length, 0), added: [], guidesAdded: [], packages: [], problems: [] };
+  const pairs = groups.flatMap((g) => pairFiles(g));
 
-  for (const { video, key, guide } of pairFiles(entries)) {
+  // Each reel with a package doc gets an Upload Package (once).
+  const withPackage = async (row: { id: string; title: string; videoPackageId: string | null }, video: DriveEntry, doc: DriveEntry | null) => {
+    if (!doc || row.videoPackageId) return;
+    try {
+      await startDocPackage(row, video, doc);
+      result.packages.push(row.title);
+    } catch (error) {
+      result.problems.push(`${doc.name}: ${(error as Error).message}`);
+    }
+  };
+
+  for (const { video, key, guide, packageDoc } of pairs) {
     const row = byFile.get(video.id);
     if (row) {
+      await withPackage(row, video, packageDoc);
       // A guide that wasn't there before, or was replaced by a new file.
       if (guide && guide.id !== row.guideFileId) {
         try {
@@ -284,7 +367,7 @@ export async function scanDriveFolder(): Promise<ScanResult> {
     }
     const fromGuide = g ? titleFromGuideText(g.text) : { title: null, summary: null };
     const title = fromGuide.title ?? titleFromName(video.name);
-    await db.insert(schema.driveVideos).values({
+    const [inserted] = await db.insert(schema.driveVideos).values({
       driveFileId: video.id,
       fileName: video.name.slice(0, 300),
       matchKey: key.slice(0, 300),
@@ -293,8 +376,9 @@ export async function scanDriveFolder(): Promise<ScanResult> {
       summary: fromGuide.summary,
       portrait: await isPortrait(video.id),
       ...(g ? { guideFileId: g.guideFileId, guideName: g.guideName.slice(0, 300), guideType: g.guideType, guideData: g.guideData } : {}),
-    });
+    }).returning({ id: schema.driveVideos.id });
     result.added.push(title);
+    await withPackage({ id: inserted!.id, title, videoPackageId: null }, video, packageDoc);
   }
   await markChecked();
 
@@ -305,6 +389,10 @@ export async function scanDriveFolder(): Promise<ScanResult> {
       title: `🎬 ${n} new video${n === 1 ? "" : "s"} in your Drive folder, waiting for your OK: ${result.added.map((t) => `“${t}”`).join(", ")}`,
       path: `${process.env.SITE_URL ?? ""}/videos/drive`,
     }).catch(() => undefined);
+  }
+  if (result.packages.length) {
+    const n = result.packages.length;
+    await recordEvent("packages", `Started ${n} upload package${n === 1 ? "" : "s"} from your Drive package docs: ${result.packages.join(", ")}`);
   }
   if (result.problems.length) await recordEvent("video-sync", `Drive videos: ${result.problems[0]}`, { level: "warn" });
   return result;

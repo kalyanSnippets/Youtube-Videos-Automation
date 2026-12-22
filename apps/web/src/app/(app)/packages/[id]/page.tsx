@@ -9,7 +9,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ConfirmForm } from "@/components/confirm-form";
 import { cn, indiaTime } from "@/lib/utils";
 import { StatusBadge } from "../status-badge";
-import { ApproveBar, ImagesSection, InstagramSection, ResourcesSection, RetryButton, ReviewChips, YouTubeSection } from "./package-view";
+import { ApproveBar, ImagesSection, InstagramSection, PostInstagramButton, ResourcesSection, RetryButton, ReviewChips, YouTubeSection } from "./package-view";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Upload package" };
@@ -119,17 +119,27 @@ export default async function PackagePage({ params }: { params: Promise<{ id: st
             hasDraft={Boolean(row.youtubeVideoId)}
             needsYou={Object.entries(row.reviews).filter(([, r]) => r && (r.verdict === "needs_you" || r.score < 90)).map(([k]) => k)}
             redoing={redoing}
+            draftMode={row.publishMode === "draft"}
           />
 
           {row.status === "published" && (
             <section className="panel p-5 space-y-2">
-              <p className="font-medium text-status-success">Published</p>
+              <p className="font-medium text-status-success">{row.publishMode ? "Saved as drafts" : "Published"}</p>
               {row.youtubeVideoId && (
                 <a className="flex items-center gap-1.5 text-sm text-accent-cyan hover:underline" href={`https://youtu.be/${row.youtubeVideoId}`} target="_blank" rel="noopener">
                   YouTube ({row.youtubePrivacy}) <ExternalLink size={13} />
                 </a>
               )}
-              {row.youtubeVideoId && row.youtubePrivacy === "private" && (
+              {row.youtubeVideoId && row.youtubePrivacy === "private" && row.publishMode && (
+                <p className="text-xs text-text-dim">
+                  It&apos;s a Private draft on YouTube with the title, description and tags filled in. When you&apos;re ready, open it in{" "}
+                  <a className="text-accent-cyan hover:underline" href={`https://studio.youtube.com/video/${row.youtubeVideoId}/edit`} target="_blank" rel="noopener">
+                    YouTube Studio
+                  </a>{" "}
+                  and set it to Public (or schedule it there).
+                </p>
+              )}
+              {row.youtubeVideoId && row.youtubePrivacy === "private" && !row.publishMode && (
                 <p className="text-xs text-text-dim">
                   YouTube kept it private. Apps that Google hasn&apos;t audited yet can only upload private videos: open it in{" "}
                   <a className="text-accent-cyan hover:underline" href={`https://studio.youtube.com/video/${row.youtubeVideoId}/edit`} target="_blank" rel="noopener">
@@ -142,6 +152,12 @@ export default async function PackagePage({ params }: { params: Promise<{ id: st
                 <a className="flex items-center gap-1.5 text-sm text-accent-cyan hover:underline" href={row.instagramPermalink} target="_blank" rel="noopener">
                   Instagram Reel <ExternalLink size={13} />
                 </a>
+              )}
+              {row.publishMode === "draft" && !row.instagramMediaId && row.platforms.includes("instagram") && (
+                <div className="space-y-2 border-t border-border pt-3">
+                  <p className="text-sm">The Instagram Reel is waiting. Press when you want it live (cover, caption and hashtags are ready below).</p>
+                  <PostInstagramButton id={id} connected={igOn} />
+                </div>
               )}
               {row.plannedPostId && <p className="text-xs text-text-dim">The resource is saved: the comment bot turns on for this video within the hour, and it shows on aiwithkalyan.com.</p>}
             </section>

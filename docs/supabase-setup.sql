@@ -1222,6 +1222,15 @@ ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_folder_id" varchar(2
 ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_checked_at" timestamp with time zone;
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3', 1797935723335);
 
+-- 0026_drive_upload_packages
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "package_file_id" varchar(100);--> statement-breakpoint
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "package_file_name" varchar(300);--> statement-breakpoint
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "video_package_id" uuid;--> statement-breakpoint
+ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "publish_mode" varchar(20);--> statement-breakpoint
+ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "source_doc" text;--> statement-breakpoint
+ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "drive_video_id" uuid;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('755c328f515c23fcd64581c09029d989b51cc9cbfbb7b528f1449cba740e5461', 1797939458344);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

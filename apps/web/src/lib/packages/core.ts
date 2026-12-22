@@ -79,7 +79,17 @@ export async function receiveChunk(id: string, offset: number, bytes: Uint8Array
 }
 
 /** Telegram / admin: "grab it from Drive". */
-export async function createDrivePackage(p: { url: string; notes?: string | null; title?: string | null; platforms?: string[] }) {
+export async function createDrivePackage(p: {
+  url: string;
+  notes?: string | null;
+  title?: string | null;
+  platforms?: string[];
+  fileName?: string;
+  /** From the Drive folder: "draft" = YouTube Private draft, Instagram waits for "Post to Instagram". */
+  publishMode?: "draft";
+  sourceDoc?: string;
+  driveVideoId?: string;
+}) {
   await ensureSchemaPatches();
   if (!driveFileId(p.url)) throw new Error("That isn't a Google Drive file link. In Drive: Share → Copy link.");
   const [row] = await db
@@ -88,11 +98,14 @@ export async function createDrivePackage(p: { url: string; notes?: string | null
       title: (p.title?.trim() || "Drive video").slice(0, 300),
       source: "drive",
       sourceUrl: p.url.slice(0, 1000),
-      fileName: "drive-video.mp4",
+      fileName: (p.fileName || "drive-video.mp4").slice(0, 300),
       notes: p.notes?.trim() || null,
       platforms: cleanPlatforms(p.platforms),
       status: "downloading",
-      log: [logEntry("drive", "Getting the video from Google Drive")],
+      publishMode: p.publishMode ?? null,
+      sourceDoc: p.sourceDoc ?? null,
+      driveVideoId: p.driveVideoId ?? null,
+      log: [logEntry("drive", p.sourceDoc ? "Found the reel and your upload package doc in Drive. Getting the video" : "Getting the video from Google Drive")],
     })
     .returning();
   kickPackage(row!.id);
@@ -104,8 +117,24 @@ export async function approvePackage(id: string, publishAt?: Date | null) {
   if (!row) throw new Error("No such package.");
   if (row.status !== "ready" && !(row.status === "failed" && row.approvedAt)) throw new Error(`It isn't waiting for approval (${STATUS_LABEL[row.status] ?? row.status}).`);
   if (!row.content) throw new Error("The package isn't written yet.");
+  if (row.publishMode === "draft") publishAt = null; // drafts: YouTube stays Private, nothing is scheduled
   if (publishAt && publishAt.getTime() < Date.now() + 15 * 60_000) throw new Error("Pick a time at least 15 minutes from now.");
-  await savePackage(id, { status: "publishing", approvedAt: new Date(), publishAt: publishAt ?? null, attempts: 0, error: null }, logEntry("approve", publishAt ? `Approved, scheduled for ${publishAt.toISOString()}` : "Approved: publishing now"));
+  await savePackage(
+    id,
+    { status: "publishing", approvedAt: new Date(), publishAt: publishAt ?? null, attempts: 0, error: null },
+    logEntry("approve", row.publishMode === "draft" ? "Approved: saving to YouTube as a Private draft" : publishAt ? `Approved, scheduled for ${publishAt.toISOString()}` : "Approved: publishing now"),
+  );
+  kickPackage(id);
+}
+
+/** Drafts mode: post the Reel that's been waiting, now ("Post to Instagram"). */
+export async function postToInstagram(id: string) {
+  const row = await getPackage(id);
+  if (!row) throw new Error("No such package.");
+  if (row.instagramMediaId) throw new Error("It's already on Instagram.");
+  if (row.publishMode !== "draft" || row.status !== "published") throw new Error("This package isn't waiting for Instagram.");
+  if (!row.platforms.includes("instagram")) throw new Error("Instagram isn't ticked for this package.");
+  await savePackage(id, { status: "publishing", publishMode: "instagram_now", attempts: 0, error: null }, logEntry("approve", "Posting the Reel to Instagram now"));
   kickPackage(id);
 }
 

@@ -40,7 +40,7 @@ import { refreshPublicSite } from "@/lib/public-data";
 import { readAttachment, readUpload } from "@/lib/prompt-import";
 import { driveSettings, folderIdFrom, folderUrl, listDriveVideos, scanDriveFolder, setDriveFolder, setDriveVideo, CHECK_EVERY_MS } from "@/lib/drive-videos";
 import { setAttachment } from "@/lib/video-files";
-import { approvePackage as approveVideoPackage, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, redoPart, retryPackage } from "@/lib/packages/core";
+import { approvePackage as approveVideoPackage, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, postToInstagram, redoPart, retryPackage } from "@/lib/packages/core";
 import { STATUS_LABEL as PACKAGE_STATUS } from "@/lib/packages/pipeline";
 import { runVideoSync } from "@/lib/video-sync";
 import { getMissionData } from "@/lib/mission";
@@ -875,6 +875,11 @@ export const TOOLS: Tool[] = [
         link: `${site()}/packages/${r.id}`,
         youtube_draft: r.youtubeVideoId ? `https://youtu.be/${r.youtubeVideoId} (${r.youtubePrivacy})` : null,
         instagram: r.instagramPermalink,
+        mode: r.publishMode
+          ? "drafts: approving saves YouTube as a Private draft and sets up the comment bot; Instagram waits for post_upload_package_to_instagram"
+          : "publish: approving posts everywhere",
+        instagram_waiting: r.publishMode === "draft" && r.status === "published" && !r.instagramMediaId && r.platforms.includes("instagram"),
+        from_drive_doc: Boolean(r.sourceDoc),
         promises: r.analysis?.promises ?? [],
         reviews: r.reviews,
         youtube: c ? { title: c.youtube.title, other_titles: c.youtube.titles.map((t) => t.title), description: c.youtube.description, tags: c.youtube.tags, hashtags: c.youtube.hashtags, pinned_comment: c.youtube.pinnedComment } : null,
@@ -915,6 +920,17 @@ export const TOOLS: Tool[] = [
       if (at && Number.isNaN(at.getTime())) throw new Error("publish_at isn't a valid time");
       await approveVideoPackage(str(a.package_id), at);
       return { ok: true, next: "Publishing. A Telegram message arrives when it's live; get_upload_package shows the links." };
+    },
+  },
+  {
+    name: "post_upload_package_to_instagram",
+    write: true,
+    description:
+      "WRITE, PUBLIC: post a drafts-mode package's Reel to Instagram now (it goes live straight away: Instagram has no drafts for apps). Only when Kalyan clearly says to post it on Instagram. get_upload_package shows instagram_waiting.",
+    inputSchema: { type: "object", properties: { package_id: { type: "string" } }, required: ["package_id"] },
+    async run(a) {
+      await postToInstagram(str(a.package_id));
+      return { ok: true, next: "Posting. get_upload_package shows the Instagram link when it's live (1-3 minutes)." };
     },
   },
   {

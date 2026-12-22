@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Copy, ImagePlus, RefreshCw, Rocket, Star } from "lucide-react";
 import type { PackageContent, PackageResource, PackageReview } from "@yaos/database";
-import { addImageAction, approveAction, chooseImageAction, editAction, redoAction, retryAction } from "@/lib/actions/upload-package";
+import { addImageAction, approveAction, chooseImageAction, editAction, postInstagramAction, redoAction, retryAction } from "@/lib/actions/upload-package";
 import { inputClass } from "@/components/form-fields";
 import { cn } from "@/lib/utils";
 import { shrink } from "../face-photos";
@@ -159,6 +159,8 @@ export function ApproveBar(p: {
   hasDraft: boolean;
   needsYou: string[];
   redoing: boolean;
+  /** From the Drive folder: YouTube Private draft on approve, Instagram later. */
+  draftMode?: boolean;
 }) {
   const { pending, msg, run } = useAction();
   const [schedule, setSchedule] = useState(false);
@@ -175,26 +177,40 @@ export function ApproveBar(p: {
         <div>
           <p className="font-semibold">Ready for your OK</p>
           <p className="text-sm text-text-dim">
-            Nothing is uploaded yet. Check the parts below, edit anything, then publish: it uploads to {where} and goes live (or is scheduled). The resource goes
-            live for the comment bot and the website at the same time.
+            {p.draftMode ? (
+              <>
+                Nothing is uploaded yet. Approving saves it to YouTube as a <b>Private draft</b> with everything filled in, sets up the comment bot, and puts the
+                guide page live. The Instagram Reel waits: you get a &ldquo;Post to Instagram&rdquo; button for when you want it live.
+              </>
+            ) : (
+              <>
+                Nothing is uploaded yet. Check the parts below, edit anything, then publish: it uploads to {where} and goes live (or is scheduled). The resource
+                goes live for the comment bot and the website at the same time.
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-sm text-text-dim">
+          {!p.draftMode && <label className="flex items-center gap-1.5 text-sm text-text-dim">
             <input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} /> Schedule
-          </label>
+          </label>}
           {schedule && <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={cn(inputClass, "w-auto")} />}
           <button
             type="button"
             disabled={pending || p.redoing || missing.length > 0 || (schedule && !when)}
             onClick={() => {
               if (p.needsYou.length && !confirm(`Under 90: ${p.needsYou.map((n) => PART_LABEL[n] ?? n).join(", ")}. Publish anyway?`)) return;
+              if (p.draftMode) {
+                if (!confirm("Save it to YouTube as a Private draft and set up the comment bot? (Instagram waits for your “Post to Instagram”.)")) return;
+                run(() => approveAction(p.id, null), "Uploading to YouTube as a draft… this page updates as it goes.");
+                return;
+              }
               if (!confirm(schedule ? `Schedule on ${where} for ${new Date(when).toLocaleString()}?` : `Publish now on ${where}?`)) return;
               run(() => approveAction(p.id, schedule && when ? new Date(when).toISOString() : null), schedule ? "Scheduled." : "Publishing… this page updates as it goes.");
             }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent-cyan px-4 py-2.5 text-sm font-semibold text-bg hover:brightness-110 disabled:opacity-50"
           >
-            <Rocket size={15} /> {pending ? "Starting…" : schedule ? "Approve & schedule" : "Approve & publish"}
+            <Rocket size={15} /> {pending ? "Starting…" : p.draftMode ? "Approve: save as drafts" : schedule ? "Approve & schedule" : "Approve & publish"}
           </button>
         </div>
       </div>
@@ -222,6 +238,28 @@ export function ApproveBar(p: {
       {p.redoing && <p className="text-sm text-text-dim">Hermes is redoing a part…</p>}
       <Msg msg={msg} />
     </section>
+  );
+}
+
+/** Drafts mode: the Reel waits until Kalyan presses this. */
+export function PostInstagramButton({ id, connected }: { id: string; connected: boolean }) {
+  const { pending, msg, run } = useAction();
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        disabled={pending || !connected}
+        onClick={() => {
+          if (!confirm("Post the Reel to Instagram now? It goes live straight away (Instagram has no drafts for apps).")) return;
+          run(() => postInstagramAction(id), "Posting to Instagram… this page updates as it goes.");
+        }}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-accent-cyan px-4 py-2.5 text-sm font-semibold text-bg hover:brightness-110 disabled:opacity-50"
+      >
+        <Rocket size={15} /> {pending ? "Starting…" : "Post to Instagram"}
+      </button>
+      {!connected && <p className="text-sm text-status-warning">Connect Instagram on Comment Bot → Setup first.</p>}
+      <Msg msg={msg} />
+    </div>
   );
 }
 

@@ -269,6 +269,48 @@ export async function writeListing(
   return { listing: normaliseListing(value), label };
 }
 
+// ------------------------------------------------------------------ Kalyan's own package doc
+
+/**
+ * Kalyan's upload package doc (from the reel's Drive folder) → the listing, copying his words. Only
+ * the parts that later score under 90 are rewritten (by the normal review step).
+ */
+export async function importListing(db: Database, p: { doc: string; libraryUrl: string | null; format: string | null }) {
+  const short = p.format !== "long";
+  const { value, label } = await askJson<Listing & { keywords?: string[] }>({
+    db,
+    kind: "writing",
+    task: "UPLOAD_PACKAGE_IMPORT",
+    system: `Kalyan already wrote this video's upload package as a document. Turn it into the JSON asked for, COPYING his
+words exactly (same emojis, line breaks and order). Don't rewrite, shorten or add anything, except:
+- youtube.titles: every title in the doc, best first, with "score" = your honest 0-100 score for clicks + search and
+  "why" in a few words. youtube.title = the one he marked to use (e.g. "← use this one"), else the first.
+- youtube.description: his description as written.${p.libraryUrl ? ` Where it links the free guide (or just "aiwithkalyan.com" for the guide), use ${p.libraryUrl} so viewers land on this video's guide page.` : ""}
+- youtube.tags: his tags (no #). youtube.hashtags: the hashtags at the end of his description${short ? " (keep #Shorts)" : ""}.
+- youtube.pinnedComment: his YouTube pinned comment if there is one, else "".
+- youtube.category: his category, else "Science & Technology". chapters: [].
+- instagram.caption: his caption WITHOUT the hashtag line at the end; instagram.hashtags: those hashtags.
+  instagram.coverText: his cover text (max 5 words: shorten only if longer).
+- keywords: the comment keyword(s) viewers type (e.g. ["RATTLE"]), upper case.
+- checks: anything that looks unfinished (placeholders like [attach ...], missing links). Leave notes like
+  keyword research tables and story slides out of everything.`,
+    user: `Kalyan's upload package:\n\n${p.doc.slice(0, 30_000)}`,
+    shape: LISTING_SHAPE.replace('"checks"', '"keywords":["WORD"],"checks"'),
+    check: (v) => {
+      if (!v?.youtube || !v.instagram) return "youtube and instagram are required";
+      if (!str(v.youtube.title) || v.youtube.title.length > 100) return "youtube.title is required and must be under 100 characters";
+      if (!str(v.youtube.description) || v.youtube.description.length > 4900) return "youtube.description is required (under 4900 characters)";
+      if (!str(v.instagram.caption) || v.instagram.caption.length > 2150) return "instagram.caption is required (under 2150 characters)";
+      if ((v.youtube.tags ?? []).map(String).join(",").length > 500) return "the tags must be under 500 characters in total: drop the weakest";
+      return null;
+    },
+  });
+  if (!value.youtube.titles?.length) value.youtube.titles = [{ title: value.youtube.title, score: 0, why: "from your doc" }];
+  const keywords = (value.keywords ?? []).map((k) => String(k).trim().toUpperCase()).filter((k) => /^[A-Z0-9_-]{2,30}$/.test(k));
+  delete value.keywords;
+  return { listing: normaliseListing(value), keywords, label };
+}
+
 // ------------------------------------------------------------------ resources
 
 const RESOURCE_SHAPE = `{"resources":[{"keyword":"SECURE","name":"title of the guide","summary":"one line under the title",
