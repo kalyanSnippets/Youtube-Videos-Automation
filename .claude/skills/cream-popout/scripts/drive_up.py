@@ -10,7 +10,7 @@ size = os.path.getsize(path); CH = 8 * 1024 * 1024  # multiple of 256 KiB
 
 def post(params, body=b""):
     q = "&".join(f"{k}={v}" for k, v in params.items())
-    r = subprocess.run(["curl", "-sSL", "--max-time", "600", "-X", "POST", "-H", "Content-Type: text/plain",
+    r = subprocess.run(["curl", "-sSL", "--max-time", "600", "-H", "Content-Type: text/plain",
                         "--data-binary", "@-", f"{url}?{q}"], input=body, capture_output=True)
     try: return json.loads(r.stdout)
     except Exception: sys.exit("bad reply: " + r.stdout[:300].decode(errors="replace") + r.stderr.decode()[:300])
