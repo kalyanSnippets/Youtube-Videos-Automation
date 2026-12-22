@@ -19,7 +19,9 @@ Video (admin upload or Drive link on Telegram)
     studies the top videos on the topic, finds the real tool logos, draws you in a scene with
     them (ChatGPT images), throws away any picture where your face changed; scores them with your rubric (story, curiosity, truth,
     phone, design; misleading or fake = rejected) and makes one more set if the best is under 90
-  → Telegram: "ready for your OK" (nothing is uploaded yet)
+  → Telegram: the thumbnails and covers as a numbered album, "ready for your OK" (nothing is uploaded yet).
+    Reply to Hermes with the ones you like ("thumbnail 2 and cover 1 are good") and it uploads straight away
+    (approve_upload_package_pictures), or say what to change and new pictures are sent
 You: edit anything, "redo with feedback", pick another picture → Approve & publish
   → the video uploads to YouTube and goes public (or scheduled), the Reel is posted, the guide pages go live on the website
 ```

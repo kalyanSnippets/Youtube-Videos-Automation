@@ -21,12 +21,28 @@ them up, waits for his OK, then shows them on the public **Video library** (`/li
 - **Approval:** new videos are "Waiting for your OK" (Mission Control and Telegram get a note). Approve
   shows them on `/library`; "Take off website" and "Hide" remove them.
 
-## From Telegram (Hermes skill 1.12.0)
+## Reel folders with an upload package (drafts)
+The folder can also hold one subfolder per reel, e.g. `R34 · Rattle` with `R34_Rattle_v2.mp4`,
+`R34_Rattle_setup_guide.pdf` and the Google Doc `R34_Rattle_upload_package`. On each check the site:
+1. Pairs the reel, guide and doc (by name, or the only doc in a folder with one video).
+2. Makes an Upload Package in drafts mode from the doc: the title marked "use this one", the description
+   (guide link swapped for the library page), tags, hashtags, Instagram caption and cover text. Hermes scores
+   each part and rewrites only parts under 90.
+3. Makes the thumbnails and covers and sends them to Telegram, numbered. Nothing is uploaded yet.
+4. When Kalyan OKs the pictures ("thumbnail 2 and cover 1 are good"), it saves the video to YouTube as a
+   **Private draft** with everything filled in, turns on the comment bot for the doc's keyword (the DM links the
+   video's library page with the guide) and approves the library entry.
+5. Instagram has no drafts for apps: the Reel waits for "Post to Instagram" on the package page (or
+   `post_upload_package_to_instagram` from Telegram). The video file is kept on the server until then.
+
+## From Telegram (Hermes skill 1.14.0)
 - `list_drive_videos`: what's waiting, approved or hidden, with guide links.
 - `check_drive_videos_now`: read the folder now.
 - `approve_drive_video`: approve (only when Kalyan clearly says so), or `hide` / `unapprove` / `save`,
   with an optional new title and summary.
 - `set_drive_folder`: use a different folder.
+- Drafts packages: `get_upload_package` (pictures listed by number), `approve_upload_package_pictures`,
+  `redo_upload_package_part` (thumbnails: new pictures are sent again), `post_upload_package_to_instagram`.
 
 ## Public pages
 - `/library`: all approved videos, newest first.
@@ -36,4 +52,5 @@ them up, waits for his OK, then shows them on the public **Video library** (`/li
 
 Code: `apps/web/src/lib/drive-videos.ts`, `lib/actions/drive-videos.ts`, `app/(app)/videos/drive`,
 `app/library`. Table `drive_videos`, plus `site_settings.drive_folder_id` / `drive_checked_at`
-(migration 0025).
+(migration 0025). Drafts packages: `video_packages.publish_mode` / `source_doc` / `drive_video_id` and
+`drive_videos.package_file_id` / `package_file_name` / `video_package_id` (migration 0026).

@@ -98,7 +98,10 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
        scored (shrunk copies; requests with pictures go to the ChatGPT route first), and one more set is
        made if the best is under 90. If every model refuses the pictures (400 "invalid_params"), `askJson`
        asks again with text only, except where pictures are the point (`needsImages`).
-  - Then "Ready for your OK". Nothing is uploaded before approval. On approve: upload to YouTube, then
+  - Then "Ready for your OK": the pictures are sent to his Telegram as a numbered album
+    (`lib/packages/telegram-pictures.ts`). Nothing is uploaded before he OKs them ("thumbnail 2 and cover 1 are
+    good" → Hermes calls `approve_upload_package_pictures`, which picks them and approves straight away) or
+    approves on the site. Redone pictures are sent again. On approve: upload to YouTube, then
     public or scheduled; the Instagram Reel is posted; the guide pages go live; the resource is saved
     as a planned post. Times show in India time (`indiaTime` in `lib/utils.ts`).
   - Agent side: `packages/agents/src/upload-package.ts`. Table `video_packages` and `package_images`
@@ -115,7 +118,15 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
   (`/videos/drive`), then show on the public `/library` (plays from Drive, guide to read and download).
   Code `lib/drive-videos.ts`, table `drive_videos` (migration 0025). Docs: `docs/DRIVE-VIDEOS.md`.
   Telegram: `list_drive_videos`, `check_drive_videos_now`, `approve_drive_video` (also hide / unapprove /
-  rename), `set_drive_folder`. Hermes skill 1.12.0.
+  rename), `set_drive_folder`.
+  - **Reel folders:** the Drive folder can hold one subfolder per reel with the reel, its setup guide and his
+    upload package Google Doc (`R34_Rattle_upload_package`, read as Markdown export). The site makes an upload
+    package from the doc in **drafts mode** (`video_packages.publish_mode = 'draft'`, `source_doc`): his marked
+    title and his text, scored by Hermes, only parts under 90 rewritten (`importListing`). Approving (after the
+    Telegram picture OK) saves YouTube as a **Private draft**, turns on the comment bot for the doc's keyword
+    (DM = the library page with the guide) and approves the library entry. Instagram has no drafts for apps,
+    so the Reel waits for "Post to Instagram" on the package page or `post_upload_package_to_instagram`.
+    Migration 0026. Hermes skill 1.14.0.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

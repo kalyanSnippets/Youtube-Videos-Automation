@@ -40,7 +40,8 @@ import { refreshPublicSite } from "@/lib/public-data";
 import { readAttachment, readUpload } from "@/lib/prompt-import";
 import { driveSettings, folderIdFrom, folderUrl, listDriveVideos, scanDriveFolder, setDriveFolder, setDriveVideo, CHECK_EVERY_MS } from "@/lib/drive-videos";
 import { setAttachment } from "@/lib/video-files";
-import { approvePackage as approveVideoPackage, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, postToInstagram, redoPart, retryPackage } from "@/lib/packages/core";
+import { numberedImages } from "@/lib/packages/telegram-pictures";
+import { approvePackage as approveVideoPackage, approvePictures, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, postToInstagram, redoPart, retryPackage } from "@/lib/packages/core";
 import { STATUS_LABEL as PACKAGE_STATUS } from "@/lib/packages/pipeline";
 import { runVideoSync } from "@/lib/video-sync";
 import { getMissionData } from "@/lib/mission";
@@ -880,6 +881,7 @@ export const TOOLS: Tool[] = [
           : "publish: approving posts everywhere",
         instagram_waiting: r.publishMode === "draft" && r.status === "published" && !r.instagramMediaId && r.platforms.includes("instagram"),
         from_drive_doc: Boolean(r.sourceDoc),
+        pictures: (await numberedImages(r.id)).map((i) => ({ picture: `${i.kind} ${i.number}`, chosen: i.chosen, score: i.score, concept: i.concept })),
         promises: r.analysis?.promises ?? [],
         reviews: r.reviews,
         youtube: c ? { title: c.youtube.title, other_titles: c.youtube.titles.map((t) => t.title), description: c.youtube.description, tags: c.youtube.tags, hashtags: c.youtube.hashtags, pinned_comment: c.youtube.pinnedComment } : null,
@@ -904,6 +906,34 @@ export const TOOLS: Tool[] = [
       if (!["youtube", "instagram", "resources", "thumbnails"].includes(part)) throw new Error("part must be youtube, instagram, resources or thumbnails");
       await redoPart(str(a.package_id), part, str(a.feedback));
       return { ok: true, next: "Redoing in the background. Check get_upload_package in a couple of minutes." };
+    },
+  },
+  {
+    name: "approve_upload_package_pictures",
+    write: true,
+    description:
+      "WRITE, PUBLIC: Kalyan OKs the pictures the site sent him on Telegram (numbered \"Thumbnail 2\", \"Cover 1\"). Pass the numbers he picked (leave one out to keep the ⭐ best one). This uploads straight away: drafts mode (get_upload_package mode) saves to YouTube as a Private draft and Instagram waits; publish mode makes it public on YouTube and posts the Reel, so for publish mode confirm with him first that it goes public. If he wants changes instead, use redo_upload_package_part with part thumbnails.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        package_id: { type: "string" },
+        thumbnail: { type: "number", description: "The thumbnail number he picked" },
+        cover: { type: "number", description: "The Instagram cover number he picked" },
+      },
+      required: ["package_id"],
+    },
+    async run(a) {
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null);
+      const r = await approvePictures(str(a.package_id), { thumbnail: num(a.thumbnail), cover: num(a.cover) });
+      const row = await getVideoPackage(str(a.package_id));
+      return {
+        ok: true,
+        chosen: r.chosen,
+        next:
+          row?.publishMode === "draft"
+            ? "Saving to YouTube as a Private draft now. A Telegram message arrives when it's done; Instagram waits for post_upload_package_to_instagram."
+            : "Publishing now. A Telegram message arrives when it's live.",
+      };
     },
   },
   {

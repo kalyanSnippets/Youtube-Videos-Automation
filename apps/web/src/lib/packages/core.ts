@@ -6,6 +6,7 @@ import { reviewPart, writeListing, writeResources } from "@yaos/agents";
 import { driveFileId, fileSize, packageDir, removePackageFiles } from "./media";
 import { addLog, advancePackage, kickPackage, loadPackage, logEntry, makeImages, savePackage, STATUS_LABEL, videoPath, type PackageRow } from "./pipeline";
 import { planResourceLinks, siteUrl, syncSiteResources } from "./site-resources";
+import { numberedImages, sendPicturesForOk } from "./telegram-pictures";
 
 /** Shared by the admin pages and Hermes's tools (lib/mcp/tools.ts). */
 
@@ -127,6 +128,33 @@ export async function approvePackage(id: string, publishAt?: Date | null) {
   kickPackage(id);
 }
 
+/**
+ * Kalyan OKs the pictures (on Telegram, by number): those become the chosen thumbnail and cover, then the package is
+ * approved straight away (drafts: YouTube Private draft; others: published as approvePackage does).
+ */
+export async function approvePictures(id: string, pick: { thumbnail?: number | null; cover?: number | null }, publishAt?: Date | null) {
+  const row = await getPackage(id);
+  if (!row) throw new Error("No such package.");
+  if (row.status !== "ready") throw new Error(`It isn't waiting for your OK (${STATUS_LABEL[row.status] ?? row.status}).`);
+  const imgs = await numberedImages(id);
+  const chosen: string[] = [];
+  for (const kind of ["thumbnail", "cover"] as const) {
+    const n = pick[kind];
+    if (n == null) {
+      const current = imgs.find((i) => i.kind === kind && i.chosen);
+      if (current) chosen.push(`${kind} ${current.number}`);
+      continue;
+    }
+    const img = imgs.find((i) => i.kind === kind && i.number === n);
+    if (!img) throw new Error(`There's no ${kind} ${n}. There are ${imgs.filter((i) => i.kind === kind).length} ${kind}s.`);
+    await chooseImage(id, img.id);
+    chosen.push(`${kind} ${n}`);
+  }
+  await addLog(id, "approve", `You OK'd the pictures: ${chosen.join(" and ") || "the chosen ones"}`);
+  await approvePackage(id, publishAt);
+  return { chosen };
+}
+
 /** Drafts mode: post the Reel that's been waiting, now ("Post to Instagram"). */
 export async function postToInstagram(id: string) {
   const row = await getPackage(id);
@@ -201,6 +229,7 @@ async function runRedo(row: PackageRow, part: RedoPart, feedback: string) {
   if (part === "thumbnails") {
     const { made, failed } = await makeImages(row, feedback);
     await addLog(row.id, "redo", made ? `Made ${made} new pictures${failed.length ? ` (${failed.length} failed)` : ""}` : `No new pictures: ${failed[0] ?? "unknown error"}`, made > 0);
+    if (made) await sendPicturesForOk({ packageId: row.id, title: row.title, draft: row.publishMode === "draft", heading: "📸 New pictures" }).catch(() => false);
     return;
   }
   if (part === "resources") {

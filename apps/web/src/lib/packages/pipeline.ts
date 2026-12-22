@@ -25,6 +25,7 @@ import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYo
 import { applyPlannedPosts } from "@/lib/upload-packages";
 import { loadFaces } from "./faces";
 import { composeArt } from "./thumbnail-art";
+import { sendPicturesForOk } from "./telegram-pictures";
 import { gradientBackground, preview, styleBoard, topThumbnails } from "./thumbnail-refs";
 import { findLogo, icon3D, type Logo } from "./logos";
 import { planResourceLinks, resourceUrl, siteUrl, syncSiteResources, withSlugs } from "./site-resources";
@@ -559,7 +560,9 @@ async function stepDraft(row: PackageRow) {
 
 async function notifyReady(row: PackageRow) {
   const fresh = (await load(row.id)) ?? row;
-  await announceGate(db, { title: `📦 Upload package ready for your OK: “${fresh.title}”`, path: `${process.env.SITE_URL ?? ""}/packages/${row.id}` }).catch(() => undefined);
+  // The pictures go to Telegram first: nothing is uploaded until Kalyan OKs them.
+  const sent = await sendPicturesForOk({ packageId: row.id, title: fresh.title, draft: fresh.publishMode === "draft", heading: "📦 Upload package ready. Pictures" }).catch(() => false);
+  if (!sent) await announceGate(db, { title: `📦 Upload package ready for your OK: “${fresh.title}”`, path: `${process.env.SITE_URL ?? ""}/packages/${row.id}` }).catch(() => undefined);
 }
 
 // ------------------------------------------------------------------ publish (after approval)

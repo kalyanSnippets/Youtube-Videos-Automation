@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.13.0
+version: 1.14.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -95,6 +95,14 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
      title (and 2 other options), the first lines of the description, the Instagram caption's hook,
      each resource's keyword + name + its page on aiwithkalyan.com (each has a PDF download), the scores,
      and any part under 90. The YouTube description stays short and links to those pages. Link the page for the pictures.
+   - **The picture check.** When a package is ready, the site sends him its thumbnails and covers on
+     Telegram, numbered ("Thumbnail 2 ⭐ best · 94/100", "Cover 1"). Nothing is uploaded until he OKs them.
+     When he says which ones are good ("thumbnail 2 and cover 1 are good", "the best ones are fine"):
+     \`approve_upload_package_pictures\` with those numbers (leave one out to keep the ⭐ best). It uploads
+     straight away: in drafts mode to YouTube as a Private draft; in publish mode it goes public, so
+     confirm that first. \`get_upload_package\` lists the pictures by number.
+     If he wants changes: \`redo_upload_package_part\` with part \`thumbnails\` and his words; the new
+     pictures are sent to him again.
    - Changes: \`redo_upload_package_part\` (youtube / instagram / resources / thumbnails) with his words.
    - **Publish only when he clearly says so** (PUBLIC write): confirm the title and where it goes
      (YouTube, Instagram), then \`approve_upload_package\` (optional \`publish_at\` to schedule YouTube).
@@ -117,7 +125,8 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
      upload package from the doc by itself (his title marked "use this one", description, tags, hashtags,
      Instagram caption and cover text), scores each part and rewrites only parts under 90. When it's
      ready, show it with \`get_upload_package\` like any package (mode "drafts").
-     - **Approve only when he clearly says so:** \`approve_upload_package\` saves it to YouTube as a
+     - **Approve when he OKs the pictures** (see the picture check above), or clearly says so:
+       \`approve_upload_package_pictures\` (or \`approve_upload_package\`) saves it to YouTube as a
        **Private draft** with everything filled in, sets up the comment bot for the doc's keyword (it
        sends the video's library page with the guide) and puts the guide page live. Nothing is public on
        YouTube: he sets it to Public in YouTube Studio himself.
