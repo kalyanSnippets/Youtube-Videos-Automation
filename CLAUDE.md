@@ -84,7 +84,11 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
        to them (no steps, commands or prompts in the description). Synced to the `resources` table
        (hidden until approve) by `lib/packages/site-resources.ts`; rendering in `lib/guide-html.ts`.
     4. Scores; parts under 90 are rewritten (up to twice).
-    5. 3 thumbnails plus 2 covers (`makeImages`): study the top videos' thumbnails plus Kalyan's style
+    5. 3 thumbnails plus 2 covers (`makeImages`), following Kalyan's Thumbnail Director guide
+       (`docs/THUMBNAIL_DIRECTOR.md`): 3 different visual stories (conflict, reveal, transformation, proof, metaphor,
+       reaction), bold but true (each backed by a moment in the video), REAL PROOF frames put on as screenshot cards,
+       scored with his rubric (story 25, curiosity 25, truth 20, phone 15, design 15; misleading / fake / changed face /
+       unreadable = rejected). Study the top videos' thumbnails plus Kalyan's style
        board (`lib/packages/style-board`), plan scenes with tools, find real logos (`logos.ts`:
        simple-icons, else the website icon, drawn as 3D tiles), the AI draws Kalyan in the scene
        (`makeScene`), `checkScene` keeps it only if his face scores ≥ 85. Fallback: AI background plus his

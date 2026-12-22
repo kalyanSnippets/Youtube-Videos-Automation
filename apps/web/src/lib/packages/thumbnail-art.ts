@@ -43,6 +43,46 @@ export interface ArtInput {
   /** Scene mode: the background is a finished AI scene with Kalyan in it; only the words go on, in `textArea`. */
   scene?: boolean;
   textArea?: "top" | "left" | "right";
+  /**
+   * REAL PROOF: a real frame of the video (data: URL), shown as a tilted screenshot card under the words on the text
+   * side (thumbnails with a side layout). Never redrawn by the AI.
+   */
+  proof?: string | null;
+}
+
+/** A real frame as a screenshot card: white border, rounded corners, shadow, slightly tilted. */
+async function proofLayer(dataUrl: string, box: { x: number; y: number; w: number; h: number }, w: number, h: number, tilt: number): Promise<OverlayOptions | null> {
+  const img = sharp(fromDataUrl(dataUrl));
+  const m = await img.metadata();
+  if (!m.width || !m.height) return null;
+  const border = Math.round(Math.min(box.w, box.h) * 0.025);
+  // Fit inside the box (tall frames stay tall), leaving room for the border.
+  const scale = Math.min((box.w - border * 2) / m.width, (box.h - border * 2) / m.height);
+  const iw = Math.max(1, Math.round(m.width * scale));
+  const ih = Math.max(1, Math.round(m.height * scale));
+  const cw = iw + border * 2;
+  const ch = ih + border * 2;
+  const r = Math.round(border * 1.6);
+  const inner = await img.resize(iw, ih).png().toBuffer();
+  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${iw}" height="${ih}"><rect width="${iw}" height="${ih}" rx="${Math.round(r * 0.6)}"/></svg>`);
+  const rounded = await sharp(inner).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+  const card = await sharp({ create: { width: cw, height: ch, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([
+      { input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}"><rect width="${cw}" height="${ch}" rx="${r}" fill="#ffffff"/></svg>`), left: 0, top: 0 },
+      { input: rounded, left: border, top: border },
+    ])
+    .png()
+    .toBuffer();
+  const pad = Math.round(Math.max(cw, ch) * 0.12);
+  const shadow = await sharp({ create: { width: cw + pad * 2, height: ch + pad * 2, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}"><rect width="${cw}" height="${ch}" rx="${r}" fill="rgba(0,0,0,0.65)"/></svg>`), left: pad, top: pad + Math.round(border * 1.5) }])
+    .blur(Math.max(1, pad / 3))
+    .png()
+    .toBuffer();
+  const withShadow = await sharp(shadow).composite([{ input: card, left: pad, top: pad }]).png().toBuffer();
+  const rotated = await sharp(withShadow).rotate(tilt, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const rm = await sharp(rotated).metadata();
+  return clipped(rotated, rm.width!, rm.height!, box.x + box.w / 2 - rm.width! / 2, box.y + box.h / 2 - rm.height! / 2, w, h);
 }
 
 const SIZE = { thumbnail: { w: 1280, h: 720 }, cover: { w: 1080, h: 1920 } } as const;
@@ -278,14 +318,22 @@ async function sceneWords(input: ArtInput, w: number, h: number, accent: string)
     if (label) out.push({ input: await tagLayer(w, h, label, w / 2, input.kind === "cover" ? h * 0.3 : h * 0.9, input.kind === "cover" ? h * 0.05 : h * 0.09, accent, w * 0.6), left: 0, top: 0 });
   } else {
     const boxW = w * 0.44;
-    const box = { x: area === "left" ? w * 0.04 : w - boxW - w * 0.04, y: h * 0.1, w: boxW, h: h * (tag ? 0.62 : 0.78) };
-    const t = await textBlock({ w, h, box, align: area, text: text || big, highlight: input.highlight, accent, maxLines: 3 });
+    const proof = input.kind === "thumbnail" ? input.proof : null;
+    // With a real proof card, the words take the top of the side and the card the rest.
+    const box = { x: area === "left" ? w * 0.04 : w - boxW - w * 0.04, y: h * (proof ? 0.05 : 0.1), w: boxW, h: h * (proof ? 0.3 : tag ? 0.62 : 0.78) };
+    const t = await textBlock({ w, h, box, align: area, text: text || big, highlight: input.highlight, accent, maxLines: proof ? 2 : 3 });
     out.push({ input: t.svg, left: 0, top: 0 });
+    let below = t.used.y + t.used.h;
     if (tag) {
       const cx = area === "left" ? t.used.x + Math.min(t.used.w, w * 0.36) / 2 : t.used.x + t.used.w - Math.min(t.used.w, w * 0.36) / 2;
       out.push({ input: await tagLayer(w, h, tag, cx, t.used.y + t.used.h + h * 0.08, h * 0.09, accent, w * 0.4), left: 0, top: 0 });
+      below += h * 0.14;
     }
-    if (input.arrow) {
+    if (proof) {
+      const card = await proofLayer(proof, { x: box.x, y: below + h * 0.03, w: boxW, h: h * 0.97 - below - h * 0.03 }, w, h, area === "left" ? -4 : 4);
+      if (card) out.push(card);
+    }
+    if (input.arrow && !proof) {
       const sx = area === "left" ? t.used.x + t.used.w + w * 0.015 : t.used.x - w * 0.015;
       out.push({ input: arrowLayer(w, h, sx, t.used.y + t.used.h * 0.3, area === "left" ? w * 0.56 : w * 0.44, h * 0.6), left: 0, top: 0 });
     }
@@ -338,14 +386,18 @@ export async function composeArt(input: ArtInput): Promise<string> {
       add(await clipped(f.buf, f.w, f.h, left, h - f.h + f.pad, w, h));
       const words = text || big;
       const boxW = w * 0.52;
-      const box = { x: textSide === "left" ? w * 0.045 : w - boxW - w * 0.045, y: h * 0.1, w: boxW, h: h * (tag ? 0.62 : 0.78) };
-      const t = await textBlock({ w, h, box, align: textSide, text: words, highlight: input.highlight, accent, maxLines: 3 });
+      const proof = input.proof ?? null;
+      const box = { x: textSide === "left" ? w * 0.045 : w - boxW - w * 0.045, y: h * (proof ? 0.05 : 0.1), w: boxW, h: h * (proof ? 0.3 : tag ? 0.62 : 0.78) };
+      const t = await textBlock({ w, h, box, align: textSide, text: words, highlight: input.highlight, accent, maxLines: proof ? 2 : 3 });
       layers.push({ input: t.svg, left: 0, top: 0 });
+      let below = t.used.y + t.used.h;
       if (tag) {
         const tagCx = textSide === "left" ? t.used.x + Math.min(t.used.w, w * 0.4) / 2 : t.used.x + t.used.w - Math.min(t.used.w, w * 0.4) / 2;
         layers.push({ input: await tagLayer(w, h, tag, tagCx, t.used.y + t.used.h + h * 0.08, h * 0.09, accent, w * 0.44), left: 0, top: 0 });
+        below += h * 0.14;
       }
-      if (input.arrow) {
+      if (proof) add(await proofLayer(proof, { x: box.x, y: below + h * 0.03, w: boxW * 0.9, h: h * 0.97 - below - h * 0.03 }, w, h, textSide === "left" ? -4 : 4));
+      if (input.arrow && !proof) {
         const sx = textSide === "left" ? t.used.x + t.used.w + w * 0.015 : t.used.x - w * 0.015;
         const ex = textSide === "left" ? w * 0.6 : w * 0.4;
         layers.push({ input: arrowLayer(w, h, sx, t.used.y + t.used.h * 0.3, ex, h * 0.62), left: 0, top: 0 });

@@ -410,8 +410,20 @@ export interface ToolMention {
   domain: string | null;
 }
 
+/** The storytelling mechanism a concept uses (Kalyan's Thumbnail Director, docs/THUMBNAIL_DIRECTOR.md). */
+export type ThumbMechanism = "conflict" | "reveal" | "transformation" | "proof" | "metaphor" | "reaction";
+
 export interface ImageIdea {
   kind: "thumbnail" | "cover";
+  /** Short concept name, e.g. "THE CHALLENGER". */
+  concept: string;
+  mechanism: ThumbMechanism;
+  /** What the viewer wants to know after seeing it. */
+  curiosity: string;
+  /** What in the video backs the picture's claim (bold but true). */
+  evidence: string;
+  /** REAL PROOF: a frame of the video (seconds) shown on the thumbnail as a real screenshot card, or null. */
+  proofAt: number | null;
   /** The creative scene: what Kalyan is doing with the tools (e.g. a tug of war between two icons). */
   scene: string;
   /** Tool names whose real logos appear in this picture (from the package's tool list). */
@@ -442,8 +454,11 @@ export interface ImageIdea {
 }
 
 const IDEAS_SHAPE = `{"study":["what the top thumbnails on this topic do: 3-6 short points"],
+"video":{"surprise":"what is genuinely surprising","mainCharacter":"who or what","tension":"conflict / transformation / breakthrough / result in the video","reasonToClick":"the strongest reason"},
 "tools":[{"name":"Kimi","domain":"kimi.com"}],
-"ideas":[{"kind":"thumbnail|cover","scene":"the creative scene with Kalyan and the tools","icons":["Kimi"],"textArea":"top|left|right","layout":"face-center|face-right|face-left","bigWord":"1-2 giant words or null",
+"ideas":[{"kind":"thumbnail|cover","concept":"THE CHALLENGER","mechanism":"conflict|reveal|transformation|proof|metaphor|reaction",
+"curiosity":"what the viewer wants to know","evidence":"what in the video backs the claim (moment + time)","proofAt":seconds of a real frame to show as a screenshot card, or null,
+"scene":"the creative scene with Kalyan and the tools","icons":["Kimi"],"textArea":"top|left|right","layout":"face-center|face-right|face-left","bigWord":"1-2 giant words or null",
 "text":"2-5 word hook","highlight":"ONE word of text or null","tag":"short slanted label or null","arrow":true|false,
 "face":photo index or null,"accent":"#RRGGBB","background":"background-only brief","frameAt":seconds or null,"why":"which pattern it uses"}]}`;
 
@@ -467,8 +482,11 @@ export async function planImages(
     /** Screenshots of thumbnails Kalyan likes (his style board). */
     styleBoard?: string[];
     feedback?: string;
+    /** The YouTube description and the timed transcript, so the concepts come from what the video really says. */
+    description?: string;
+    transcript?: PackageTranscript | null;
   },
-): Promise<{ study: string[]; tools: ToolMention[]; ideas: ImageIdea[] }> {
+): Promise<{ study: string[]; video: Record<string, string> | null; tools: ToolMention[]; ideas: ImageIdea[] }> {
   const covers = p.meta.platforms.includes("instagram") ? 2 : 0;
   const board = p.styleBoard ?? [];
   const images = [...board, ...p.refs.map((r) => r.thumb), ...p.frames.map((f) => f.dataUrl), ...p.faces];
@@ -478,21 +496,53 @@ export async function planImages(
   const refLines = list("TOP VIDEO", p.refs.map((r) => `"${r.title}" by ${r.channel}, ${r.views.toLocaleString("en")} views, ${r.vsNormal.toFixed(1)}x their normal${r.isShort ? " (Short)" : ""}`));
   const frameLines = list("FRAME", p.frames.map((f) => `at ${clock(f.at)}`));
   const faceLines = list("FACE PHOTO", p.faces.map((_, i) => `photo ${i}`));
-  const { value } = await askJson<{ study: string[]; tools?: ToolMention[]; ideas: ImageIdea[] }>({
+  const { value } = await askJson<{ study: string[]; video?: Record<string, string>; tools?: ToolMention[]; ideas: ImageIdea[] }>({
     db,
     kind: "writing",
     task: "UPLOAD_PACKAGE_IMAGE_IDEAS",
-    system: `Plan the pictures: 3 YouTube thumbnails (16:9) and ${covers} Instagram Reel covers (9:16) that get the most clicks.
-Kalyan's STYLE (his style board is attached first; match it): his face big, with a strong expression (shocked, serious,
-excited, smirk); a giant word behind his head ("MASTER", "SOCIAL MEDIA", "INSANE AGENTS"); glossy 3D app icons of the
-tools floating around him (Claude, ChatGPT, Instagram…); dark cinematic backgrounds with rim light; very few words in a
-heavy condensed font, plus a small slanted tag ("WHO WINS?", "FULL TUTORIAL", "THE TRUTH"); sometimes a hand-drawn arrow.
-THEN study the attached thumbnails of the top-performing videos on this topic (their views are listed): what makes them
-work. Use those patterns with Kalyan's own angle: don't copy any one of them.
-Each idea is different (e.g. tool vs tool "WHO WINS?", "MASTER <tool>", a warning, a big result, before/after).
+    system: `You are the senior Thumbnail Creative Director for AI with Kalyan: visual storyteller, packaging strategist,
+asset researcher and designer. Plan 3 YouTube thumbnails (16:9) and ${covers} Instagram Reel covers (9:16) at the level of the
+best tech / AI creators. Don't decorate the title: turn the video's most interesting idea into a VISUAL STORY that makes
+people click. Every video gets its own concept, composition and palette: never one generic AI template.
+
+1. UNDERSTAND THE VIDEO first (summary, moments, frames): what is genuinely surprising, what problem it solves, who or
+   what is the main character, is there a conflict / transformation / breakthrough / comparison / unexpected result,
+   what evidence the video shows, and the strongest reason to click. The video is the source of truth.
+2. STUDY the attached top-performing thumbnails on this topic (views listed) and Kalyan's style board: main visual story,
+   subject size and position, typography, lighting and contrast, curiosity gap, expression, logos, how the thumbnail
+   adds to the title, why it reads at a tiny size. Adapt techniques, never copy one.
+3. THREE GENUINELY DIFFERENT STORIES (not colour variations). For each pick the mechanism that fits the content:
+   conflict = a meaningful rivalry / challenge / disruption (e.g. the new tool cracking an old one's logo);
+   reveal = something surprising or hidden the viewer wants explained;
+   transformation = before → after, input → output, problem → solution;
+   proof = a REAL result from the video (frame, interface, code, number) as the hero;
+   metaphor = a cinematic analogy that makes a technical idea instantly clear;
+   reaction = Kalyan's natural, expressive reaction to the thing.
+   Don't force every idea into a battle or a shocked face. Use at least 2 different mechanisms across the 3 thumbnails.
+4. BOLD BUT TRUE: dramatic packaging is wanted ("DESTROYED", a cracking logo, a showdown) ONLY when the video really
+   delivers it (a real comparison, a real result). Never promise a result, comparison or feature the video doesn't have;
+   evidence must name the moment that backs each claim.
+5. REAL ASSETS ONLY: tool logos are the real ones (found by the site); proof uses a real frame of the video (proofAt), put
+   on the picture by the site as a screenshot card: never ask the image model to draw an interface, code, chart or number.
+   Don't show another real person or imply their endorsement.
+6. ART DIRECTION: one strong focal point, large recognisable subjects, purposeful dramatic light, clear separation from the
+   background, foreground / middle / background depth, a palette chosen for THIS topic, deliberate empty space for words.
+   Avoid: generic glowing robots and circuit boards, random floating logos, crowded layouts, tiny screenshots, too many
+   arrows / glows / gradients, template-looking type. Words: 1-5 powerful ones that ADD to the title, never repeat it.
+7. COVERS: art-direct each Reel cover as its own vertical story (not a crop of a thumbnail).
+
+Kalyan's STYLE (his style board is attached first): his face big with a real expression (shocked, serious, excited,
+smirk), a giant word behind his head, glossy 3D app icons of the tools, cinematic light with rim light, very few words in
+a heavy condensed font, sometimes a small slanted tag ("WHO WINS?", "THE TRUTH") or a hand-drawn arrow.
+Fields:
+- video (once): your read of the video (step 1).
+- concept: a short name ("THE CHALLENGER", "THE REVEAL", "THE PROOF"). mechanism: one of the six. curiosity: the question
+  in the viewer's head. evidence: the moment in the video (with its time) that backs the picture.
+- proofAt: for a proof idea (or any idea where a real result helps), the seconds of the frame that shows the real result
+  clearly; the site puts it on the thumbnail as a tilted screenshot card next to the words. null otherwise. Thumbnails only.
 - tools (once, for the whole package): every AI tool / app / brand the video is about, with its official website.
   Their REAL logos are found by the site and given to the image model as glossy 3D app icons.
-- scene: a creative, story-telling scene with Kalyan DOING something with the tools, the way top creators do:
+- scene: the concept as a creative, story-telling scene with Kalyan DOING something with the tools, the way top creators do:
   e.g. Claude vs ChatGPT → "Kalyan in the middle, straining in a tug of war, a thick rope between a giant glossy 3D Claude
   icon on the left and a ChatGPT icon on the right"; a Kimi tutorial → "Kalyan holding a floating glossy 3D Kimi icon
   above his open palm, looking at the camera with a confident smirk"; a warning → "Kalyan shocked, hands on his head, a
@@ -518,6 +568,8 @@ Each idea is different (e.g. tool vs tool "WHO WINS?", "MASTER <tool>", a warnin
 - frameAt: the video frame that best shows the topic (used as a reference for the background), or null.
 - why: which top-creator pattern it uses, in a few words.`,
     user: `Video title: ${p.title}\nCover text idea: ${p.coverText}\nSummary: ${p.analysis.summary}
+Takeaways: ${p.analysis.takeaways.join("; ") || "none"}
+Key moments: ${p.analysis.keyMoments.map((m) => `${clock(m.at)} ${m.label}`).join("; ") || "none"}${p.description ? `\nYouTube description:\n${p.description.slice(0, 1500)}` : ""}${p.transcript ? `\nTranscript (timed):\n${timedTranscript(p.transcript, 8000)}` : ""}
 Striking moments: ${p.analysis.thumbnailMoments.map((m) => `${clock(m.at)} ${m.why}`).join("; ") || "none"}
 
 Attached pictures, in order:
@@ -529,8 +581,11 @@ ${[boardLines, refLines, frameLines, faceLines].filter(Boolean).join("\n") || "n
       const t = v.ideas.filter((i) => i?.kind === "thumbnail").length;
       const c = v.ideas.filter((i) => i?.kind === "cover").length;
       if (t < 3 || c < covers) return `give 3 thumbnails and ${covers} covers`;
+      const kinds = new Set(v.ideas.filter((i) => i?.kind === "thumbnail").map((i) => i.mechanism));
+      if (kinds.size < 2) return "use at least 2 different mechanisms across the 3 thumbnails (they must be different stories)";
       for (const i of v.ideas) {
         if (!str(i.background) || !str(i.scene)) return "every idea needs a scene and a background";
+        if (!str(i.concept) || !str(i.evidence)) return "every idea needs a concept name and the evidence from the video that backs it";
         if (!str(i.text) && !str(i.bigWord)) return "every idea needs text or a bigWord";
         if (str(i.text) && i.text.trim().split(/\s+/).length > 6) return `"${i.text}" is too long: 2-5 words`;
         if (str(i.bigWord) && i.bigWord!.replace(/\s/g, "").length > 16) return `bigWord "${i.bigWord}" is too long: 1-2 short words`;
@@ -538,8 +593,14 @@ ${[boardLines, refLines, frameLines, faceLines].filter(Boolean).join("\n") || "n
       return null;
     },
   });
+  const MECHANISMS: ThumbMechanism[] = ["conflict", "reveal", "transformation", "proof", "metaphor", "reaction"];
   const clean = (i: ImageIdea): ImageIdea => ({
     kind: i.kind,
+    concept: str(i.concept) ? i.concept.trim().slice(0, 60) : "",
+    mechanism: MECHANISMS.includes(i.mechanism) ? i.mechanism : "reaction",
+    curiosity: str(i.curiosity) ? i.curiosity.trim() : "",
+    evidence: str(i.evidence) ? i.evidence.trim() : "",
+    proofAt: i.kind === "thumbnail" && typeof i.proofAt === "number" && i.proofAt >= 0 ? i.proofAt : null,
     scene: str(i.scene) ? i.scene.trim() : "",
     icons: arr(i.icons) ? i.icons.map(String).filter(Boolean).slice(0, 3) : [],
     textArea: i.kind === "cover" || i.layout === "face-center" ? "top" : i.textArea === "left" || i.textArea === "right" ? i.textArea : i.layout === "face-left" ? "right" : "left",
@@ -560,7 +621,8 @@ ${[boardLines, refLines, frameLines, faceLines].filter(Boolean).join("\n") || "n
     .filter((t) => str(t?.name))
     .map((t) => ({ name: t.name.trim(), domain: str(t.domain) ? t.domain!.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "") : null }))
     .slice(0, 8);
-  return { study: arr(value.study) ? value.study.map(String).filter(Boolean).slice(0, 6) : [], tools, ideas };
+  const video = value.video && typeof value.video === "object" ? Object.fromEntries(Object.entries(value.video).map(([k, v]) => [k, String(v)])) : null;
+  return { study: arr(value.study) ? value.study.map(String).filter(Boolean).slice(0, 6) : [], video, tools, ideas };
 }
 
 /** The image model makes only the background; the face and the words are added on top by the site. */
@@ -628,25 +690,57 @@ if no logo was expected. problems: what changed or looks wrong (also AI glitches
   return value;
 }
 
-const IMAGE_REVIEW_SHAPE = `{"scores":[{"index":0,"score":0-100,"notes":["..."]}],"best":{"thumbnail":index,"cover":index or null}}`;
+const IMAGE_REVIEW_SHAPE = `{"scores":[{"index":0,"rubric":{"story":0-25,"curiosity":0-25,"truth":0-20,"mobile":0-15,"design":0-15},"score":0-100,
+"reject":null or "misleading claim|fake asset|face changed|unreadable: what exactly","notes":["specific, fixable problem"]}],
+"best":{"thumbnail":index,"cover":index or null},"why":"what makes the best thumbnail work, in one sentence"}`;
 
-/** The reviewer looks at the finished pictures: readable at phone size, face clear, matches the title, no AI glitches. */
-export async function reviewImages(db: Database, p: { title: string; images: { kind: string; dataUrl: string }[] }) {
-  const { value } = await askJson<{ scores: { index: number; score: number; notes: string[] }[]; best: { thumbnail: number; cover: number | null } }>({
+export interface ImageReview {
+  scores: { index: number; score: number; rubric?: Record<string, number>; reject?: string | null; notes: string[] }[];
+  best: { thumbnail: number; cover: number | null };
+  why?: string;
+}
+
+/**
+ * The editorial review (Kalyan's Thumbnail Director rubric): visual storytelling 25, curiosity 25, truth / match with the
+ * video 20, mobile readability 15, design 15. A misleading claim, fake asset, changed face or unreadable words is
+ * rejected (score 0) whatever else it scores.
+ */
+export async function reviewImages(
+  db: Database,
+  p: { title: string; images: { kind: string; dataUrl: string; concept?: string; evidence?: string }[]; summary?: string },
+): Promise<ImageReview> {
+  const { value } = await askJson<ImageReview>({
     db,
     kind: "writing",
     task: "UPLOAD_PACKAGE_REVIEW_IMAGES",
-    system: `You review YouTube thumbnails and Instagram covers. Score each 0-100: text readable at phone size and spelled
-right, the face clear with a real expression, one focal point, matches the title without repeating it, no AI glitches
-(extra fingers, warped text, melted faces), and would it win the click next to top tech YouTubers' thumbnails (big
-expressive face, few huge words, glossy 3D tool icons, dark cinematic look). Be strict: 90+ only when it's ready to post as it is. Notes: specific,
-fixable problems only. Pick the best
-thumbnail and the best cover.`,
-    user: `Title: ${p.title}\nImages attached in order: ${p.images.map((im, i) => `${i}=${im.kind}`).join(", ")}`,
+    system: `You are the strict editorial reviewer of AI with Kalyan's YouTube thumbnails and Instagram Reel covers. For each
+picture, view it at full size AND imagine it at phone feed size. Check: is the story understood in one second; does it
+create curiosity without giving everything away; does it match the title and what the video really shows (the concept's
+evidence is given); is the hero visual instantly recognisable; are the logos real and right; are screenshots and claims
+truthful; does Kalyan still look like himself; are the words spelled right, readable and not cropped; does it feel premium
+and original (not a generic AI template); is there enough contrast on a phone; AI glitches (extra fingers, warped text,
+melted faces).
+Score with this rubric: story 0-25 (visual storytelling), curiosity 0-25 (click appeal), truth 0-20 (authentic, matches
+the video), mobile 0-15 (readable small), design 0-15 (distinctive, premium). score = the sum.
+reject: set it (and score 0) for a misleading claim, a fake asset (made-up interface, chart, number or logo), a changed or
+distorted face, or unreadable / misspelled words, whatever the rest scores. Else null.
+Be strict: 90+ only when it's ready to post as it is. Notes: specific, fixable problems only. Pick the best thumbnail and
+the best cover (never a rejected one if another exists) and say in "why" what makes the best thumbnail work. The score is
+your editorial judgment, not a predicted click rate.`,
+    user: `Title: ${p.title}${p.summary ? `\nWhat the video shows: ${p.summary}` : ""}
+Images attached in order:
+${p.images.map((im, i) => `${i} = ${im.kind}${im.concept ? `, concept "${im.concept}"` : ""}${im.evidence ? `, backed by: ${im.evidence}` : ""}`).join("\n")}`,
     shape: IMAGE_REVIEW_SHAPE,
     images: p.images.map((im) => im.dataUrl),
     needsImages: true,
     check: (v) => (arr(v?.scores) && v.best && typeof v.best.thumbnail === "number" ? null : "scores and best are required"),
   });
+  for (const s of value.scores) {
+    s.notes = arr(s.notes) ? s.notes.map(String) : [];
+    if (str(s.reject)) {
+      s.notes.unshift(`Rejected: ${s.reject}`);
+      s.score = 0;
+    } else s.reject = null;
+  }
   return value;
 }

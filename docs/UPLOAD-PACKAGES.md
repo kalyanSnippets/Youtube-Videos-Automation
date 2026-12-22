@@ -14,9 +14,11 @@ Video (admin upload or Drive link on Telegram)
     pinned comment, Instagram caption, cover text
   → Hermes writes the resource for each promise (exactly what you promised) as a step-by-step guide
   → every part is scored against the transcript; anything under 90 is rewritten (up to twice) and scored again
-  → thumbnails: studies the top videos on the topic, finds the real tool logos, draws you in a scene with
-    them (ChatGPT images), throws away any picture where your face changed; ChatGPT scores them and makes one more set if the
-    best is under 90
+  → thumbnails (docs/THUMBNAIL_DIRECTOR.md): reads the video, plans 3 different visual stories that the video backs
+    up (conflict, reveal, transformation, proof, metaphor, reaction), puts real proof frames on as screenshot cards,
+    studies the top videos on the topic, finds the real tool logos, draws you in a scene with
+    them (ChatGPT images), throws away any picture where your face changed; scores them with your rubric (story, curiosity, truth,
+    phone, design; misleading or fake = rejected) and makes one more set if the best is under 90
   → Telegram: "ready for your OK" (nothing is uploaded yet)
 You: edit anything, "redo with feedback", pick another picture → Approve & publish
   → the video uploads to YouTube and goes public (or scheduled), the Reel is posted, the guide pages go live on the website
