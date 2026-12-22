@@ -62,14 +62,25 @@ comment-box effect on the CTA only (`r<n>fx_aroll.mp4`). Then plan the stations 
 - Send the video, wait for APPROVE / IMPROVE. After approval: cover, upload package (send viewers to aiwithkalyan.com), setup-guide PDF in `reels/guides/`.
 - Free: no AI-generation credits needed for this style unless the user asks.
 
-## Approved reels go to Drive (rule from 22 Dec 2026, updated)
-- Once the user APPROVES a reel and its setup-guide PDF is made, push BOTH to the Drive folder **"Approved reels"** in the
-  channel's own Google account (folder `1Ox50hy4yJktRw0wfYDrRuBzNUNC86we4`), without being asked:
-  - the final MP4 under its reel name, e.g. `R35_ClaudeFeatures_v2.mp4`
-  - the guide PDF renamed to match, e.g. `R35_ClaudeFeatures_setup_guide.pdf`
-- Upload with the user's own Apps Script uploader (full quality, any size):
-  `set -a; . $S/drive_up.env; set +a; python3 -I .claude/skills/cream-popout/scripts/drive_up.py <file> <name>`
-  `drive_up.env` holds the uploader link and key, lives only in the scratchpad, never in git. If it is gone
-  (new session), ask the user to paste the web-app link again and give them a new key to put in Code.gs.
-- Each upload must end with `DONE fileId ...`; tell the user both files are in the folder, with the folder link.
+## Approved reels go to Drive (rule from 22 Dec 2026, updated: one folder per reel)
+- Once the user APPROVES a reel, without being asked, make a folder inside **"Approved reels"** (the channel's own Google
+  account, folder `1Ox50hy4yJktRw0wfYDrRuBzNUNC86we4`) named `R<n> · <Topic>` (e.g. `R35 · Claude Features`) holding exactly 3 files:
+  1. the final MP4, e.g. `R35_ClaudeFeatures_v2.mp4`
+  2. the setup-guide PDF, e.g. `R35_ClaudeFeatures_setup_guide.pdf`
+  3. the upload package as a **Google Doc**, e.g. `R35_ClaudeFeatures_upload_package`
+     (`md_to_doc_html.py UPLOAD_R<n>.md pkg.html`, then upload it with `--doc`)
+- Commands (uploader v2, the user's own Apps Script; link + key only in `$S/drive_up.env`, never in git):
+  `set -a; . $S/drive_up.env; set +a; U=.claude/skills/cream-popout/scripts/drive_up.py`
+  `python3 -I $U --mkdir "R35 · Claude Features"` → folder id;
+  `python3 -I $U <file> <name> --folder <id>` (add `--doc` for the package); `--list` to check.
+  If `drive_up.env` is gone (new session), ask the user to paste the uploader link; the key is the `var KEY` line in their Code.gs.
+- Every upload must end with `DONE fileId ...`; check with `--list`, then tell the user the folder link.
 - Do not use the Google Drive connector for this: it is signed in to a different account and capped at about 7 MB.
+
+## Upload package must be keyword-led and viral (rule from 22 Dec 2026)
+- Before writing titles, run vidIQ keyword research on the topic; put the table (keyword, overall score, monthly searches,
+  competition) in the package.
+- Every YouTube title starts with a high-scoring keyword, has a curiosity gap, and stays under 60 characters. Give 5, best first,
+  and score them with vidIQ title scoring when credits allow; say so when they don't.
+- The first 2 lines of the description carry the top keywords; tags go highest score first, under 500 characters; hashtags lead
+  with the top keyword. Keep every claim true to the verified facts.
