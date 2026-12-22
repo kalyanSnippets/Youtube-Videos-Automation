@@ -108,3 +108,6 @@ Tell the user about every line you cut. Never change the story silently.
 ## Approved reels go to Drive (rule from 22 Dec 2026)
 - After APPROVE, put the final MP4 in the Drive folder **"Approved reels"** (folder id `1t40PYJWbSH35ki723Hy-JCvK6ix3jsVb`) with the reel's file name (e.g. `R35_ClaudeFeatures_v2.mp4`).
 - The Drive connector only takes files up to about 7 MB, and a full-quality reel is 50–120 MB. When the upload is refused, tell the user straight away and send the file in chat so they can drop it into the folder. Never upload a squeezed low-quality copy unless the user asks for one.
+- Full-size upload: the user's own Apps Script web app (only writes into "Approved reels", needs a secret key). Run
+  `DRIVE_UP_URL=<exec link> DRIVE_UP_KEY=<key> python3 -I .claude/skills/cream-popout/scripts/drive_up.py reels/out/<file>.mp4`.
+  The link and key live only in the scratchpad (`drive_up.env`), never in git.
