@@ -14,6 +14,7 @@ import {
   createUploadPackage,
   deletePackage,
   editContent,
+  postToInstagram,
   redoPart,
   retryPackage,
   type RedoPart,
@@ -58,6 +59,12 @@ export async function startDriveAction(_prev: { error?: string } | undefined, fo
 
 export async function approveAction(id: string, publishAt: string | null): Promise<Result> {
   const r = await guard(() => approvePackage(id, publishAt ? new Date(publishAt) : null));
+  refresh(id);
+  return r.ok ? { ok: true } : r;
+}
+
+export async function postInstagramAction(id: string): Promise<Result> {
+  const r = await guard(() => postToInstagram(id));
   refresh(id);
   return r.ok ? { ok: true } : r;
 }

@@ -145,6 +145,15 @@ export const videoPackages = pgTable(
     /** When to go public (null = straight away on approval). */
     publishAt: timestamp("publish_at", { withTimezone: true }),
     plannedPostId: uuid("planned_post_id"),
+    /**
+     * null = approving publishes everywhere. "draft" = approving uploads to YouTube as Private and the
+     * Instagram Reel waits for "Post to Instagram" ("instagram_now" once that's pressed).
+     */
+    publishMode: varchar("publish_mode", { length: 20 }),
+    /** Kalyan's own upload package (text from the Drive folder's doc): used instead of writing a new one. */
+    sourceDoc: text("source_doc"),
+    /** The Drive video (drive_videos) this package came from. */
+    driveVideoId: uuid("drive_video_id"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

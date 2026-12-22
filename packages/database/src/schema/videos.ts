@@ -170,6 +170,11 @@ export const driveVideos = pgTable("drive_videos", {
   guideData: text("guide_data"),
   /** Tall (Reel/Short) or wide, from Drive's thumbnail; decides the player's shape. */
   portrait: boolean("portrait").notNull().default(true),
+  /** The upload package doc in the video's folder (a Google Doc, or a .md / .txt / .docx file). */
+  packageFileId: varchar("package_file_id", { length: 100 }),
+  packageFileName: varchar("package_file_name", { length: 300 }),
+  /** The Upload Package made from it (video_packages). */
+  videoPackageId: uuid("video_package_id"),
   /** "new" (waiting for OK), "approved" (on the site) or "hidden". */
   status: varchar("status", { length: 20 }).notNull().default("new"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),

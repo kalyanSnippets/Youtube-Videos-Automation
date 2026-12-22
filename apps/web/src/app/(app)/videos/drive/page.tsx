@@ -72,6 +72,13 @@ export default async function DriveVideosPage() {
                       <span className="text-status-warning">No guide found yet (name it like the video, ending in _setup_guide.pdf)</span>
                     )}
                   </p>
+                  {v.videoPackageId ? (
+                    <p className="text-xs">
+                      <a href={`/packages/${v.videoPackageId}`} className="text-accent-cyan">📦 Upload package (YouTube + Instagram) →</a>
+                    </p>
+                  ) : v.packageFileName ? null : (
+                    <p className="text-[11px] text-text-faint">No upload package doc in its folder, so no YouTube / Instagram package.</p>
+                  )}
                   <p className="text-[11px] text-text-faint">Found {indiaTime(v.createdAt)}</p>
                 </div>
               </div>

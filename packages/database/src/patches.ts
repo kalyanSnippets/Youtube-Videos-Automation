@@ -217,10 +217,18 @@ END $$`,
 )`,
   `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_folder_id" varchar(200)`,
   `ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "drive_checked_at" timestamp with time zone`,
+  // 0026: upload packages from the Drive folder (YouTube drafts, Instagram later)
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "package_file_id" varchar(100)`,
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "package_file_name" varchar(300)`,
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "video_package_id" uuid`,
+  `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "publish_mode" varchar(20)`,
+  `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "source_doc" text`,
+  `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "drive_video_id" uuid`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "755c328f515c23fcd64581c09029d989b51cc9cbfbb7b528f1449cba740e5461", createdAt: 1797939458344 },
   { hash: "7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3", createdAt: 1797935723335 },
   { hash: "d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5", createdAt: 1797664478044 },
   { hash: "bd1ff44bba2f60a199e5f04c61ca028f7f0edd564ea02200252917c7e1e3bad2", createdAt: 1796799484236 },

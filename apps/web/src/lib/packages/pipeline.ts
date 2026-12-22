@@ -8,6 +8,7 @@ import {
   analyseVideo,
   announceGate,
   checkScene,
+  importListing,
   makeBackground,
   makeScene,
   planImages,
@@ -183,7 +184,36 @@ async function stepAnalyse(row: PackageRow) {
   );
 }
 
+/** The video's page in the public Video library (packages made from the Drive folder). */
+async function libraryUrl(row: Pick<PackageRow, "driveVideoId">): Promise<string | null> {
+  if (!row.driveVideoId) return null;
+  const [v] = await db.select({ slug: schema.driveVideos.slug }).from(schema.driveVideos).where(eq(schema.driveVideos.id, row.driveVideoId));
+  return v ? `${siteUrl().replace(/\/$/, "")}/library/${v.slug}` : null;
+}
+
+/** Packages from the Drive folder link their keyword to the video's library page (its setup guide). */
+async function docLinks(row: PackageRow, analysis: NonNullable<PackageRow["analysis"]>) {
+  const url = await libraryUrl(row);
+  return url ? analysis.promises.map((p) => ({ keyword: p.keyword, url })) : [];
+}
+
+/** Kalyan's own upload package doc: use his words; the review step rewrites only parts under 90. */
+async function stepImportDoc(row: PackageRow) {
+  const analysis = row.analysis!;
+  const { listing, keywords, label } = await importListing(db, { doc: row.sourceDoc!, libraryUrl: await libraryUrl(row), format: row.format });
+  // The doc's comment keyword counts as a promise, even if the transcript didn't catch it.
+  const have = new Set(analysis.promises.map((p) => p.keyword));
+  const promises = [...analysis.promises, ...keywords.filter((k) => !have.has(k)).map((keyword) => ({ keyword, promised: "the setup guide (from your upload package doc)", at: 0 }))];
+  const content: PackageContent = { ...listing, resources: [] };
+  await save(
+    row.id,
+    { content, analysis: { ...analysis, promises }, title: listing.youtube.title, status: "reviewing" },
+    entry("writing", `Read your upload package doc (${label}). Title: “${listing.youtube.title}”. Keyword${keywords.length === 1 ? "" : "s"}: ${keywords.join(", ") || "none found"}`),
+  );
+}
+
 async function stepWrite(row: PackageRow) {
+  if (row.sourceDoc) return stepImportDoc(row);
   const transcript = row.transcript!;
   const analysis = row.analysis!;
   // Each resource's page on aiwithkalyan.com is decided first, so the description can link to it.
@@ -214,7 +244,7 @@ async function stepReview(row: PackageRow) {
   const firstPass = results.map((r) => r.pass);
   for (let round = 0; results.some((r) => !r.pass) && round < REDO_ROUNDS; round++) {
     const feedback = listingParts.flatMap((part, i) => (results[i]!.pass ? [] : results[i]!.problems.map((p) => `${part} (scored ${results[i]!.score}, needs ${PASS_SCORE}+): ${p}`))).join("\n");
-    const links = await planResourceLinks(row.id, analysis, content);
+    const links = row.sourceDoc ? await docLinks(row, analysis) : await planResourceLinks(row.id, analysis, content);
     const { listing } = await writeListing(db, { meta: meta(row), transcript, analysis, links, siteUrl: siteUrl(), feedback, current: { youtube: content.youtube, instagram: content.instagram, checks: content.checks } });
     content = { ...content, ...listing };
     results = await Promise.all(listingParts.map((part, i) => (results[i]!.pass ? results[i]! : reviewPart(db, { part, data: content[part], transcript, analysis }))));
@@ -523,9 +553,12 @@ function instagramCaption(content: PackageContent): string {
 async function stepPublish(row: PackageRow) {
   const content = row.content!;
   const done: string[] = [];
+  // "draft": YouTube gets a Private upload (a draft) and Instagram waits for "Post to Instagram".
+  const draft = row.publishMode === "draft" || row.publishMode === "instagram_now";
+  const instagramNow = row.publishMode !== "draft";
 
-  // 1. YouTube: upload now if there's no draft yet, then go public.
-  if (row.platforms.includes("youtube") && row.youtubePrivacy !== "public") {
+  // 1. YouTube: upload now if there's no draft yet, then go public (or stay private as a draft).
+  if (row.platforms.includes("youtube") && row.youtubePrivacy !== "public" && !(draft && row.youtubeVideoId)) {
     let videoId = row.youtubeVideoId;
     if (!videoId) {
       if (!(await youtubeConnected())) throw new Error("YouTube isn't connected. Connect it on Comment Bot → Setup, then press Try again.");
@@ -546,13 +579,13 @@ async function stepPublish(row: PackageRow) {
         addLog(row.id, "publish", `Thumbnail not set: ${(e as Error).message}`, false),
       );
     }
-    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content), "public", row.publishAt);
-    await save(row.id, { youtubePrivacy: privacy }, entry("publish", privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt ? indiaTime(row.publishAt) : "?"}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, privacy !== "private"));
-    done.push("YouTube");
+    const { privacy } = await updateYouTubeVideo(videoId, ytMeta(content), draft ? "private" : "public", draft ? null : row.publishAt);
+    await save(row.id, { youtubePrivacy: privacy }, entry("publish", draft ? `Saved on YouTube as a Private draft, with the title, description and tags filled in: studio.youtube.com/video/${videoId}/edit` : privacy === "public" ? `Live on YouTube: youtu.be/${videoId}` : privacy === "scheduled" ? `Scheduled on YouTube for ${row.publishAt ? indiaTime(row.publishAt) : "?"}` : `YouTube kept it ${privacy}. If it says "locked as private", publish it in YouTube Studio (see the note on the page).`, draft || privacy !== "private"));
+    done.push(draft ? "YouTube draft" : "YouTube");
   }
 
   // 2. Instagram Reel (no drafts there, so it's created now).
-  if (row.platforms.includes("instagram") && !row.instagramMediaId) {
+  if (row.platforms.includes("instagram") && !row.instagramMediaId && instagramNow) {
     if (!(await instagramConnected())) throw new Error("Instagram isn't connected. Connect it on Comment Bot → Setup, then press Publish again.");
     const cover = await chosenImage(row.id, "cover");
     const reel = await publishInstagramReel({ videoUrl: signedMediaUrl(row.id, "video"), coverUrl: cover ? signedMediaUrl(row.id, "cover") : null, caption: instagramCaption(content) });
@@ -569,6 +602,34 @@ async function stepPublish(row: PackageRow) {
       videoUrl: fresh?.youtubeVideoId ? `https://youtu.be/${fresh.youtubeVideoId}` : null,
       instagramUrl: fresh?.instagramPermalink ?? null,
     });
+  }
+
+  // Packages from the Drive folder: the guide lives on the video's library page, which goes live now too.
+  if (row.driveVideoId && !content.resources.length && !row.plannedPostId) {
+    const url = await libraryUrl(row);
+    const keywords = (row.analysis?.promises ?? []).map((p) => p.keyword);
+    await db
+      .update(schema.driveVideos)
+      .set({ status: "approved", approvedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(schema.driveVideos.id, row.driveVideoId), inArray(schema.driveVideos.status, ["new"])));
+    if (keywords.length && url) {
+      const [planned] = await db
+        .insert(schema.plannedPosts)
+        .values({
+          label: content.youtube.title.slice(0, 300),
+          youtubeTitle: content.youtube.title.slice(0, 300),
+          instagramCaption: content.instagram.caption,
+          keywords: keywords.join(", ").slice(0, 300),
+          promptName: `${content.youtube.title.slice(0, 160)}: setup guide`,
+          prompt: `Here's the video and my free setup guide, step by step with a PDF: ${url}`,
+          extraLink: url.slice(0, 500),
+        })
+        .returning({ id: schema.plannedPosts.id });
+      await save(row.id, { plannedPostId: planned!.id }, entry("publish", `Comment bot set up for ${keywords.join(", ")}: it sends ${url} once the video syncs from YouTube / Instagram. The guide page is live in your Video library.`));
+      await applyPlannedPosts().catch(() => undefined);
+    } else {
+      await addLog(row.id, "publish", "No comment keyword found, so the comment bot wasn't set up. Add one in Videos.", false);
+    }
   }
 
   if (content.resources.length && !row.plannedPostId) {
@@ -593,8 +654,18 @@ async function stepPublish(row: PackageRow) {
     await applyPlannedPosts().catch(() => undefined);
   }
 
-  await save(row.id, { status: "published", publishedAt: new Date(), lockedUntil: null }, entry("publish", `Published: ${done.join(" + ") || "resource only"}`));
-  await announceGate(db, { title: `✅ Published “${content.youtube.title}”`, path: `${process.env.SITE_URL ?? ""}/packages/${row.id}` }).catch(() => undefined);
+  const waitingInstagram = row.platforms.includes("instagram") && !instagramNow && !row.instagramMediaId;
+  await save(
+    row.id,
+    { status: "published", publishedAt: row.publishedAt ?? new Date(), lockedUntil: null },
+    entry("publish", `Done: ${done.join(" + ") || "nothing new"}${waitingInstagram ? '. The Instagram Reel waits for you: press "Post to Instagram" when you want it live.' : ""}`),
+  );
+  await announceGate(db, {
+    title: draft
+      ? `📝 “${content.youtube.title}”: ${done.length ? done.join(" + ") : "saved"}${waitingInstagram ? ". Instagram waits for your “Post to Instagram”." : "."}`
+      : `✅ Published “${content.youtube.title}”`,
+    path: `${process.env.SITE_URL ?? ""}/packages/${row.id}`,
+  }).catch(() => undefined);
 }
 
 // ------------------------------------------------------------------ the worker
@@ -678,7 +749,15 @@ async function cleanupOldFiles() {
   const old = await db
     .select({ id: schema.videoPackages.id })
     .from(schema.videoPackages)
-    .where(and(eq(schema.videoPackages.status, "published"), lt(schema.videoPackages.publishedAt, new Date(Date.now() - 7 * 86_400_000)), sql`${schema.videoPackages.filePath} IS NOT NULL`));
+    .where(
+      and(
+        eq(schema.videoPackages.status, "published"),
+        lt(schema.videoPackages.publishedAt, new Date(Date.now() - 7 * 86_400_000)),
+        sql`${schema.videoPackages.filePath} IS NOT NULL`,
+        // Keep the file while the Instagram Reel still waits for "Post to Instagram".
+        sql`NOT (${schema.videoPackages.publishMode} = 'draft' AND ${schema.videoPackages.instagramMediaId} IS NULL AND ${schema.videoPackages.platforms} @> '["instagram"]'::jsonb)`,
+      ),
+    );
   for (const p of old) {
     await removePackageFiles(p.id);
     await save(p.id, { filePath: null }, entry("cleanup", "Deleted the video file from the server (7 days after publishing)"));

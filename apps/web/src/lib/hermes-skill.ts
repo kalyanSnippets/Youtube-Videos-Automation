@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.12.0
+version: 1.13.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -112,6 +112,17 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
    - **Approve only when he clearly says so** (PUBLIC write): \`approve_drive_video\` with its
      \`video_id\` (and a new \`title\` / \`summary\` if he gave one). Send him the page link it returns.
      To remove one: action \`unapprove\` (back to waiting) or \`hide\`.
+   - **Reel folders with an upload package doc.** Each reel can have its own folder in that Drive folder:
+     the reel, its setup guide and his upload package doc (\`R34_Rattle_upload_package\`). The site makes an
+     upload package from the doc by itself (his title marked "use this one", description, tags, hashtags,
+     Instagram caption and cover text), scores each part and rewrites only parts under 90. When it's
+     ready, show it with \`get_upload_package\` like any package (mode "drafts").
+     - **Approve only when he clearly says so:** \`approve_upload_package\` saves it to YouTube as a
+       **Private draft** with everything filled in, sets up the comment bot for the doc's keyword (it
+       sends the video's library page with the guide) and puts the guide page live. Nothing is public on
+       YouTube: he sets it to Public in YouTube Studio himself.
+     - The Instagram Reel waits (\`instagram_waiting: true\`). Only when he says to post it:
+       \`post_upload_package_to_instagram\`. It goes live straight away (Instagram has no drafts for apps).
    - A new folder link: \`set_drive_folder\`, then \`check_drive_videos_now\`. The folder must be shared
      as "Anyone with the link: Viewer".
    - The public library is aiwithkalyan.com/library; his admin page is /videos/drive.
