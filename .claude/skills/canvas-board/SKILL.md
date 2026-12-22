@@ -61,3 +61,7 @@ comment-box effect on the CTA only (`r<n>fx_aroll.mp4`). Then plan the stations 
   before (0.5) and after (0.83): target −16 LUFS, peaks ≤ −1.5 dBFS.
 - Send the video, wait for APPROVE / IMPROVE. After approval: cover, upload package (send viewers to aiwithkalyan.com), setup-guide PDF in `reels/guides/`.
 - Free: no AI-generation credits needed for this style unless the user asks.
+
+## Approved reels go to Drive (rule from 22 Dec 2026)
+- After APPROVE, put the final MP4 in the Drive folder **"Approved reels"** (folder id `1t40PYJWbSH35ki723Hy-JCvK6ix3jsVb`) with the reel's file name (e.g. `R35_ClaudeFeatures_v2.mp4`).
+- The Drive connector only takes files up to about 7 MB, and a full-quality reel is 50–120 MB. When the upload is refused, tell the user straight away and send the file in chat so they can drop it into the folder. Never upload a squeezed low-quality copy unless the user asks for one.
