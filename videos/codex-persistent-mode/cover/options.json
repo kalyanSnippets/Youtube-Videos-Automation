@@ -1,0 +1,4 @@
+{"note": "Real frames used for the cover. erase: background left over by the cutout (source px). left/top/width: where the portrait sits on the cover.",
+ "A": {"take": "Teleprompter-2026-20-12_16-20-43.mp4", "frame": 7816, "left": -75, "top": 160, "width": 1156, "erase": [[[180,900],[318,900],[334,980],[345,1040],[300,1046],[250,1054],[180,1075]], [[830,1040],[1080,1040],[1080,1213],[1003,1152],[926,1121],[841,1090]]]},
+ "B": {"take": "d20_1535 (Drive folder, 15-35 take)", "frame": 9048, "left": -157, "top": -276, "width": 1501, "erase": []},
+ "C": {"take": "d20_1544 (Drive folder, 15-44 take)", "frame": 4656, "left": -270, "top": -154, "width": 1382, "erase": [[[0,700],[390,700],[390,1000],[415,1060],[428,1080],[340,1102],[247,1130],[170,1161],[137,1219],[104,1281],[55,1373],[0,1480]]]}}

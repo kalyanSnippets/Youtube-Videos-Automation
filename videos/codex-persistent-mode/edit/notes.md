@@ -29,4 +29,4 @@
 **Fact check (2026-12-21):** steps and usage warning match learn.chatgpt.com/docs/long-running-work and Kalyan's footage. The numbers are from openai.com/index/introducing-gpt-6-3-astra: internal evaluation, difficult math research problems, up to 24h per problem, compared with max effort only. The spoken line "than any other options" is broader than that source.
 
 **Status:** Kalyan approved version 3 on 2026-12-21.
-**Cover (`cover/`):** HIDDEN behind the head, Codex and infinity tiles, CODEX MODE tag; key parts sit inside the 3:4 profile-grid crop. The portrait is frame 6966 of the A-roll, background removed, face not redrawn. Font: Anton (OFL-1.1, npm @fontsource/anton). Rebuild: cutout.py, then render.js.
+**Cover (`cover/`):** HIDDEN behind the head, Codex and infinity tiles, CODEX MODE tag; key parts sit inside the 3:4 profile-grid crop. Kalyan asked for a different face on 2026-12-22; three real frames are in `cover/options.json` (A smile, B shocked, C wide eyes), background removed, face not redrawn. Waiting for the pick. Font: Anton (OFL-1.1, npm @fontsource/anton). Rebuild: cutout.py, then render.js.
