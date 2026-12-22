@@ -12,11 +12,18 @@ def post(params, body=b""):
     q = "&".join(f"{k}={quote(str(v), safe='')}" for k, v in params.items())
     r = subprocess.run(["curl", "-sSL", "--max-time", "600", "-H", "Content-Type: text/plain",
                         "--data-binary", "@-", f"{url}?{q}"], input=body, capture_output=True)
-    try: return json.loads(r.stdout)
+    def fix(o):  # the web app's replies come back double-encoded (UTF-8 read as Latin-1); undo it
+        if isinstance(o, str):
+            try: return o.encode("latin-1").decode("utf-8")
+            except (UnicodeEncodeError, UnicodeDecodeError): return o
+        if isinstance(o, list): return [fix(x) for x in o]
+        if isinstance(o, dict): return {k: fix(v) for k, v in o.items()}
+        return o
+    try: return fix(json.loads(r.stdout))
     except Exception: sys.exit("bad reply: " + r.stdout[:300].decode(errors="replace") + r.stderr.decode()[:300])
 
 a = sys.argv[1:]
-if a and a[0] == "--list": print(json.dumps(post({"action": "list"}), indent=1)); sys.exit()
+if a and a[0] == "--list": print(json.dumps(post({"action": "list"}), indent=1, ensure_ascii=False)); sys.exit()
 if a and a[0] == "--mkdir": print(json.dumps(post({"action": "mkdir", "name": a[1]}))); sys.exit()
 if a and a[0] == "--move": print(json.dumps(post({"action": "move", "fileId": a[1], "folderId": a[2]}))); sys.exit()
 
