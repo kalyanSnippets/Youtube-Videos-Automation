@@ -224,10 +224,48 @@ END $$`,
   `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "publish_mode" varchar(20)`,
   `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "source_doc" text`,
   `ALTER TABLE "video_packages" ADD COLUMN IF NOT EXISTS "drive_video_id" uuid`,
+  // 0027: Thumbnail Studio (any YouTube link → 3 thumbnail concepts)
+  `CREATE TABLE IF NOT EXISTS "thumbnail_images" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"job_id" uuid NOT NULL,
+	"kind" varchar(20) NOT NULL,
+	"data" text NOT NULL,
+	"prompt" text,
+	"chosen" boolean DEFAULT false NOT NULL,
+	"review" jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);`,
+  `CREATE TABLE IF NOT EXISTS "thumbnail_jobs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"youtube_id" varchar(20) NOT NULL,
+	"title" varchar(300) DEFAULT '' NOT NULL,
+	"description" text,
+	"notes" text,
+	"status" varchar(20) DEFAULT 'queued' NOT NULL,
+	"video" jsonb,
+	"transcript" jsonb,
+	"analysis" jsonb,
+	"feedback" text,
+	"error" text,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"log" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"applied_image_id" uuid,
+	"applied_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);`,
+  `DO $$ BEGIN
+ ALTER TABLE "thumbnail_images" ADD CONSTRAINT "thumbnail_images_job_id_thumbnail_jobs_id_fk" FOREIGN KEY ("job_id") REFERENCES "public"."thumbnail_jobs"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;`,
+  `CREATE INDEX IF NOT EXISTS "thumbnail_images_job_idx" ON "thumbnail_images" USING btree ("job_id");`,
+  `CREATE INDEX IF NOT EXISTS "thumbnail_jobs_status_idx" ON "thumbnail_jobs" USING btree ("status");`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "62719ab46a047d4cef5f6cac4a9ee4eaae15e7e92aaa67c03a36a8d5d5a22c30", createdAt: 1797943915375 },
   { hash: "755c328f515c23fcd64581c09029d989b51cc9cbfbb7b528f1449cba740e5461", createdAt: 1797939458344 },
   { hash: "7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3", createdAt: 1797935723335 },
   { hash: "d779063da55f9f07160f262f3c34f5427b16b34035593726410077dd112d0cb5", createdAt: 1797664478044 },

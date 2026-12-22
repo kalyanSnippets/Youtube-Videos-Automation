@@ -7,12 +7,7 @@ import type { PackageContent, PackageLogEntry, PackagePart, PackageReview } from
 import {
   analyseVideo,
   announceGate,
-  checkScene,
   importListing,
-  makeBackground,
-  makeScene,
-  planImages,
-  reviewImages,
   reviewPart,
   writeListing,
   writeResources,
@@ -20,14 +15,12 @@ import {
   type PackageMeta,
 } from "@yaos/agents";
 import { indiaTime } from "@/lib/utils";
-import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, shrinkImage, toJpeg, transcribe } from "./media";
+import { downloadDrive, extractAudio, fileSize, frameAt, packageDir, probeVideo, removePackageFiles, safeExt, sampleFrames, toJpeg, transcribe } from "./media";
 import { instagramConnected, publishInstagramReel, setYouTubeThumbnail, updateYouTubeVideo, uploadYouTubeDraft, youtubeConnected } from "./platforms";
 import { applyPlannedPosts } from "@/lib/upload-packages";
-import { loadFaces } from "./faces";
-import { composeArt } from "./thumbnail-art";
+import { makeImageSet, type ImagesResult } from "./image-maker";
+export type { ImagesResult } from "./image-maker";
 import { sendPicturesForOk } from "./telegram-pictures";
-import { gradientBackground, preview, styleBoard, topThumbnails } from "./thumbnail-refs";
-import { findLogo, icon3D, type Logo } from "./logos";
 import { planResourceLinks, resourceUrl, siteUrl, syncSiteResources, withSlugs } from "./site-resources";
 
 /**
@@ -276,215 +269,37 @@ async function stepReview(row: PackageRow) {
   );
 }
 
-export interface ImagesResult {
-  made: number;
-  failed: string[];
-  faces: number;
-  /** The chosen picture's score per kind (null when it couldn't be scored). */
-  scores: Record<string, number | null>;
-  /** Why the pictures couldn't be scored, if they couldn't. */
-  scoreError: string | null;
-  /** The scorer's notes on the weak pictures, for the next round. */
-  notes: string[];
-}
 
+/** Upload packages: the pictures for a package (its video file, frames and package_images rows). */
 export async function makeImages(row: PackageRow, feedback?: string): Promise<ImagesResult> {
   const content = row.content!;
-  const analysis = row.analysis!;
   const file = row.filePath ?? videoPath(row);
-  const f = await frames(row.id);
-  const faces = await loadFaces();
-  // 1. Study what the top videos on this topic put on their thumbnails.
-  const top = await topThumbnails([analysis.topic, content.youtube.title]).catch((e) => ({ refs: [], note: (e as Error).message }));
-  // 2. Plan: hook text, which face photo, layout, background.
-  const { study, video, tools, ideas } = await planImages(db, {
-    meta: meta(row),
-    analysis,
-    title: content.youtube.title,
-    coverText: content.instagram.coverText,
-    frames: f,
-    faces: await Promise.all(faces.map((x) => preview(x.cutout ?? x.photo))),
-    refs: top.refs,
-    styleBoard: await styleBoard().catch(() => []),
+  return makeImageSet(
+    {
+      dir: packageDir(row.id),
+      meta: meta(row),
+      analysis: row.analysis!,
+      title: content.youtube.title,
+      description: content.youtube.description,
+      coverText: content.instagram.coverText,
+      transcript: row.transcript,
+      frames: await frames(row.id),
+      frameAt: (at) => frameAt(file, at, 1280).catch(() => null),
+      log: (step, message, ok) => addLog(row.id, step, message, ok),
+      save: async (img) => {
+        const [saved] = await db.insert(schema.packageImages).values({ packageId: row.id, ...img }).returning({ id: schema.packageImages.id });
+        return saved!.id;
+      },
+      setReview: async (id, review) => {
+        await db.update(schema.packageImages).set({ review }).where(eq(schema.packageImages.id, id));
+      },
+      choose: async (kind, id) => {
+        await db.update(schema.packageImages).set({ chosen: false }).where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
+        await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, id));
+      },
+    },
     feedback,
-    description: content.youtube.description,
-    transcript: row.transcript,
-  });
-  // A real proof card needs room beside the words: those thumbnails use a side layout.
-  for (const idea of ideas) {
-    if (idea.proofAt == null) continue;
-    if (idea.layout === "face-center") idea.layout = "face-right";
-    if (idea.textArea === "top") idea.textArea = idea.layout === "face-left" ? "right" : "left";
-  }
-  // The tools' REAL logos (open brand-icon library, else their website icon), as glossy 3D app icons.
-  const logos = new Map<string, Logo>();
-  for (const t of tools) {
-    const l = await findLogo(t).catch(() => null);
-    if (l) logos.set(t.name.toLowerCase(), l);
-  }
-  const iconCache = new Map<string, Buffer>();
-  const iconFor = async (name: string, tilt = 0) => {
-    const l = logos.get(name.toLowerCase());
-    if (!l) return null;
-    const key = `${name}:${tilt}`;
-    if (!iconCache.has(key)) iconCache.set(key, await icon3D(l, 512, tilt));
-    return iconCache.get(key)!;
-  };
-  await addLog(
-    row.id,
-    "thumbnails",
-    `${
-      top.refs.length
-        ? `Studied ${top.refs.length} top thumbnails on “${analysis.topic}” (${top.refs.map((r) => r.channel).join(", ")}): ${study.join("; ")}`
-        : `Couldn't study top thumbnails (${top.note ?? "none found"}), so planned from your style board.`
-    }${video?.surprise ? ` The video's hook: ${video.surprise}.` : ""} Concepts: ${ideas.map((i) => `${i.kind === "cover" ? "cover " : ""}${i.concept || "?"} (${i.mechanism})`).join(", ")}. Logos: ${tools.map((t) => `${t.name} ${logos.has(t.name.toLowerCase()) ? "✓" : "(not found)"}`).join(", ") || "none"}.`,
   );
-  // Real photos (not cut-outs) are the face references for the scenes and the face check.
-  const facePhotos = await Promise.all(faces.slice(0, 3).map((x) => preview(x.photo, 768)));
-  const failed: string[] = [];
-  const made: { id: string; kind: string; dataUrl: string; concept: string; evidence: string }[] = [];
-  let aiDown = false;
-  for (const idea of ideas) {
-    // A sharp frame from the chosen moment, bigger than the analysis frames.
-    const at = idea.frameAt ?? analysis.thumbnailMoments[0]?.at ?? null;
-    const frame = at != null ? await frameAt(file, at, 1280).catch(() => null) : null;
-    const icons = (await Promise.all(idea.icons.map(async (n, i) => ({ name: n, buf: await iconFor(n, idea.icons.length > 1 ? (i ? 10 : -10) : 8) })))).filter(
-      (x): x is { name: string; buf: Buffer } => Boolean(x.buf),
-    );
-    const iconRefs = icons.map((x) => ({ name: x.name, image: `data:image/png;base64,${x.buf.toString("base64")}` }));
-    // REAL PROOF: the actual frame from the video, put on as a screenshot card (never redrawn by the AI).
-    const proof = idea.proofAt != null ? await frameAt(file, idea.proofAt, 1280).catch(() => null) : null;
-    try {
-      let dataUrl: string | null = null;
-      let how = "";
-      // 1. The creative scene: the AI draws Kalyan doing something with the real logos. Kept only if the strict
-      //    face check says it's clearly him (two tries).
-      if (!aiDown && facePhotos.length) {
-        for (let attempt = 0; attempt < 2 && !dataUrl; attempt++) {
-          let scene: { dataUrl: string; label: string };
-          try {
-            scene = await makeScene(db, idea, { faces: facePhotos, icons: iconRefs, frame });
-          } catch (error) {
-            failed.push((error as Error).message);
-            aiDown = true;
-            break;
-          }
-          const checked = await checkScene(db, { image: scene.dataUrl, faces: facePhotos, icons: iconRefs }).catch((e) => ({ sameFace: 0, logosOk: false, problems: [`the check failed: ${(e as Error).message}`] }));
-          if (checked.sameFace >= 85 && checked.logosOk) {
-            dataUrl = await composeArt({ kind: idea.kind, background: scene.dataUrl, scene: true, textArea: idea.textArea, face: null, layout: idea.layout, bigWord: idea.bigWord, text: idea.text, tag: idea.tag, arrow: idea.arrow, highlight: idea.highlight, accent: idea.accent, proof });
-            how = `AI scene (${scene.label}), face check ${checked.sameFace}/100`;
-          } else {
-            await addLog(row.id, "thumbnails", `Threw away a ${idea.kind} scene: face check ${checked.sameFace}/100${checked.logosOk ? "" : ", a logo was wrong"}${checked.problems.length ? ` (${checked.problems.slice(0, 2).join("; ")})` : ""}`, false);
-          }
-        }
-      }
-      // 2. Otherwise: your real cut-out photo, the real 3D logos and the words on an AI background (or a video frame).
-      if (!dataUrl) {
-        let background: string;
-        let soften = false;
-        let label: string;
-        try {
-          if (aiDown) throw new Error("skipped: the picture models failed");
-          const bg = await makeBackground(db, idea, frame);
-          background = bg.dataUrl;
-          label = bg.label;
-        } catch (error) {
-          if (!aiDown) failed.push((error as Error).message);
-          aiDown = true;
-          background = frame ?? f[0]?.dataUrl ?? (await gradientBackground(idea.accent, idea.kind));
-          soften = Boolean(frame ?? f[0]);
-          label = frame ?? f[0] ? "a frame from your video" : "a plain background";
-        }
-        const face = idea.face != null ? faces[idea.face] : undefined;
-        dataUrl = await composeArt({
-          kind: idea.kind,
-          background,
-          softenBackground: soften,
-          face: face?.cutout ?? null,
-          icons: icons.map((x) => x.buf),
-          bigWord: idea.bigWord,
-          text: idea.text,
-          tag: idea.tag,
-          arrow: idea.arrow,
-          highlight: idea.highlight,
-          layout: idea.layout,
-          accent: idea.accent,
-          proof,
-        });
-        how = !faces.length
-          ? `${label}, without your face (add face photos in Settings)`
-          : face && !face.cutout
-            ? `${label}, without your face (open Settings once so your photos get cut out)`
-            : `your real photo on ${label}`;
-      }
-      const [saved] = await db
-        .insert(schema.packageImages)
-        .values({
-          packageId: row.id,
-          kind: idea.kind,
-          data: dataUrl,
-          prompt: [
-            `${idea.concept ? `${idea.concept} (${idea.mechanism}): ` : ""}${[idea.bigWord, idea.text, idea.tag].filter(Boolean).join(" · ")}`,
-            idea.curiosity ? `Curiosity: ${idea.curiosity}` : "",
-            idea.evidence ? `Backed by: ${idea.evidence}` : "",
-            proof ? `Real proof: the frame at ${Math.round(idea.proofAt!)} s of your video` : "",
-            "",
-            idea.scene,
-            idea.why ? `Idea: ${idea.why}` : "",
-            `Made as: ${how}`,
-          ]
-            .filter((l, i) => l || i === 4)
-            .join("\n"),
-        })
-        .returning({ id: schema.packageImages.id });
-      made.push({ id: saved!.id, kind: idea.kind, dataUrl, concept: idea.concept, evidence: idea.evidence });
-    } catch (error) {
-      failed.push((error as Error).message);
-    }
-  }
-  const scores: Record<string, number | null> = {};
-  const notes: string[] = [];
-  let scoreError: string | null = null;
-  if (made.length) {
-    // Smaller JPEG copies: quicker, and well inside the models' picture size limits.
-    const small = await Promise.all(
-      made.map(async (m) => ({ kind: m.kind, concept: m.concept, evidence: m.evidence, dataUrl: await shrinkImage(m.dataUrl, 768, packageDir(row.id)).catch(() => m.dataUrl) })),
-    );
-    const r = await reviewImages(db, { title: content.youtube.title, images: small, summary: analysis.summary }).catch((e) => {
-      scoreError = (e as Error).message;
-      return null;
-    });
-    const scored = new Map<string, number>();
-    if (r) {
-      for (const s of r.scores) {
-        const m = made[s.index];
-        if (!m) continue;
-        scored.set(m.id, s.score);
-        if (s.score < PASS_SCORE) notes.push(...(s.notes ?? []).map((n) => `${m.kind} (scored ${s.score}): ${n}`));
-        const rubric = s.rubric
-          ? `Story ${s.rubric.story ?? "?"}/25 · Curiosity ${s.rubric.curiosity ?? "?"}/25 · Truth ${s.rubric.truth ?? "?"}/20 · Phone ${s.rubric.mobile ?? "?"}/15 · Design ${s.rubric.design ?? "?"}/15`
-          : null;
-        await db
-          .update(schema.packageImages)
-          .set({ review: { score: s.score, notes: [...(rubric ? [rubric] : []), ...(s.notes ?? [])] } })
-          .where(eq(schema.packageImages.id, m.id));
-      }
-      if (r.why) await addLog(row.id, "thumbnails", `Best thumbnail: ${r.why}`);
-    }
-    const kinds = row.platforms.includes("instagram") ? (["thumbnail", "cover"] as const) : (["thumbnail"] as const);
-    for (const kind of kinds) {
-      // The highest-scoring picture of this kind (or the first one when nothing was scored).
-      const chosen = made.filter((m) => m.kind === kind).sort((a, b) => (scored.get(b.id) ?? -1) - (scored.get(a.id) ?? -1))[0] ?? null;
-      scores[kind] = chosen ? (scored.get(chosen.id) ?? null) : null;
-      if (!chosen) continue;
-      await db
-        .update(schema.packageImages)
-        .set({ chosen: false })
-        .where(and(eq(schema.packageImages.packageId, row.id), eq(schema.packageImages.kind, kind)));
-      await db.update(schema.packageImages).set({ chosen: true }).where(eq(schema.packageImages.id, chosen.id));
-    }
-  }
-  return { made: made.length, failed, faces: faces.length, scores, scoreError, notes };
 }
 
 async function stepThumbnails(row: PackageRow) {

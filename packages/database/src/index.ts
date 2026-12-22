@@ -11,4 +11,5 @@ export type {
   PackageResource,
   PackageReview,
   PackageTranscript,
+  ThumbnailJobVideo,
 } from "./schema/packages";

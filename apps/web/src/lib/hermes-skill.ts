@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.14.0
+version: 1.15.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -109,6 +109,16 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
      Nothing is on YouTube or Instagram before this: approving uploads it and makes it live.
    - If YouTube keeps it private ("locked"), tell him to press Public in YouTube Studio; everything
      else is already filled in.
+
+## Thumbnail Studio (any YouTube video)
+5b2. "Make thumbnails for <YouTube link>": \`make_thumbnails\` with the link and any notes he gave (what to
+   show, an idea, what to avoid). It reads the video, plans 3 different visual stories with his Thumbnail
+   Director rules (bold but true, real logos, his real face), scores them, and sends them to his Telegram in
+   5-15 minutes. \`get_thumbnails\` (with job_id) shows progress and the numbered thumbnails.
+   - Changes: \`redo_thumbnails\` with his words. The new ones are sent again.
+   - **Put one on YouTube only when he clearly says so** (PUBLIC write, changes the live thumbnail):
+     \`set_youtube_thumbnail\` with the job and the number. It only works for videos on his channel; for
+     other videos, tell him to download it from the page link.
 
 ## Drive videos → Video library on the website
 5c. Kalyan drops finished videos and their setup guides into one Google Drive folder (same name:

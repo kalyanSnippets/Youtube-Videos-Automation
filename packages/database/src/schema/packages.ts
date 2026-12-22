@@ -183,3 +183,62 @@ export const packageImages = pgTable(
   },
   (t) => ({ packageIdx: index("package_images_package_idx").on(t.packageId, t.kind) }),
 );
+
+/**
+ * Thumbnail Studio (0027): Kalyan pastes any YouTube link and gets 3 thumbnail concepts made with his Thumbnail
+ * Director guide (same picture maker as Upload Packages). He can download one or set it on that YouTube video.
+ */
+export interface ThumbnailJobVideo {
+  channel: string;
+  publishedAt: string | null;
+  durationSec: number;
+  isShort: boolean;
+  /** Whether the transcript came from the captions (his own videos), else only the title, description and notes. */
+  transcriptFrom: "captions" | "none";
+  currentThumb: string | null;
+}
+
+export const thumbnailJobs = pgTable(
+  "thumbnail_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    youtubeId: varchar("youtube_id", { length: 20 }).notNull(),
+    title: varchar("title", { length: 300 }).notNull().default(""),
+    description: text("description"),
+    notes: text("notes"),
+    /** queued → reading → thinking → drawing → ready | failed */
+    status: varchar("status", { length: 20 }).notNull().default("queued"),
+    video: jsonb("video").$type<ThumbnailJobVideo>(),
+    transcript: jsonb("transcript").$type<PackageTranscript>(),
+    analysis: jsonb("analysis").$type<PackageAnalysis>(),
+    /** Feedback for the next round of pictures ("redo"). */
+    feedback: text("feedback"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    log: jsonb("log").$type<PackageLogEntry[]>().notNull().default([]),
+    /** Set when a picture was put on the YouTube video. */
+    appliedImageId: uuid("applied_image_id"),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ statusIdx: index("thumbnail_jobs_status_idx").on(t.status) }),
+);
+
+export const thumbnailImages = pgTable(
+  "thumbnail_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => thumbnailJobs.id, { onDelete: "cascade" }),
+    /** "thumbnail" */
+    kind: varchar("kind", { length: 20 }).notNull(),
+    data: text("data").notNull(),
+    prompt: text("prompt"),
+    chosen: boolean("chosen").notNull().default(false),
+    review: jsonb("review").$type<{ score: number; notes: string[] }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ jobIdx: index("thumbnail_images_job_idx").on(t.jobId) }),
+);

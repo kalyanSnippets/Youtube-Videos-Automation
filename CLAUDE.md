@@ -34,7 +34,7 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 
 ## Current state (Dec 2026)
 - **Menu:** Mission Control, Channel (Videos, Comment Bot, Analytics, Subscribers), Studio
-  (Start New Video, Projects), Settings. Dashboard, Idea Lab, Agent Runs and Motion Templates are
+  (Start New Video, Projects, Upload Packages, Thumbnail Studio), Settings. Dashboard, Idea Lab, Agent Runs and Motion Templates are
   hidden (the routes still exist).
 - **Step 1 · Idea & Research: done, and waiting for Kalyan's feedback.**
   - The topic is optional. With no topic, Hermes picks the hottest AI topics.
@@ -111,6 +111,13 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     `docs/UPLOAD-PACKAGES.md`.
   - Telegram: `make_upload_package`, `get_upload_package` (shows each guide's page and PDF),
     `redo_upload_package_part`, `approve_upload_package`, `retry_upload_package`. Hermes skill 1.11.0.
+- **Thumbnail Studio (Studio → Thumbnail Studio, `/thumbnails`): built, waiting for Kalyan's feedback.** Paste any
+  YouTube link (+ notes): reads the video (captions for his own videos, YouTube's frame grabs), `analyseVideo`, then
+  the shared picture maker `lib/packages/image-maker.ts` (`makeImageSet`, also used by Upload Packages). 3 thumbnails,
+  scored, sent to Telegram; download or "Set as YouTube thumbnail" (own videos, only when he presses it). Code
+  `lib/thumbnail-studio.ts`, tables `thumbnail_jobs` / `thumbnail_images` (migration 0027). Docs
+  `docs/THUMBNAIL-STUDIO.md`. Telegram: `make_thumbnails`, `get_thumbnails`, `redo_thumbnails`,
+  `set_youtube_thumbnail`. Hermes skill 1.15.0.
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).

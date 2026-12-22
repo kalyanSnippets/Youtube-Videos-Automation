@@ -5,6 +5,7 @@ import { COMMENT_RUN } from "@/lib/hosting";
 import { heartbeat, recordEvent } from "@/lib/events";
 import { onNetlify } from "@/lib/hosting";
 import { runDuePackages } from "@/lib/packages/pipeline";
+import { runDueThumbnailJobs } from "@/lib/thumbnail-studio";
 import { maybeScanDrive } from "@/lib/drive-videos";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +31,11 @@ async function run(request: Request) {
   const instagramToken = await settle(() => refreshInstagramTokenIfNeeded());
   // Upload Packages that are mid-way carry on (VPS only: the steps need the video file on this server).
   const packages = onNetlify ? { skipped: "netlify" } : await settle(() => runDuePackages());
+  // Thumbnail Studio jobs that are mid-way carry on (VPS only, like packages).
+  const thumbnails = onNetlify ? { skipped: "netlify" } : await settle(() => runDueThumbnailJobs());
   // The Google Drive folder of finished videos: read every 12 hours (does nothing in between).
   const driveVideos = await settle(() => maybeScanDrive());
-  const result = { at: new Date().toISOString(), stale, youtube, instagramRetries, instagramToken, packages, driveVideos };
+  const result = { at: new Date().toISOString(), stale, youtube, instagramRetries, instagramToken, packages, thumbnails, driveVideos };
   console.log("[comment-bot] run", JSON.stringify(result));
   const errors = [youtube, instagramRetries, instagramToken].map((r) => (r as { error?: string }).error).filter(Boolean) as string[];
   const processed = (youtube as { processed?: Record<string, number> }).processed ?? {};

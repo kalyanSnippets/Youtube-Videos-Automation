@@ -19,7 +19,7 @@ export interface YouTubeMeta {
   categoryId?: string;
 }
 
-async function ytToken(): Promise<string> {
+export async function ytToken(): Promise<string> {
   const conn = await getConnection("YOUTUBE");
   if (!conn) throw new Error("YouTube isn't connected. Connect it on Comment Bot → Setup.");
   return youtubeAccessToken(conn);

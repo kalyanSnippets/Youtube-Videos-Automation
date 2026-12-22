@@ -41,6 +41,7 @@ import { readAttachment, readUpload } from "@/lib/prompt-import";
 import { driveSettings, folderIdFrom, folderUrl, listDriveVideos, scanDriveFolder, setDriveFolder, setDriveVideo, CHECK_EVERY_MS } from "@/lib/drive-videos";
 import { setAttachment } from "@/lib/video-files";
 import { numberedImages } from "@/lib/packages/telegram-pictures";
+import { applyToYouTube as applyStudioThumbnail, createJob as createThumbnailJob, getJob as getThumbnailJob, jobImages, JOB_STATUS, listJobs as listThumbnailJobs, redoJob as redoThumbnailJob } from "@/lib/thumbnail-studio";
 import { approvePackage as approveVideoPackage, approvePictures, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, postToInstagram, redoPart, retryPackage } from "@/lib/packages/core";
 import { STATUS_LABEL as PACKAGE_STATUS } from "@/lib/packages/pipeline";
 import { runVideoSync } from "@/lib/video-sync";
@@ -906,6 +907,62 @@ export const TOOLS: Tool[] = [
       if (!["youtube", "instagram", "resources", "thumbnails"].includes(part)) throw new Error("part must be youtube, instagram, resources or thumbnails");
       await redoPart(str(a.package_id), part, str(a.feedback));
       return { ok: true, next: "Redoing in the background. Check get_upload_package in a couple of minutes." };
+    },
+  },
+  {
+    name: "make_thumbnails",
+    write: true,
+    description:
+      "WRITE: Thumbnail Studio. Make 3 thumbnail concepts for any YouTube video (Kalyan's own or not) with his Thumbnail Director rules. Pass the link and any notes he gave. It reads the video, plans, draws and scores them in the background (5-15 minutes) and sends them to his Telegram. Nothing changes on YouTube.",
+    inputSchema: { type: "object", properties: { url: { type: "string" }, notes: { type: "string" } }, required: ["url"] },
+    async run(a) {
+      const row = await createThumbnailJob({ url: str(a.url), notes: str(a.notes) || null });
+      return { job_id: row.id, link: `${site()}/thumbnails/${row.id}`, next: "Working. The pictures arrive on Telegram in 5-15 minutes; get_thumbnails shows progress." };
+    },
+  },
+  {
+    name: "get_thumbnails",
+    write: false,
+    description: "Read Thumbnail Studio jobs. With job_id: its status, what the video is about, and the thumbnails by number with scores and concepts. Without: the latest jobs.",
+    inputSchema: { type: "object", properties: { job_id: { type: "string" } } },
+    async run(a) {
+      if (!str(a.job_id)) return { jobs: (await listThumbnailJobs(10)).map((j) => ({ job_id: j.id, title: j.title, status: JOB_STATUS[j.status] ?? j.status, video: `https://youtu.be/${j.youtubeId}`, on_youtube: Boolean(j.appliedAt) })) };
+      const j = await getThumbnailJob(str(a.job_id));
+      if (!j) throw new Error("No such thumbnail job");
+      return {
+        job_id: j.id,
+        title: j.title,
+        video: `https://youtu.be/${j.youtubeId}`,
+        status: JOB_STATUS[j.status] ?? j.status,
+        error: j.error,
+        about: j.analysis?.summary ?? null,
+        link: `${site()}/thumbnails/${j.id}`,
+        thumbnails: (await jobImages(j.id)).map((i) => ({ thumbnail: i.number, best: i.chosen, score: i.score, concept: i.concept, on_youtube: i.id === j.appliedImageId })),
+        latest: j.log.slice(-4).map((l) => l.message),
+      };
+    },
+  },
+  {
+    name: "redo_thumbnails",
+    write: true,
+    description: "WRITE: make 3 new thumbnails for a Thumbnail Studio job with Kalyan's feedback (e.g. 'more dramatic', 'my face bigger'). They're sent to Telegram again.",
+    inputSchema: { type: "object", properties: { job_id: { type: "string" }, feedback: { type: "string" } }, required: ["job_id", "feedback"] },
+    async run(a) {
+      await redoThumbnailJob(str(a.job_id), str(a.feedback));
+      return { ok: true, next: "Making new ones (5-15 minutes). They arrive on Telegram." };
+    },
+  },
+  {
+    name: "set_youtube_thumbnail",
+    write: true,
+    description:
+      "WRITE, PUBLIC: put one Thumbnail Studio picture on its YouTube video (changes the live thumbnail; only works for videos on Kalyan's channel). Only when he clearly says to put that number on YouTube.",
+    inputSchema: { type: "object", properties: { job_id: { type: "string" }, thumbnail: { type: "number" } }, required: ["job_id", "thumbnail"] },
+    async run(a) {
+      const n = typeof a.thumbnail === "number" ? Math.round(a.thumbnail) : Number(str(a.thumbnail));
+      if (!Number.isFinite(n)) throw new Error("thumbnail must be a number");
+      const r = await applyStudioThumbnail(str(a.job_id), { number: n });
+      return { ok: true, thumbnail: r.number, video: r.url };
     },
   },
   {
