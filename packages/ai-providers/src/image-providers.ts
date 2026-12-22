@@ -21,7 +21,11 @@ export const IMAGE_VIAS: { id: ImageVia; label: string; defaultModel: string; ke
   { id: "gemini", label: "Google Gemini images (API key)", defaultModel: "gemini-2.5-flash-image", key: "GEMINI_API_KEY" },
 ];
 
-export const DEFAULT_IMAGE_ROUTES: ImageRoute[] = IMAGE_VIAS.map((v) => ({ via: v.id, model: v.defaultModel }));
+/**
+ * Kalyan's choice: pictures come only from his ChatGPT subscription (Hermes's image tool with Codex auth; OpenAI picks
+ * the newest GPT Image engine behind it). The paid API routes stay available in Settings but are off by default.
+ */
+export const DEFAULT_IMAGE_ROUTES: ImageRoute[] = IMAGE_VIAS.filter((v) => v.id === "hermes").map((v) => ({ via: v.id, model: v.defaultModel }));
 
 export function normaliseImageRoutes(raw: unknown): ImageRoute[] {
   if (!Array.isArray(raw)) return DEFAULT_IMAGE_ROUTES;

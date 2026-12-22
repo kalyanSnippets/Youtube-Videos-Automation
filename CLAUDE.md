@@ -94,7 +94,9 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
        (`makeScene`), `checkScene` keeps it only if his face scores ≥ 85. Fallback: AI background plus his
        real cut-out (MediaPipe in the browser, `site_settings.face_cutouts`) plus logos. Words are
        always drawn by the site (`thumbnail-art.ts`, Anton font). Picture models: Settings → AI models
-       → Pictures (Hermes, then OpenAI / Gemini images as backups, `generateImageRouted`). The pictures are
+       → Pictures (`generateImageRouted`). Kalyan's choice: only his ChatGPT subscription (Hermes's image tool,
+       Codex auth, newest GPT Image engine, highest quality). The paid OpenAI / Gemini API routes are off by
+       default and can be added as backups in Settings. The pictures are
        scored (shrunk copies; requests with pictures go to the ChatGPT route first), and one more set is
        made if the best is under 90. If every model refuses the pictures (400 "invalid_params"), `askJson`
        asks again with text only, except where pictures are the point (`needsImages`).
