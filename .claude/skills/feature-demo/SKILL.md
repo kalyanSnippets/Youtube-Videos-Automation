@@ -105,9 +105,14 @@ Tell the user about every line you cut. Never change the story silently.
 - Commit code plus words/face JSON only (never media). Send the video and wait for APPROVE or IMPROVE.
 - After approval, write the setup-guide PDF (`reels/guides/<name>.html` → `node topdf.cjs`) and `UPLOAD_R<n>.md`. The Instagram and YouTube text sends viewers to aiwithkalyan.com and uses the comment keyword.
 
-## Approved reels go to Drive (rule from 22 Dec 2026)
-- After APPROVE, put the final MP4 in the Drive folder **"Approved reels"** (folder id `1t40PYJWbSH35ki723Hy-JCvK6ix3jsVb`) with the reel's file name (e.g. `R35_ClaudeFeatures_v2.mp4`).
-- The Drive connector only takes files up to about 7 MB, and a full-quality reel is 50–120 MB. When the upload is refused, tell the user straight away and send the file in chat so they can drop it into the folder. Never upload a squeezed low-quality copy unless the user asks for one.
-- Full-size upload: the user's own Apps Script web app (only writes into "Approved reels", needs a secret key). Run
-  `DRIVE_UP_URL=<exec link> DRIVE_UP_KEY=<key> python3 -I .claude/skills/cream-popout/scripts/drive_up.py reels/out/<file>.mp4`.
-  The link and key live only in the scratchpad (`drive_up.env`), never in git.
+## Approved reels go to Drive (rule from 22 Dec 2026, updated)
+- Once the user APPROVES a reel and its setup-guide PDF is made, push BOTH to the Drive folder **"Approved reels"** in the
+  channel's own Google account (folder `1Ox50hy4yJktRw0wfYDrRuBzNUNC86we4`), without being asked:
+  - the final MP4 under its reel name, e.g. `R35_ClaudeFeatures_v2.mp4`
+  - the guide PDF renamed to match, e.g. `R35_ClaudeFeatures_setup_guide.pdf`
+- Upload with the user's own Apps Script uploader (full quality, any size):
+  `set -a; . $S/drive_up.env; set +a; python3 -I .claude/skills/cream-popout/scripts/drive_up.py <file> <name>`
+  `drive_up.env` holds the uploader link and key, lives only in the scratchpad, never in git. If it is gone
+  (new session), ask the user to paste the web-app link again and give them a new key to put in Code.gs.
+- Each upload must end with `DONE fileId ...`; tell the user both files are in the folder, with the folder link.
+- Do not use the Google Drive connector for this: it is signed in to a different account and capped at about 7 MB.

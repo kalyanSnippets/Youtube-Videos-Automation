@@ -75,6 +75,14 @@ The cream pop-out look stays; this adds AI-generated clips and a little stock B-
   add a red hand-drawn arrow or circle when it helps. Log source URL + licence in `reels/demo/ASSETS.md`.
 - **Rhythm and motion graphics:** something new every 1–2 s; counters, meters, bursts, flowing blocks, scanning lens, follow-button tap; a sound on every movement.
 
-## Approved reels go to Drive (rule from 22 Dec 2026)
-- After APPROVE, put the final MP4 in the Drive folder **"Approved reels"** (folder id `1t40PYJWbSH35ki723Hy-JCvK6ix3jsVb`) with the reel's file name (e.g. `R35_ClaudeFeatures_v2.mp4`).
-- The Drive connector only takes files up to about 7 MB, and a full-quality reel is 50–120 MB. When the upload is refused, tell the user straight away and send the file in chat so they can drop it into the folder. Never upload a squeezed low-quality copy unless the user asks for one.
+## Approved reels go to Drive (rule from 22 Dec 2026, updated)
+- Once the user APPROVES a reel and its setup-guide PDF is made, push BOTH to the Drive folder **"Approved reels"** in the
+  channel's own Google account (folder `1Ox50hy4yJktRw0wfYDrRuBzNUNC86we4`), without being asked:
+  - the final MP4 under its reel name, e.g. `R35_ClaudeFeatures_v2.mp4`
+  - the guide PDF renamed to match, e.g. `R35_ClaudeFeatures_setup_guide.pdf`
+- Upload with the user's own Apps Script uploader (full quality, any size):
+  `set -a; . $S/drive_up.env; set +a; python3 -I .claude/skills/cream-popout/scripts/drive_up.py <file> <name>`
+  `drive_up.env` holds the uploader link and key, lives only in the scratchpad, never in git. If it is gone
+  (new session), ask the user to paste the web-app link again and give them a new key to put in Code.gs.
+- Each upload must end with `DONE fileId ...`; tell the user both files are in the folder, with the folder link.
+- Do not use the Google Drive connector for this: it is signed in to a different account and capped at about 7 MB.
