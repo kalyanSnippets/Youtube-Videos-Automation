@@ -324,6 +324,31 @@ export async function maybeScanDrive(): Promise<ScanResult | { skipped: string }
   }
 }
 
+export type DriveVideoAction = "approve" | "hide" | "unapprove" | "save";
+
+/** Approve / hide / move back to waiting, and change the title or summary (admin page and Telegram). */
+export async function setDriveVideo(id: string, action: DriveVideoAction, edits: { title?: string; summary?: string | null } = {}): Promise<{ title: string; status: string; slug: string }> {
+  await ensureSchemaPatches();
+  const [row] = await db.select({ status: schema.driveVideos.status }).from(schema.driveVideos).where(eq(schema.driveVideos.id, id));
+  if (!row) throw new Error("That video no longer exists.");
+  const set: Partial<typeof schema.driveVideos.$inferInsert> = { updatedAt: new Date() };
+  if (edits.title !== undefined) {
+    const title = edits.title.trim().slice(0, 300);
+    if (!title) throw new Error("Give the video a title.");
+    set.title = title;
+  }
+  if (edits.summary !== undefined) set.summary = edits.summary?.trim().slice(0, 1000) || null;
+  if (action === "approve") Object.assign(set, { status: "approved", approvedAt: new Date() });
+  if (action === "hide") set.status = "hidden";
+  if (action === "unapprove") set.status = "new";
+  const [saved] = await db
+    .update(schema.driveVideos)
+    .set(set)
+    .where(eq(schema.driveVideos.id, id))
+    .returning({ title: schema.driveVideos.title, status: schema.driveVideos.status, slug: schema.driveVideos.slug });
+  return saved!;
+}
+
 /** Admin list, without the guide bytes. */
 export async function listDriveVideos(): Promise<Omit<DriveVideoRow, "guideData">[]> {
   await ensureSchemaPatches();

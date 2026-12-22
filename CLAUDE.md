@@ -110,6 +110,8 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
   `R34_Rattle_setup_guide.pdf`), and copies the guide. New ones wait for his OK at Videos → Drive videos
   (`/videos/drive`), then show on the public `/library` (plays from Drive, guide to read and download).
   Code `lib/drive-videos.ts`, table `drive_videos` (migration 0025). Docs: `docs/DRIVE-VIDEOS.md`.
+  Telegram: `list_drive_videos`, `check_drive_videos_now`, `approve_drive_video` (also hide / unapprove /
+  rename), `set_drive_folder`. Hermes skill 1.12.0.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 

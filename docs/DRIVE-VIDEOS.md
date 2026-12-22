@@ -21,6 +21,13 @@ them up, waits for his OK, then shows them on the public **Video library** (`/li
 - **Approval:** new videos are "Waiting for your OK" (Mission Control and Telegram get a note). Approve
   shows them on `/library`; "Take off website" and "Hide" remove them.
 
+## From Telegram (Hermes skill 1.12.0)
+- `list_drive_videos`: what's waiting, approved or hidden, with guide links.
+- `check_drive_videos_now`: read the folder now.
+- `approve_drive_video`: approve (only when Kalyan clearly says so), or `hide` / `unapprove` / `save`,
+  with an optional new title and summary.
+- `set_drive_folder`: use a different folder.
+
 ## Public pages
 - `/library`: all approved videos, newest first.
 - `/library/<slug>`: the player, the description, the guide shown on the page, and a download button.

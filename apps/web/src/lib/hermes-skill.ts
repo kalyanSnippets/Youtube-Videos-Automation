@@ -6,7 +6,7 @@
 export const HERMES_SKILL = `---
 name: kalyan-os
 description: Run Kalyan's YouTube and Instagram workflow (ideas, scripts, upload packages, prompts/resources on videos, the comment bot, comments and analytics) through the AI with Kalyan OS tools. Use for anything about his videos, channel, comments, viewers, prompts, resources or the Studio.
-version: 1.11.0
+version: 1.12.0
 metadata:
   hermes:
     tags: [youtube, instagram, creator, automation]
@@ -101,6 +101,20 @@ Kalyan's rules and the creators he follows live in Settings → Step rules
      Nothing is on YouTube or Instagram before this: approving uploads it and makes it live.
    - If YouTube keeps it private ("locked"), tell him to press Public in YouTube Studio; everything
      else is already filled in.
+
+## Drive videos → Video library on the website
+5c. Kalyan drops finished videos and their setup guides into one Google Drive folder (same name:
+   \`R34_Rattle_v2.mp4\` + \`R34_Rattle_setup_guide.pdf\`). The site checks it every 12 hours; new ones
+   wait for his OK, and you get a note.
+   - "What's waiting?" / "any new Drive videos?": \`list_drive_videos\` (status \`new\`). Show each title,
+     the short description, and whether it has a guide (link the guide).
+   - "I just added one": \`check_drive_videos_now\`, then show what was found.
+   - **Approve only when he clearly says so** (PUBLIC write): \`approve_drive_video\` with its
+     \`video_id\` (and a new \`title\` / \`summary\` if he gave one). Send him the page link it returns.
+     To remove one: action \`unapprove\` (back to waiting) or \`hide\`.
+   - A new folder link: \`set_drive_folder\`, then \`check_drive_videos_now\`. The folder must be shared
+     as "Anyone with the link: Viewer".
+   - The public library is aiwithkalyan.com/library; his admin page is /videos/drive.
 
 ## Workflow: after the video (post-production)
 6. **Went live.** When he says he posted (or the hourly check finds it): \`sync_videos_now\`, then

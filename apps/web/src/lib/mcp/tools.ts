@@ -38,6 +38,7 @@ import { createProjectRecord } from "@/lib/projects-core";
 import { importUploadPackage, linkPlannedPost, listPlannedPosts } from "@/lib/upload-packages";
 import { refreshPublicSite } from "@/lib/public-data";
 import { readAttachment, readUpload } from "@/lib/prompt-import";
+import { driveSettings, folderIdFrom, folderUrl, listDriveVideos, scanDriveFolder, setDriveFolder, setDriveVideo, CHECK_EVERY_MS } from "@/lib/drive-videos";
 import { setAttachment } from "@/lib/video-files";
 import { approvePackage as approveVideoPackage, createDrivePackage, getPackage as getVideoPackage, listPackages as listVideoPackages, redoPart, retryPackage } from "@/lib/packages/core";
 import { STATUS_LABEL as PACKAGE_STATUS } from "@/lib/packages/pipeline";
@@ -924,6 +925,86 @@ export const TOOLS: Tool[] = [
     async run(a) {
       await retryPackage(str(a.package_id));
       return { ok: true };
+    },
+  },
+  {
+    name: "list_drive_videos",
+    write: false,
+    description:
+      "READ: the finished videos found in Kalyan's Google Drive folder (checked every 12 hours), each with its setup guide, and whether it is waiting for his OK, on the website's Video library, or hidden. Use when he asks about Drive videos, the video library, or what's waiting for approval.",
+    inputSchema: { type: "object", properties: { status: { type: "string", enum: ["new", "approved", "hidden", "all"], description: "Default: all" } } },
+    async run(a) {
+      const site = process.env.SITE_URL ?? "";
+      const want = str(a.status) || "all";
+      const [{ folderId, checkedAt }, rows] = await Promise.all([driveSettings(), listDriveVideos()]);
+      const label = { new: "waiting for your OK", approved: "on the website", hidden: "hidden" } as Record<string, string>;
+      return {
+        folder: folderUrl(folderId),
+        last_checked: checkedAt?.toISOString() ?? null,
+        next_check: checkedAt ? new Date(checkedAt.getTime() + CHECK_EVERY_MS).toISOString() : "within a minute",
+        admin_page: `${site}/videos/drive`,
+        library_page: `${site}/library`,
+        videos: rows
+          .filter((v) => want === "all" || v.status === want)
+          .map((v) => ({
+            video_id: v.id,
+            title: v.title,
+            summary: v.summary,
+            status: v.status,
+            status_label: label[v.status] ?? v.status,
+            video_file: v.fileName,
+            guide_file: v.guideName ?? "no guide found yet",
+            guide_link: v.guideName ? `${site}/library/${v.slug}/guide` : null,
+            page: v.status === "approved" ? `${site}/library/${v.slug}` : null,
+            found_at: v.createdAt.toISOString(),
+          })),
+      };
+    },
+  },
+  {
+    name: "check_drive_videos_now",
+    write: true,
+    description: "WRITE: check Kalyan's Google Drive folder for new videos right now instead of waiting for the 12-hour check. New ones wait for his OK. Use when he says he added a video to the folder.",
+    inputSchema: { type: "object", properties: {} },
+    async run() {
+      const r = await scanDriveFolder();
+      return { files_in_folder: r.files, new_videos: r.added, new_guides_for: r.guidesAdded, problems: r.problems, next: r.added.length ? "Show him the new ones (list_drive_videos) and ask whether to approve." : "Nothing new." };
+    },
+  },
+  {
+    name: "approve_drive_video",
+    write: true,
+    description:
+      "WRITE, PUBLIC: put a Drive video on the website's Video library (aiwithkalyan.com/library) with its setup guide. Only when Kalyan clearly says to approve it. Optional title / summary change it first. Use action 'hide' to hide it, or 'unapprove' to take it off the website (back to waiting).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        video_id: { type: "string", description: "From list_drive_videos" },
+        action: { type: "string", enum: ["approve", "hide", "unapprove", "save"], description: "Default: approve. 'save' only changes the title / summary." },
+        title: { type: "string" },
+        summary: { type: "string" },
+      },
+      required: ["video_id"],
+    },
+    async run(a) {
+      const action = (str(a.action) || "approve") as "approve" | "hide" | "unapprove" | "save";
+      if (!["approve", "hide", "unapprove", "save"].includes(action)) throw new Error("action must be approve, hide, unapprove or save");
+      const v = await setDriveVideo(str(a.video_id), action, { title: a.title === undefined ? undefined : str(a.title), summary: a.summary === undefined ? undefined : str(a.summary) });
+      refreshPublicSite();
+      const site = process.env.SITE_URL ?? "";
+      return { ok: true, title: v.title, status: v.status, page: v.status === "approved" ? `${site}/library/${v.slug}` : null };
+    },
+  },
+  {
+    name: "set_drive_folder",
+    write: true,
+    description: "WRITE: change which Google Drive folder is checked for finished videos. Only when Kalyan gives a new folder link. The folder must be shared as 'Anyone with the link: Viewer'.",
+    inputSchema: { type: "object", properties: { folder_link: { type: "string" } }, required: ["folder_link"] },
+    async run(a) {
+      const id = folderIdFrom(str(a.folder_link));
+      if (!id) throw new Error("That isn't a Google Drive folder link (https://drive.google.com/drive/folders/…)");
+      await setDriveFolder(id);
+      return { ok: true, folder: folderUrl(id), next: "Call check_drive_videos_now to read it." };
     },
   },
 ];

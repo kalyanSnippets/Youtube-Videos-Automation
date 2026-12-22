@@ -1,10 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
-import { db, schema } from "@yaos/database";
 import { requireAdmin } from "@/lib/admin";
-import { folderIdFrom, scanDriveFolder, setDriveFolder } from "@/lib/drive-videos";
+import { folderIdFrom, scanDriveFolder, setDriveFolder, setDriveVideo, type DriveVideoAction } from "@/lib/drive-videos";
 
 export interface DriveActionState {
   error?: string;
@@ -50,18 +48,11 @@ export async function saveDriveFolderAction(_prev: DriveActionState, form: FormD
 export async function saveDriveVideoAction(_prev: DriveActionState, form: FormData): Promise<DriveActionState> {
   try {
     await requireAdmin();
-    const id = String(form.get("id") ?? "");
-    const [row] = await db.select({ id: schema.driveVideos.id, status: schema.driveVideos.status }).from(schema.driveVideos).where(eq(schema.driveVideos.id, id));
-    if (!row) return { error: "That video no longer exists. Refresh the page." };
-    const title = String(form.get("title") ?? "").trim().slice(0, 300);
-    if (!title) return { error: "Give the video a title." };
-    const summary = String(form.get("summary") ?? "").trim().slice(0, 1000) || null;
-    const intent = String(form.get("intent") ?? "save");
-    const status = intent === "approve" ? "approved" : intent === "hide" ? "hidden" : intent === "unapprove" ? "new" : row.status;
-    await db
-      .update(schema.driveVideos)
-      .set({ title, summary, status, ...(intent === "approve" ? { approvedAt: new Date() } : {}), updatedAt: new Date() })
-      .where(eq(schema.driveVideos.id, id));
+    const intent = String(form.get("intent") ?? "save") as DriveVideoAction;
+    await setDriveVideo(String(form.get("id") ?? ""), ["approve", "hide", "unapprove"].includes(intent) ? intent : "save", {
+      title: String(form.get("title") ?? ""),
+      summary: String(form.get("summary") ?? ""),
+    });
     refresh();
     const message =
       intent === "approve" ? "Approved. It's now in your Video library on the website." : intent === "hide" ? "Hidden. It won't show on the website." : intent === "unapprove" ? "Taken off the website. It's waiting for your OK again." : "Saved.";
