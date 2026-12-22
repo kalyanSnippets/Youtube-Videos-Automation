@@ -34,7 +34,7 @@ Heads up: it's a research preview, made for exploring, not for production yet.
 📘 More AI news in simple English on aiwithkalyan.com
 👉 Follow @ai_with_kalyan for more
 
-#anthropic #claude #claudecode #rattle #programming #rust #ai #aicoding #softwareengineering #coding #developer #opensource #technews #ainews #aiwithkalyan
+#rattle #anthropic #aicoding #claudecode #claudeai #programming #programminglanguage #rust #coding #developer #softwareengineering #opensource #ainews #technews #aiwithkalyan
 ```
 
 **Pinned comment**
@@ -74,37 +74,49 @@ Slide 3: Link sticker → aiwithkalyan.com
 
 ## YouTube Short
 
-**Title (pick one)**
-1. Anthropic Just Made a Language That PROVES Your Code Is Correct 🤯
-2. Rattle: Anthropic's New Programming Language Explained Simply
-3. AI Writes the Code, Rattle Proves It's Right
+**Keyword research (vidIQ, 22 Dec 2026).** Overall score = how good the keyword is to rank for (0–100, higher is better). "rattle programming language" is the standout: high score with very low competition.
 
-**Description**
+| Keyword | Overall | Monthly searches | Competition |
+|---|---|---|---|
+| rattle programming language | 77 | 44k | 11 (very low) |
+| claude ai | 75 | 23.2M | 61 |
+| ai coding | 72 | 1.6M | 58 |
+| claude code | 71 | 37.3M | 73 |
+| anthropic rattle | 69 | 96k | 40 |
+| anthropic | 68 | 4.2M | 78 |
+| anthropic programming language | 67 | 19k | 28 |
+| rattle | 64 | 803k (+74% this month) | 71 |
+
+**Viral titles (best first).** Each one starts with a high-scoring keyword, has a curiosity gap and stays under 60 characters. vidIQ title scores weren't available (out of credits).
+1. **Rattle Programming Language: Anthropic's Code That Proves Itself** ← use this one
+2. Anthropic Rattle: The New Language That PROVES Your Code 🤯
+3. Anthropic's New Programming Language Explained in 60s
+4. AI Coding Just Changed: Anthropic Rattle Explained
+5. Rattle by Anthropic: AI Writes Code, Rattle Proves It
+
+**Description** (the first 2 lines show in search, so the keywords go there)
 ```
-Anthropic just released Rattle, a Rust-like programming language that proves your code is correct before it runs 🛡️
+Rattle programming language explained: Anthropic just released Rattle, a new open-source language that proves your code is correct before it runs 🛡️ Built for a world where AI coding tools like Claude Code write most of the code.
 
-✅ Write rules for every function: requires (before) and ensures (after)
-✅ The compiler + proof system checks the code really follows them
+✅ Write rules for every function: requires (before it runs) and ensures (after)
+✅ The Rattle compiler + proof system checks the code really follows them
 ✅ Verified all the way down to x86 Linux executables
-✅ Open source (Apache-2.0) · 27.7k stars on GitHub
+✅ Rust-like syntax · open source (Apache-2.0) · 27.7k stars on GitHub
 ⚠️ Research preview: not maintained and not accepting contributions
 
-Why? In Anthropic's words, formal verification is critical "when LLMs write most code".
+Why it matters: in Anthropic's words, formal verification is critical "when LLMs write most code".
 
-Also in this video: Rattle vs Jev (TypeSafe AI), two totally different tools.
+💻 Anthropic Rattle on GitHub: https://github.com/anthropics/rattle
+📘 Free simple guide + more AI news: https://aiwithkalyan.com
+💬 Comment RATTLE: would you trust AI code more if it was proved?
+🔔 Subscribe for AI coding and Claude news in simple English.
 
-💻 GitHub: https://github.com/anthropics/rattle
-📘 Simple guide + more AI news: https://aiwithkalyan.com
-
-💬 Comment RATTLE and tell me: would you trust AI code more if it was proved?
-🔔 Subscribe for AI news in simple English.
-
-#Anthropic #Rattle #ClaudeCode #Programming #Shorts
+#Rattle #Anthropic #AICoding #ClaudeCode #Programming #Shorts
 ```
 
-**Tags**
+**Tags** (highest score first; all fit in YouTube's 500-character limit)
 ```
-rattle, anthropic rattle, rattle programming language, anthropic new language, claude code, formal verification, verified code, rust like language, requires ensures, ai written code, ai coding, llm code verification, anthropic news, claude news, programming language 2026, proof assistant, antt, jev typesafe ai, ai news simple english, ai with kalyan
+rattle programming language, anthropic rattle, anthropic programming language, rattle, claude ai, ai coding, claude code, anthropic, rust, programming language 2026, new programming language, formal verification, verified code, ai written code, rattle anthropic github, requires ensures, claude code tutorial, ai news, ai with kalyan
 ```
 
 **Settings:** Category: Science & Technology. Audience: not made for kids. Comments: on. Playlist: AI News.

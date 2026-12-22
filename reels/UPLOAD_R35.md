@@ -16,7 +16,7 @@ Facts used (Claude Help Center + claude.com/changelog, checked 21 Dec 2026):
 
 **Cover:** pause on the 3 locked "?" cards (about 0:12), or the widget on the home screen (about 1:00).
 
-**Cover text:** Claude just dropped 3 NEW features 🤯 (#3 is FREE)
+**Cover text:** Claude's 3 NEW features 🤯 (#3 is FREE)
 
 **Caption**
 ```
@@ -37,7 +37,7 @@ Heads up:
 
 Which one are you trying first: 1, 2 or 3? 👇
 
-#claude #anthropic #claudeai #ai #aitools #productivity #dictation #voicetyping #widgets #iphonewidgets #chatgpt #aiupdates #technews #ainews #aiwithkalyan
+#claudeai #claude #claudenewfeatures #anthropic #aitools #aiupdates #ainews #productivity #voicetyping #dictation #iphonewidgets #techtips #aitutorial #artificialintelligence #aiwithkalyan
 ```
 
 **Pinned comment**
@@ -77,35 +77,49 @@ Slide 3: Link sticker → aiwithkalyan.com
 
 ## YouTube Short
 
-**Title (pick one)**
-1. Claude Just Launched 3 New Features (One Is FREE) 🤯
-2. 3 New Claude Features You Should Turn On Right Now
-3. Claude Can Now Type For You In Any App (Free!)
+**Keyword research (vidIQ, 22 Dec 2026).** Overall score = how good the keyword is to rank for (0–100, higher is better).
 
-**Description**
+| Keyword | Overall | Monthly searches | Competition |
+|---|---|---|---|
+| claude ai | 75 | 23.2M | 61 |
+| claude tutorial | 76 | 5.3M | 60 |
+| how to use claude | 74 | 9.5M | 64 |
+| claude new features | 67 | 154k | 50 |
+| claude features | 66 | 283k | 58 |
+| claude new update | 65 | 140k | 53 |
+| claude ai news | 63 | 71k | 52 |
+| claude ai new features | 54 | 12k | 55 |
+
+**Viral titles (best first).** Each one starts with a high-scoring keyword, has a curiosity gap and stays under 60 characters. vidIQ title scores weren't available (out of credits).
+1. **Claude New Features: It Types For You in ANY App (FREE)** ← use this one
+2. Claude AI Just Got 3 New Features (One Is FREE) 🤯
+3. Claude New Update: 3 Features You Need to Turn On
+4. How to Use Claude's 3 New Features (Hold ONE Key)
+5. Claude AI News: 3 Hidden Features Nobody Is Talking About
+
+**Description** (the first 2 lines show in search, so the keywords go there)
 ```
-Claude just launched 3 new features, and the most useful one works on the free plan 🎙️
+Claude new features (Dec 2026): Claude AI just got 3 new updates, and the best one is FREE 🎙️ Here's how to use all 3 in under 2 minutes.
 
-1️⃣ Claude usernames: your own public page at claude.ai/u/your-username to share what you've built (Pro, Max, Ultra · beta)
-2️⃣ Home Screen widgets: ask Claude to build a widget and add it to your iPhone, iPad or Android home screen (Pro, Max, Ultra · beta)
-3️⃣ Dictation (Quick write): hold Right ⌘ (Mac) or Right Ctrl (Windows/Linux), speak, and Claude types at your cursor in almost any app (Free, Pro, Max, Ultra · beta)
+1️⃣ Claude usernames: your own public Claude profile at claude.ai/u/your-username to share what you've built (Pro, Max, Ultra · beta)
+2️⃣ Claude Home Screen widgets: ask Claude to build a widget for your iPhone, iPad or Android home screen (Pro, Max, Ultra · beta)
+3️⃣ Claude dictation (Quick write): hold Right ⌘ (Mac) or Right Ctrl (Windows/Linux), speak, and Claude types for you in almost any app: Gmail, Slack, Notion, Google Docs (Free, Pro, Max, Ultra · beta)
 
-How to turn on Quick write:
+How to turn on Quick write (free voice typing):
 Claude Desktop → Settings → Desktop app → Quick write → Dictate anywhere → allow Microphone + Accessibility
 
-Sources: Claude Help Center (support.claude.com) and claude.com/changelog. The screens in this video are demo recreations of the official steps.
+Sources: Claude Help Center (support.claude.com) and claude.com/changelog. Screens are demo recreations of the official steps.
 
-📘 Full setup guide + more AI tools: https://aiwithkalyan.com
+📘 Free step-by-step setup guide + more AI tools: https://aiwithkalyan.com
+💬 Comment CLAUDE and tell me which feature you'll use first!
+🔔 Subscribe for simple Claude AI tutorials and AI news.
 
-💬 Comment CLAUDE and tell me which one you'll use first!
-🔔 Subscribe for simple AI updates.
-
-#Claude #Anthropic #AITools #Productivity #Shorts
+#ClaudeAI #Claude #ClaudeNewFeatures #Anthropic #AITools #Shorts
 ```
 
-**Tags**
+**Tags** (highest score first; all fit in YouTube's 500-character limit)
 ```
-claude, claude ai, anthropic, claude new features, claude usernames, claude profile, claude widgets, iphone widgets, android widgets, claude dictation, claude quick write, dictate anywhere, voice typing, speech to text free, ai dictation, claude desktop, claude free plan, ai productivity, ai tools 2026, claude update, ai news simple english, ai with kalyan
+claude ai, claude tutorial, how to use claude, claude new features, claude features, claude new update, new claude update, claude ai news, claude ai new features, claude, anthropic, claude usernames, claude profile, claude widgets, claude dictation, claude quick write, voice typing free, speech to text, claude desktop, claude free plan, ai tools 2026, ai productivity, ai with kalyan
 ```
 
 **Settings:** Category: Science & Technology. Audience: not made for kids. Comments: on. Playlist: AI News.
