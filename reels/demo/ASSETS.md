@@ -212,3 +212,7 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - Stock: Mixkit free licence — mk_4915 (hands typing on phone), mk_39774 (phone keyboard close-up).
 - Music: generated locally (music.py). No AI-generation credits used.
 - v2: real widget image from claude.com/changelog/home-screen-widgets-from-claude (official example, credited on screen); all other demo screens are labelled recreations built in code.
+
+## L1 v5 (What Are AI Agents?) music, 23 Dec 2026
+- New music bed: ElevenLabs Music v2.5, 180 s instrumental warm lo-fi (92 BPM), looped with 4 s crossfades and ducked under the voice. Cost 1,350 ElevenLabs credits. Generated in the user's own ElevenLabs account.
+- Voice separated from the v4 mix with Demucs (htdemucs, free, run locally). Sound effects: the repo's own `reels/public/sfx` set (whoosh, swish, pop, notify, click, typing, ding).
