@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><title>What Are AI Agents? – Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🤖 AI WITH KALYAN · BEGINNER'S GUIDE</span>
+  <h1>What Are AI Agents?<br>Explained Simply</h1>
+  <p class="sub">The four parts every AI agent is made of, how the agent loop works, the simple test for "workflow or agent", where agents came from, and the new always-on agents everyone is talking about: ChatGPT Dots, Meta Muse, Claude Duet, Hermes Agent and OpenClaw. No coding needed.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Companion guide to the YouTube video "What Are AI Agents?". Facts from each company's own announcement pages and Anthropic's "Building effective agents" article, as shown in the video. Dates are launch or announcement dates; availability, plans and countries change, so check each product's page before you sign up.</div>
+</div>
+<main>
+<h2>At a glance</h2>
+<table>
+<tr><th>Idea</th><th>In one line</th></tr>
+<tr><td><b>Chatbot</b></td><td>Talks. You ask, it answers, and that's it.</td></tr>
+<tr><td><b>Agent</b></td><td>Does. You give the goal, and the AI decides its own steps and uses tools to get there.</td></tr>
+<tr><td><b>Workflow</b></td><td>Fixed steps that <i>you</i> decided in advance. Cheap and predictable.</td></tr>
+<tr><td><b>The test</b></td><td>Who decides the steps? If you did, it's a workflow. If the AI did, it's an agent.</td></tr>
+</table>
+
+<h2>1. What is an AI agent?</h2>
+<p>A chatbot is like calling a friend when you're lost: they tell you "turn left, turn right". An agent is like a driver who comes and picks you up. If the road is closed, it just takes another road.</p>
+<p>Anthropic (the company behind Claude) describes agents as systems where the AI <b>dynamically directs its own steps and its own tool use</b>. You give the goal; the AI figures out how to get there.</p>
+
+<h2>2. The four parts of every agent</h2>
+<table>
+<tr><th>Part</th><th>What it is</th><th>Example</th></tr>
+<tr><td><b>1. Brain</b></td><td>The AI model: the part that thinks and decides</td><td>Claude, GPT</td></tr>
+<tr><td><b>2. Tools</b></td><td>Its "hands": what it can actually do</td><td>Search the web, read a file, open a browser, run a command, send an email</td></tr>
+<tr><td><b>3. Memory</b></td><td>What it remembers</td><td>The job, what it already tried, things about you</td></tr>
+<tr><td><b>4. The loop</b></td><td>The secret sauce</td><td>Plan → act → check the result → decide the next step → repeat until done</td></tr>
+</table>
+<div class="box info"><b>Remember this:</b> brain, tools, memory and the loop. If you remember one thing, remember these four.</div>
+
+<h2>3. The loop in action (example)</h2>
+<p>Goal: <i>"Find this week's new AI tools and write me a short brief."</i></p>
+<ol>
+<li>It searches the news and opens three pages.</li>
+<li>One link is broken. A normal program would crash; the agent checks the result, sees the problem and tries a different source.</li>
+<li>It saves notes to a file, reads them back, and notices one tool has no official link, so it goes and finds it.</li>
+<li>Only then does it write the brief.</li>
+</ol>
+<p>Nobody told it those steps. It decided them itself: that's the whole magic.</p>
+
+<h2>4. Workflow vs agent</h2>
+<p>A <b>workflow</b> is a fixed path: "when an email arrives, save the attachment, then send a message", the same steps every time. An <b>agent</b> decides the steps while it works.</p>
+<div class="box warn"><b>Anthropic's own advice:</b> start with the simplest solution, and use an agent only where the job really needs flexibility. Agents cost more, and mistakes can pile up from step to step.</div>
+
+<h2>5. Where agents came from</h2>
+<table>
+<tr><th>When</th><th>What happened</th></tr>
+<tr><td>1966–72</td><td>Shakey the robot (SRI) could look around, make a plan and move</td></tr>
+<tr><td>1990s</td><td>"Agent" becomes the name for a system that senses, decides and acts</td></tr>
+<tr><td>Oct 2022</td><td>The ReAct paper: language models that mix reasoning with acting</td></tr>
+<tr><td>Nov 2022</td><td>ChatGPT launches</td></tr>
+<tr><td>2023</td><td>AutoGPT goes viral: AI looping on a goal</td></tr>
+<tr><td>Oct 2024</td><td>Anthropic shows Claude using a computer like a person (looking, clicking, typing)</td></tr>
+<tr><td>2025</td><td>OpenAI launches Operator (its own browser) and Codex (coding)</td></tr>
+</table>
+<p>The idea is old. What changed: better models, and better places for them to work.</p>
+
+<h2>6. The new always-on agents</h2>
+<p>Since September 2026, three of the biggest AI companies launched the same idea: agents that work in the background and <b>message you first</b>.</p>
+<table>
+<tr><th>Agent</th><th>From</th><th>Date</th><th>Key points</th></tr>
+<tr><td><b>ChatGPT Dots</b></td><td>OpenAI</td><td>Announced 29 Sep 2026</td><td>Always-on agents inside ChatGPT; each has its own cloud computer and browser; connects to apps like Slack, Google Drive and Gmail; now on ChatGPT Plus</td></tr>
+<tr><td><b>Muse</b></td><td>Meta</td><td>Launched 8 Sep 2026</td><td>Personal agent for browsing, shopping, filling forms, emails and travel; runs on its own secure virtual machine; asks for your OK before serious actions; availability depends on your country</td></tr>
+<tr><td><b>Claude Duet</b></td><td>Anthropic</td><td>Research preview 21 Oct 2026</td><td>A separate app; proactive agent with a morning brief that watches your connected apps and checks with you before it acts; waitlist for paid Claude plans</td></tr>
+</table>
+<h3>Open-source agents you run yourself</h3>
+<table>
+<tr><th>Agent</th><th>Key points</th></tr>
+<tr><td><b>Hermes Agent</b> (Nous Research, Feb 2026)</td><td>Open source; remembers things across sessions and creates reusable skills, so it gets better the more you use it. By May 2026 it passed OpenClaw on one daily usage leaderboard (OpenRouter, reported by The Batch); OpenClaw still led the all-time total.</td></tr>
+<tr><td><b>OpenClaw</b></td><td>Started the personal-agent wave; you talk to it through WhatsApp and Telegram. It had security problems early on, so keep that in mind.</td></tr>
+</table>
+
+<h2>7. Other kinds of agents</h2>
+<table>
+<tr><th>Kind</th><th>Examples</th><th>What they do</th></tr>
+<tr><td>Coding agents</td><td>Claude Code, Codex</td><td>Read your project, write files, run tests</td></tr>
+<tr><td>Research agents</td><td>Deep Research in ChatGPT</td><td>Search many sources and write reports</td></tr>
+<tr><td>Browser agents</td><td>ChatGPT agent, Claude computer use</td><td>Click and type on websites like a person</td></tr>
+<tr><td>Agent teams</td><td>Multi-agent setups</td><td>Several agents, each with a name and a job, handing work to each other</td></tr>
+</table>
+
+<h2>How to choose (start from the job, not the tool)</h2>
+<ul>
+<li><b>Building something?</b> A coding agent.</li>
+<li><b>Need answers?</b> A research agent.</li>
+<li><b>Something that repeats every day?</b> An always-on agent.</li>
+</ul>
+<div class="box warn"><b>Stay safe:</b> agents make mistakes, and some get full access to your computer by default, so they can run commands and change files without asking. Prefer agents that pause before serious actions (like Muse and Duet). Start with a small, boring job and always check the result.</div>
+
+<div class="box info"><b>Next video:</b> I'll set up an agent with you, step by step, on screen. Subscribe to <b>AI with Kalyan</b> on YouTube so you don't miss it, and find more simple AI guides on <b>aiwithkalyan.com</b>.</div>
+</main></body></html>
