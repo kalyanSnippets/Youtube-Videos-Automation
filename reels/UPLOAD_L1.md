@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `L1_WhatAreAIAgents_v5.mp4` (1920x1080, 30 fps) | `L1_WhatAreAIAgents_setup_guide.pdf` | 8:36 | AGENT |
 
-**v5 changes:** smoother jump cuts (alternating framing + slow push-ins), one transition style (zoom blur + orange light sweep) on every face/graphic switch, chapter pill + progress bar on face shots, soft warm glow on dark slides, one stumble removed, new ElevenLabs lo-fi music ducked under the voice, one soft sound-effect family, mastered to −14 LUFS.
+**v5 changes:** smoother jump cuts (alternating framing + slow push-ins), one transition style (zoom blur + orange light sweep) on every face/graphic switch, chapter pill + progress bar on face shots, soft warm glow on dark slides, two stumbles removed ("pro-pro-probably", "I mean everyone"), new ElevenLabs lo-fi music ducked under the voice, one soft sound-effect family, mastered to −14 LUFS.
 
 Upload the PDF to aiwithkalyan.com so the link below works.
 
@@ -57,13 +57,13 @@ Chapters
 0:00 AI that messages you first
 0:59 What is an AI agent?
 1:39 The four parts of an agent
-2:31 The loop in action
-3:09 Workflow vs agent
+2:30 The loop in action
+3:08 Workflow vs agent
 3:54 Where AI agents came from
-5:16 The viral agents: Dots, Muse, Duet
+5:15 The viral agents: Dots, Muse, Duet
 6:19 Open-source agents: Hermes & OpenClaw
 6:57 Coding, research & browser agents
-7:52 Recap
+7:51 Recap
 
 Facts: OpenAI, Meta and Anthropic announcement pages; Anthropic "Building effective agents". Dates are announcement/launch dates; availability changes by plan and country.
 
