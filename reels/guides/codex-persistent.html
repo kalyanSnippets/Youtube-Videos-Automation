@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Codex Persistent Mode – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">♾️ AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>Codex Persistent Mode<br>with GPT-6.3 Astra</h1>
+  <p class="sub">How to turn on the hidden setting that lets Codex keep working on a big task by itself, without you typing "keep going" again and again. Plus how to write a good goal, what it costs in usage, and what to do if you don't see the option.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts from OpenAI's Codex docs ("Long-running work" and "GPT-6.3 Astra", developers.openai.com/codex) and OpenAI's launch announcement, checked 23 December 2026. GPT-6.3 Astra launched on 11 December 2026. Features can change: check OpenAI's docs for the latest.</div>
+</div>
+<main>
+<h2>At a glance</h2>
+<table>
+<tr><td><b>What it is</b></td><td>A mode where Codex keeps working toward your goal over time. When it sees a way to improve its work, it carries on without waiting for your next prompt.</td></tr>
+<tr><td><b>Model</b></td><td>GPT-6.3 Astra (OpenAI's newest model). Persistent mode is built for Astra.</td></tr>
+<tr><td><b>Where</b></td><td>Codex in the ChatGPT desktop app. In the Codex CLI and on supported models, <code>/persistent</code> or <code>/goal</code> turns it on.</td></tr>
+<tr><td><b>Plans</b></td><td>GPT-6.3 Astra is rolling out to ChatGPT Plus, Pro, Business, Edu and Enterprise users.</td></tr>
+<tr><td><b>Default</b></td><td><b>Off.</b> You turn it on once in Settings.</td></tr>
+<tr><td><b>Cost</b></td><td>No extra price, but it can use <b>substantially more tokens</b>, so you may reach your usage limits sooner.</td></tr>
+</table>
+
+<h2>Why it's useful</h2>
+<p>Normally you give Codex a big job, it does one round, and then you keep typing <i>"keep going… do another round… make it better"</i>. Persistent mode removes that babysitting. You give it the big picture and a clear finish line, and it works through the stages on its own: planning, building, testing and improving.</p>
+<p>OpenAI's examples: rebuilding a React Native app as two native apps (Kotlin for Android, Swift for iOS) feature by feature; playing through a game's levels to smooth out difficulty; rendering an animation several times and refining the lighting on each pass.</p>
+
+<h2>Turn it on (ChatGPT desktop app)</h2>
+<ol>
+<li>Update and open the <b>ChatGPT desktop app</b> and go to <b>Codex</b>.</li>
+<li>Open <b>Settings</b> (click your name, then <b>Settings</b>).</li>
+<li>Click <b>General</b> and scroll down a little.</li>
+<li>Find <b>Persistent mode</b> ("Keep working on long-running tasks") and <b>turn it on</b>. This adds an <b>infinity button (∞)</b> to the model picker.</li>
+<li>Go back to your chat and open the <b>model picker</b> below the prompt box.</li>
+<li>Select <b>GPT-6.3 Astra</b>.</li>
+<li>Click the <b>infinity button (∞)</b> next to the reasoning slider. The picker now shows <b>Persistent</b>. (Reasoning effort is fixed while Persistent mode is on.)</li>
+<li>Describe what you want Codex to finish, and send it.</li>
+</ol>
+<div class="box warn"><b>Usage warning:</b> OpenAI says Persistent mode "can use substantially more tokens on some tasks. You may reach your usage limits sooner." Use it for big jobs, not quick questions.</div>
+<div class="box info"><b>In the Codex CLI:</b> on supported models, type <code>/persistent</code> or <code>/goal</code> followed by your request. Both turn on Persistent mode. Your usual permissions and approvals still apply.</div>
+
+<h2>Write a goal it can finish</h2>
+<p>Persistent mode works best when Codex can check its own progress. OpenAI recommends including three things:</p>
+<table>
+<tr><th>Include</th><th>What to write</th></tr>
+<tr><td><b>Outcome</b></td><td>The result you want, not only the activity.</td></tr>
+<tr><td><b>Constraints</b></td><td>Tools it must use, limits, things to avoid.</td></tr>
+<tr><td><b>Verification</b></td><td>Tests, measurements or checks that prove it's done.</td></tr>
+</table>
+<p><b>Example (from OpenAI):</b> <i>"Migrate this codebase from JavaScript to TypeScript. Preserve existing behavior, compile in strict mode without explicit `any` types, and make the full test suite pass."</i></p>
+<p><b>Not sure what you want yet?</b> Start with <code>/plan</code>. Ask it to interview you and turn the answers into a goal with clear success checks, then start that goal.</p>
+
+<h2>While it works</h2>
+<ul>
+<li><b>Steer it:</b> send follow-up messages while it runs. It takes your feedback and goes back to the unfinished work in the same turn.</li>
+<li><b>"Resting":</b> when the app shows <b>Resting</b>, Codex is waiting between checks and uses <b>no model tokens</b>. It wakes up by itself to check for changes.</li>
+<li><b>Waiting for you:</b> tell it what to watch, what to do when something changes, and when to stop (for example, reply to new review comments as they come in).</li>
+</ul>
+
+<h2>Don't see Persistent mode?</h2>
+<ul>
+<li>Update the ChatGPT desktop app, then check <b>Settings → General</b> again.</li>
+<li>Make sure you're on a plan that has <b>GPT-6.3 Astra</b> (Plus, Pro, Business, Edu or Enterprise). It's rolling out, so it may reach you a little later.</li>
+<li>On other models, type <code>/goal</code> to use <b>Goal mode</b>: a progress row lets you pause, resume, edit or clear the goal while it works.</li>
+</ul>
+
+<h2>Is it really better?</h2>
+<p>OpenAI's launch announcement reports this test: on a set of hard math research problems, with up to 24 hours per problem, GPT-6.3 Astra scored <b>78.5% in Persistent mode</b> versus <b>67.3% at max effort</b>. OpenAI also says Astra beats Gemini 4 Neon and Claude Fable 5.2 on Terminal-Bench 4.1. These are <b>OpenAI's own results</b>, not independent tests.</p>
+<div class="box info"><b>My advice:</b> test it on your own real project first, keep an eye on your usage, and decide for yourself.</div>
+
+<h2>For developers (API)</h2>
+<p>In the Responses API, <b>persistent reasoning</b> is in beta for the model <code>gpt-6.3-astra</code>, and gives Astra up to <b>24 hours</b> to work on a single request.</p>
+
+<h2>Official sources</h2>
+<ul>
+<li>OpenAI Codex docs, "Long-running work": developers.openai.com/codex/long-running-work</li>
+<li>OpenAI Codex docs, "GPT-6.3 Astra" (11 Dec 2026): developers.openai.com/codex/whats-new/gpt-63-astra</li>
+<li>OpenAI API docs, "Using GPT-6.3": developers.openai.com/api/docs/guides/latest-model</li>
+<li>OpenAI launch announcement: openai.com/index/introducing-gpt-6-3-astra</li>
+</ul>
+
+<div class="box info"><b>Verdict:</b> if you do big coding jobs or long projects, Persistent mode saves you from babysitting Codex. Turn it on, give it a clear goal with a finish line, and watch your usage. 💬 Comment <b>CODEX</b> on the reel for more tips like this, and find more simple AI guides on <b>aiwithkalyan.com</b>.</div>
+</main></body></html>
