@@ -513,7 +513,7 @@ Are you paying for Claude right now? Comment below 👇
 
 ## Reel 10: Persistent Mode in Codex (GPT-6.3 Astra)
 
-**Video:** `10_Codex_Persistent-Mode_v3.mp4` (84.7s). Status: approved by Kalyan 2026-12-21. **Cover:** `10_Codex_Persistent-Mode_COVER.png` (in Drive, 01-VIDEOS / Edited Reels; video not there yet, too big for the connector), shocked face, picked by Kalyan 2026-12-22 (1080x1920, source in `videos/codex-persistent-mode/cover/`).
+**Video:** `10_Codex_Persistent-Mode_v3.mp4` (84.7s). Status: approved by Kalyan 2026-12-21. **Cover:** `10_Codex_Persistent-Mode_COVER.png` (in Drive, 01-VIDEOS / Edited Reels; video not there yet, too big for the connector). **Setup guide PDF and Google Doc of this package:** in Drive, Raw reel footages / Approved reels (guide source in `videos/codex-persistent-mode/guide/`), shocked face, picked by Kalyan 2026-12-22 (1080x1920, source in `videos/codex-persistent-mode/cover/`).
 
 **Instagram caption**
 ```

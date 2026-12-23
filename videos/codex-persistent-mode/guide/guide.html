@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Persistent Mode in Codex: Setup Guide</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:10.6pt/1.5 Inter,sans-serif;color:#1c1830}
+.pg{width:210mm;height:297mm;padding:0 17mm;position:relative;overflow:hidden}.pg+.pg{break-before:page}
+header{background:#130a2a;color:#fff;margin:0 -17mm 7mm;padding:12mm 17mm 9mm}
+header img{height:15mm;float:right;background:#fff;border-radius:3.5mm;padding:1.6mm}
+h1{font-size:25pt;line-height:1.12;margin:0 0 2.5mm;letter-spacing:-.02em;font-weight:800}header p{margin:0;color:#cfc4ee;font-size:11pt}
+h2{font-size:14.5pt;margin:6.5mm 0 2mm;letter-spacing:-.01em;font-weight:750;color:#4a1fa8}p{margin:0 0 2mm}
+ol{list-style:none;margin:0;padding:0;counter-reset:s}ol>li{counter-increment:s;position:relative;padding:0 0 3mm 11mm}
+ol>li:before{content:counter(s);position:absolute;left:0;top:0;width:7.4mm;height:7.4mm;border-radius:2mm;background:#6d3be0;color:#fff;font-weight:700;text-align:center;line-height:7.4mm}
+img.s{display:block;border-radius:2.5mm;border:.3mm solid #ddd5f3;margin-top:2mm}.two img{width:108mm}
+.warn{background:#fff4d9;border-radius:3mm;padding:3.5mm 4.5mm}.warn p{margin:0}
+pre{font:9.6pt/1.55 'DejaVu Sans Mono',monospace;background:#f4f0fd;border-radius:3mm;padding:4mm 5mm;margin:2mm 0;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%}td{padding:2.1mm 3mm 2.1mm 0;border-bottom:.25mm solid #e4def4;vertical-align:top}td:first-child{font-weight:650;width:54mm}
+a{color:#5a2bc9}footer{position:absolute;bottom:9mm;left:17mm;right:17mm;font-size:8.6pt;color:#6b6480}
+.cta{background:#130a2a;color:#fff;border-radius:3mm;padding:4.5mm 5mm;margin-top:7mm}.cta p{margin:0}
+</style></head><body>
+<div class="pg"><header><img src="../../../reels/public/r/r10_assets/codex.svg" alt="Codex logo"><h1>Persistent Mode in Codex</h1><p>Setup guide from the AI with Kalyan reel</p></header>
+<p><b>What it does:</b> Persistent mode lets Codex keep working toward your goal without waiting for another prompt. You describe the big picture once, and you stop typing “keep going”.</p>
+<p><b>What you need:</b> the ChatGPT desktop app, where Codex lives, and access to the GPT-6.3 Astra model.</p>
+<h2>Turn it on in 5 steps</h2>
+<ol><li>Open the app and go to <b>Settings</b>.</li>
+<li>Click <b>General</b> and scroll down.</li>
+<li>Turn on <b>Persistent mode</b>. It is off by default.<img class="s" alt="Persistent mode setting in Settings, General" src="SET" style="width:118mm"></li>
+<li>Go back to your chat, open the <b>model picker</b> below the prompt and select <b>GPT-6.3 Astra</b>.</li>
+<li>Click the <b>infinity button (∞)</b> next to the reasoning slider. The picker now says <b>Persistent</b>.<div class="two"><img class="s" alt="Model picker before: GPT-6.3 Astra, Extra High" src="P1"><img class="s" alt="Model picker after: Persistent" src="P2"></div></li></ol>
+<div class="warn"><p><b>Watch your usage.</b> Persistent mode can use substantially more tokens on some tasks, so you may reach your limits sooner. Save it for big jobs and switch back to a normal reasoning level for quick questions.</p></div>
+<footer>Settings photo: AI with Kalyan. Model picker images: OpenAI, learn.chatgpt.com. Codex is an OpenAI trademark; this guide is not made by OpenAI.</footer></div>
+<div class="pg" style="padding-top:13mm">
+<h2 style="margin-top:0">Write a prompt it can finish</h2>
+<p>Codex works longer on its own when it knows what “done” looks like. Include the result you want, the limits, and how to check the work. Copy this and fill in the brackets:</p>
+<pre>Goal: [the finished result you want]
+Rules: [tools to use, things not to change]
+Work through it in stages: plan, build, test, improve.
+Done means: [tests pass / page loads / checklist complete]
+Stop and ask me if: [cost, deleting files, unclear choice]</pre>
+<p><b>Example:</b></p>
+<pre>Goal: Move this project from JavaScript to TypeScript.
+Rules: Keep the app working exactly as it does now.
+Work through it in stages: plan, build, test, improve.
+Done means: it compiles in strict mode and every test passes.
+Stop and ask me if: a library has to be replaced.</pre>
+<h2>While it is running</h2>
+<table><tr><td>Give feedback any time</td><td>Send a message in the same chat. Codex can take it in and return to unfinished work.</td></tr>
+<tr><td>It says “Resting”</td><td>Codex is waiting between checks and uses no model tokens. It resumes on its own.</td></tr>
+<tr><td>Permissions</td><td>Your usual permissions and approvals still apply.</td></tr></table>
+<h2>If something looks different</h2>
+<table><tr><td>No ∞ button</td><td>Check that the switch in Settings &gt; General is on and that GPT-6.3 Astra is selected.</td></tr>
+<tr><td>No Persistent mode setting</td><td>Update the app and look again. If it still isn’t there, type <b>/goal</b> followed by your request to use Goal mode instead.</td></tr>
+<tr><td>You prefer typing</td><td>On supported models, <b>/persistent</b> and <b>/goal</b> both turn on Persistent mode.</td></tr></table>
+<p style="margin-top:4mm"><b>Official guide:</b> <a href="https://learn.chatgpt.com/docs/long-running-work">learn.chatgpt.com/docs/long-running-work</a></p>
+<div class="cta"><p><b>Try it on your own work first, then decide.</b> Tell me in the comments how it went. Follow @aiwithkalyan on Instagram and AI with Kalyan on YouTube for more simple AI tips.</p></div>
+<footer>Steps checked against OpenAI’s documentation on 23 December 2026. Apps change often, so follow the official guide if a step looks different.</footer></div>
+</body></html>
