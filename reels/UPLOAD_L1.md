@@ -2,7 +2,7 @@
 
 | Video | Guide (link in description) | Length | Keyword |
 |---|---|---|---|
-| `L1_WhatAreAIAgents_v5.mp4` (1920x1080, 30 fps) | `L1_WhatAreAIAgents_setup_guide.pdf` | 8:36 | AGENT |
+| `L1_WhatAreAIAgents_v6.mp4` (1920x1080, 30 fps) | `L1_WhatAreAIAgents_setup_guide.pdf` | 8:36 | AGENT |
 
 **v5 changes:** smoother jump cuts (alternating framing + slow push-ins), one transition style (zoom blur + orange light sweep) on every face/graphic switch, chapter pill + progress bar on face shots, soft warm glow on dark slides, two stumbles removed ("pro-pro-probably", "I mean everyone"), new ElevenLabs lo-fi music ducked under the voice, one soft sound-effect family, mastered to −14 LUFS.
 
