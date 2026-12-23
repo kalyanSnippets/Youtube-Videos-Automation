@@ -38,6 +38,7 @@ import { Reel24, R24_FRAMES } from "./R24";
 import { Reel25, R25_FRAMES } from "./R25";
 import { Long1, L1_FRAMES } from "./L1";
 import { L1b, L1B_FRAMES } from "./L1b";
+import { L1c, L1C_FRAMES } from "./L1c";
 import { Long2, L2_FRAMES, FPS as L2_FPS } from "./L2";
 import { Reel29, R29_FRAMES } from "./R29";
 import { Reel29b, R29B_FRAMES } from "./R29b";
@@ -113,6 +114,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel25-Sales" component={Reel25} durationInFrames={R25_FRAMES} {...common} />
       <Composition id="Long1-Agents" component={Long1} durationInFrames={L1_FRAMES} fps={30} width={1920} height={1080} />
       <Composition id="Long1b-AgentsCanvas" component={L1b} durationInFrames={L1B_FRAMES} fps={30} width={1920} height={1080} />
+      <Composition id="Long1c-AgentsCinematic" component={L1c} durationInFrames={L1C_FRAMES} fps={30} width={1920} height={1080} />
       <Composition id="ThumbL2" component={ThumbL2} durationInFrames={1} fps={30} width={1920} height={1080} />
       <Composition id="Long2-Skydive" component={Long2} durationInFrames={L2_FRAMES} fps={L2_FPS} width={1920} height={1080} />
       <Composition id="L1Short-chatbot" component={ShortL1} durationInFrames={shortFrames(SHORTS.chatbot)} {...common} defaultProps={{ s: SHORTS.chatbot }} />
