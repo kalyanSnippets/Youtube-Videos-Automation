@@ -216,3 +216,8 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 ## L1 v5 (What Are AI Agents?) music, 23 Dec 2026
 - New music bed: ElevenLabs Music v2.5, 180 s instrumental warm lo-fi (92 BPM), looped with 4 s crossfades and ducked under the voice. Cost 1,350 ElevenLabs credits. Generated in the user's own ElevenLabs account.
 - Voice separated from the v4 mix with Demucs (htdemucs, free, run locally). Sound effects: the repo's own `reels/public/sfx` set (whoosh, swish, pop, notify, click, typing, ding).
+
+## L1 v6 (What Are AI Agents?): Bolt story thread
+- 10 AI-generated clips (16:9, 7 s, no audio) made by the creator in Meta Muse from the prompts in `reels/demo/L1_muse_prompts.md`, with `Bolt_reference.png` (the channel's own pixel robot) as the character reference. Downloaded from the creator's Drive, 23 Dec 2026. Not committed.
+- Placed over v5c at 0:05, 0:18, 1:10, 1:19, 2:46, 3:25, 5:02, 5:10, 7:15, 7:41; each labelled "AI-generated scene" with a caption pill. Replaces the earlier realistic AI scenes (phone call, driver, sleeping person, home server).
+- SFX: one soft swish (reels/public/sfx/swish.wav, 0.06) at each scene entrance. Loudness unchanged: -14.0 LUFS.
