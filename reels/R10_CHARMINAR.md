@@ -1,58 +1,69 @@
-# Reel 10: Same Charminar, 8 keywords
+# Reel 10: Charminar, before and after
 
-English, about 60 seconds, face plus 3D. Call to action: comment **PROMPT**.
+English, about 65 seconds, face plus 3D. Call to action: comment **PROMPT**.
 
 ## Teleprompter script
 
-> Claude Code built this Charminar.
-> And it built this one too.
-> The difference? Eight keywords, and real photos to copy from.
+> This is Charminar… before.
 >
-> One. Procedural modeling. The boxes turn into real arches, balconies and carving.
+> And THIS… is after!
 >
-> But it still looks like plastic. So, two: PBR materials. Now the light hits it like old lime plaster.
+> Same AI. Just eight keywords.
 >
-> Nice. But Charminar with nobody there? Three: instancing. Make a few people once, then copy them hundreds of times.
+> One. Procedural modeling. Those boxes turn into real arches, real balconies, even the clock.
 >
-> Look at their feet, though. They're floating. Four: shadow mapping. Now they're standing on the ground.
+> But come closer. It looks like plastic! Two. PBR materials. Now it looks four hundred years old.
 >
-> Five: volumetric fog. That's how you get sunlight you can actually see.
+> Beautiful. But where is everybody? Three. Instancing. Make eight people, and copy them into a crowd of five hundred.
 >
-> Then night falls. Six: emissive lighting. The bulbs, the windows and the shops all glow.
+> Now look at their feet. They're floating! Four. Shadow mapping. And now they're standing on the ground.
 >
-> Seven: particle systems, for the sparks and the sky lanterns.
+> Still feels a bit flat? Five. Volumetric fog. Now you can actually see the sunlight.
 >
-> And eight: bloom and color grading. That's your movie look.
+> Now, lights off. Six. Emissive lighting. And the whole Charminar glows.
 >
-> Same tool. You just have to speak its language.
-> Comment PROMPT and I'll send you the whole thing.
-> And if someone tells you AI can't do 3D, just show them...
+> But the sky is empty. Seven. Particle systems. Lanterns, sparks, everywhere.
+>
+> One last touch. Eight. Bloom and color grading. And that… is your movie look.
+>
+> Want the full prompt? Comment PROMPT, and I'll send it to you.
+>
+> And if anyone says AI can't do 3D, show them this…
 
-The last line runs straight back into "Claude Code built this Charminar", so the reel loops.
+The last line runs straight into "This is Charminar… before", so the reel loops.
 
-## Other hooks to try
+## Storyboard
 
-1. "Your AI animation looks cheap because of your prompt. Let me show you."
-2. "I'm from the land of biryani, so of course I tested this on Charminar." (Only if that's true for you.)
+| Time | Who's on screen | You say | Picture | Text | Sound |
+|---|---|---|---|---|---|
+| 0:00–0:02 | 3D | "This is Charminar… before." | The plain blocky Charminar fills the screen from the very first frame. Slow push in. | BEFORE | Flat room tone, one dull thud |
+| 0:02–0:04 | 3D | "And THIS… is after!" | A bar of light wipes across and the real Charminar appears at night, with lanterns, crowd and wet stone. | AFTER | Riser, whoosh, then a big hit on THIS |
+| 0:04–0:07 | 3D | "Same AI. Just eight keywords." | The sky lanterns fly together and form a glowing 8 above the monument. | 8 KEYWORDS | Sparkle as the 8 locks in |
+| 0:07–0:13 | 3D | "One. Procedural modeling. Those boxes turn into real arches, real balconies, even the clock." | Back to the blocks. A scan line climbs and leaves real architecture behind it. | 1/8 Procedural modeling | Stone clicks as it builds |
+| 0:13–0:20 | 3D | "But come closer. It looks like plastic! Two. PBR materials. Now it looks four hundred years old." | Close on the clock. Smooth cream turns to stained, cracked lime plaster. | 2/8 PBR materials | Gritty scrape |
+| 0:20–0:28 | You, then 3D | "Beautiful. But where is everybody? Three. Instancing. Make eight people, and copy them into a crowd of five hundred." | You ask the question to camera. Cut to the empty road, then people pop in, row by row. | 3/8 Instancing | Pops that speed up into bazaar noise |
+| 0:28–0:35 | 3D | "Now look at their feet. They're floating! Four. Shadow mapping. And now they're standing on the ground." | Fast zoom to the feet and freeze. Then the shadows drop in under everyone. | 4/8 Shadow mapping | Record scratch, then a soft thump |
+| 0:35–0:40 | 3D | "Still feels a bit flat? Five. Volumetric fog. Now you can actually see the sunlight." | The sky turns golden and light pours through the great arch. | 5/8 Volumetric fog | Warm swell, pigeons |
+| 0:40–0:46 | You, then 3D | "Now, lights off. Six. Emissive lighting. And the whole Charminar glows." | You snap your fingers and the screen cuts to dusk. Windows, bulbs and shops switch on. | 6/8 Emissive lighting | Finger snap, then switches clicking on |
+| 0:46–0:51 | 3D | "But the sky is empty. Seven. Particle systems. Lanterns, sparks, everywhere." | The camera climbs a minaret as lanterns rise past the lens. | 7/8 Particle systems | Soft fire whooshes |
+| 0:51–0:57 | 3D | "One last touch. Eight. Bloom and color grading. And that… is your movie look." | The lights start to glow, colours go rich, and the camera pulls back over the bazaar. | 8/8 Bloom + color grading | Music peaks here |
+| 0:57–1:02 | You | "Want the full prompt? Comment PROMPT, and I'll send it to you." | You to camera. All eight keywords are listed beside you, and PROMPT types into a comment box. | Comment PROMPT | Typing, then a send sound |
+| 1:02–1:05 | You, then 3D | "And if anyone says AI can't do 3D, show them this…" | You point behind you. Hard cut to the blocky Charminar, so the reel starts again. | No text | Music cuts dead, back to the thud |
 
-**Cover text:** SAME AI. 8 KEYWORDS.
+## Other hooks
 
-## What to film
+1. "Watch this ugly Charminar turn into THIS."
+2. "Your AI 3D looks like this. Mine looks like THIS. The difference is eight words."
 
-Vertical, chest up, same room and light for both clips. Record the whole script in one take; the 3D covers the middle.
+**Cover text:** BEFORE / AFTER, 8 KEYWORDS.
 
-| Part | Spoken | On screen |
-|---|---|---|
-| Hook | "Claude Code built..." to "...copy from" | You, then blocky and finished Charminar full screen |
-| 1 | Procedural modeling | Real architecture rises out of the blocks |
-| 2 | PBR materials | Close on the clock and carving as plaster appears |
-| 3 | Instancing | The empty approach fills with people |
-| 4 | Shadow mapping | The arch, as shadows drop in |
-| 5 | Volumetric fog | Golden hour, light pouring through the arch |
-| 6 | Emissive lighting | Dusk; the monument and bulbs switch on |
-| 7 | Particle systems | Minaret close-up, lanterns rising |
-| 8 | Bloom + color grading | Camera pulls back over the crowd |
-| Close | "Same tool..." to the end | You, with the 8 keywords listed beside you |
+## How to film
+
+- Vertical, chest up, eyes at the top third. Record the whole script in one take.
+- You are on screen three times: "But where is everybody?", "Now, lights off" (snap your fingers), and from "Want the full prompt?" to the end.
+- Say BEFORE flat and bored. Say THIS big, with a tiny pause ahead of it.
+- Say each keyword slowly, then speed up again.
+- On the last line, point behind you and stop. Don't say goodbye.
 
 ## The prompt to send people who comment PROMPT
 
@@ -71,9 +82,9 @@ Vertical, chest up, same room and light for both clips. Record the whole script 
 
 ## Fact check
 
-- "Claude Code built this... and this one too": true. Both versions were built in Claude Code for this reel.
-- The blocky version was made on purpose as the starting point. It is not the recorded output of a vague prompt, so don't say it was.
-- "Hundreds of times": the scene has 508 people made from 8 figures.
+- Before and after were both built in Claude Code for this reel. The before was made simple on purpose, so don't say it came from a vague prompt.
+- "Eight people, a crowd of five hundred": the scene copies 8 figures into 508 people.
+- "Four hundred years old": Charminar was completed in 1591.
 - Real photos were used only to measure and compare. None of them appear in the reel. Source: [Charminar on Wikipedia](https://en.wikipedia.org/wiki/Charminar).
 - Textures and skies: Poly Haven (CC0): worn_plaster_wall, rectangular_paving, kloofendal_48d_partly_cloudy_puresky, belfast_sunset_puresky, qwantani_dusk_2_puresky.
 - Set up the DM reply for PROMPT before posting.
