@@ -1,0 +1,8 @@
+// node stills.mjs <outDir> <w> <h> <level:view:k>...
+import { createRequire } from 'module'; import fs from 'fs'; import { serve } from './server.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'); const [out, w, h, ...ls] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const s = await serve(+(process.env.PORT || 5181)), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); let t0 = Date.now();
+p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.text().slice(0, 900))); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5181}/?render&w=${w}&h=${h}`); await p.waitForFunction('window.ready', null, { timeout: 90000 }); console.log('load', Date.now() - t0);
+for (const l of ls) { const [n, v = 'hero', k = 0] = l.split(':'); t0 = Date.now(); await p.evaluate(([n, v, k]) => { draw(level(+n), 4, VIEWS[v](+k)); const g = document.querySelector('canvas').getContext('webgl2'); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }, [n, v, k]); const c0 = Date.now() - t0; t0 = Date.now(); const d = await p.evaluate(([n, v, k]) => { draw(level(+n), 4, VIEWS[v](+k)); return document.querySelector('canvas').toDataURL('image/png'); }, [n, v, k]); fs.writeFileSync(`${out}/${l.replaceAll(':', '_')}.png`, Buffer.from(d.split(',')[1], 'base64')); console.log(l, Date.now() - t0, 'ms (first', c0, ')'); }
+await b.close(); s.close();

@@ -1,0 +1,3 @@
+{ "name": "charminar-8-keywords", "private": true, "type": "module",
+  "scripts": { "start": "node server.mjs", "render": "node render.mjs" },
+  "dependencies": { "three": "0.170.0" } }
