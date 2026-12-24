@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><title>NOCA – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🖥️ AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>NVIDIA NOCA:<br>The Computer Agent That Works on a Separate Machine</h1>
+  <p class="sub">NVIDIA's open-source toolkit for running an AI agent on its own sandboxed desktop, so it never touches your own screen, files or API keys.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Facts from github.com/NVIDIA/NOCA (README, CLI docs, quickstart and demos page), checked 24 December 2026. NOCA is experimental: check the repo for the latest.</div>
+</div>
+<main>
+<h2>1. What is NOCA?</h2>
+<p><b>NOCA</b> stands for <b>NVIDIA Open Computer Agent</b>. In NVIDIA's words, it is "an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals."</p>
+<table>
+<tr><th></th><th>Details (24 Dec 2026)</th></tr>
+<tr><td>Made by</td><td>NVIDIA</td></tr>
+<tr><td>Licence</td><td>Open source, <b>Apache-2.0</b> (third-party parts keep their own licences)</td></tr>
+<tr><td>GitHub</td><td>github.com/NVIDIA/NOCA</td></tr>
+<tr><td>Runs on</td><td>macOS, Linux, or Windows with WSL2 (WSL2 uses a separate Ubuntu desktop as the target)</td></tr>
+<tr><td>Model</td><td><b>None included.</b> You bring your own: NVIDIA, OpenAI, Anthropic (Claude) or a local model</td></tr>
+</table>
+
+<h2>2. How it is different from agents on your own computer</h2>
+<p>Some computer agents work on your own computer: they watch your screen and click inside the apps you have open. NOCA works another way:</p>
+<ol>
+<li>The agent runs inside a locked <b>sandbox</b> (NVIDIA OpenShell).</li>
+<li>The desktop it controls is a <b>separate target machine</b>: a Multipass VM, or your own spare machine over SSH.</li>
+<li>Your model <b>API keys never enter the sandbox</b>: the CLI's <b>router</b>, outside it, holds them.</li>
+<li>Task state and <b>every action are recorded</b> so you can inspect them.</li>
+<li><b>Tool approvals are on by default</b>: you approve or deny each request. (You can pre-approve tools with <code>--approve-tools</code>, which NVIDIA did in some of its demo runs.)</li>
+</ol>
+
+<h2>3. What NVIDIA showed it doing</h2>
+<ul>
+<li><b>Booked a two-leg train trip for two people</b> on a sold-out route, within the travellers' rules (about 1.7 hours).</li>
+<li><b>Rebuilt a 3D part</b> in SolveSpace just by watching a tutorial video.</li>
+<li><b>Fixed a heart-rate monitor circuit board</b> in KiCad: added a missing chip, wired it and routed the copper (about 2.6 hours).</li>
+<li><b>Eight VMs, eight sandboxes and eight tasks in parallel</b>, all scripted from one terminal.</li>
+</ul>
+<div class="box info">Results depend on the model, the task and the machine. NVIDIA's demo videos are sped up.</div>
+
+<h2>4. What you need</h2>
+<ul>
+<li>A computer running macOS, Linux (amd64 or arm64) or Windows with WSL2.</li>
+<li><b>Git, Docker, Cosign and Multipass</b> (on macOS: <code>brew install docker colima cosign</code> and <code>brew install --cask multipass</code>).</li>
+<li>An API key for a model that accepts <b>images and tool calls</b>.</li>
+<li>Some comfort with the terminal: it is a research toolkit, not a ready-made app.</li>
+</ul>
+
+<h2>5. Setup (short version of NVIDIA's quickstart)</h2>
+<ol>
+<li>Get the code: <code>git clone https://github.com/NVIDIA/NOCA.git</code> then <code>cd NOCA</code></li>
+<li>Get the <code>noca</code> CLI from a release archive on the Releases page (or build it with Go), then check it with <code>noca version</code>.</li>
+<li>Start the gateway: <code>noca gateway start</code></li>
+<li>Add your model provider and the two routes:
+<pre>noca router provider create --name my-provider --type anthropic ...
+noca router route add --alias noca/planning --provider my-provider --model '&lt;model-id&gt;'
+noca router route add --alias noca/general  --provider my-provider --model '&lt;model-id&gt;'</pre></li>
+<li>Start the router (in the same shell as your key): <code>noca router start</code></li>
+<li>Create the target desktop: <code>noca vm create</code>. It prints a "View desktop" link so you can watch the agent.</li>
+<li>Create the sandbox and link it to the VM, then start a task. Follow the quickstart for the exact flags of your release.</li>
+</ol>
+<div class="box warn">Commands change between releases. Use the quickstart in the repo (<code>hosted_docs/docs/quickstart</code>) as the source of truth. The commands on screen in the video are simplified.</div>
+
+<h2>6. Easiest first tasks</h2>
+<p>The repo's demos page (<code>examples/demos</code>) has repeatable tasks. NVIDIA says the quickest are <b>copying a photo's colour grade in GIMP</b> and <b>recording a GIF walkthrough of a dashboard</b>. The photo-location demo is the only one that needs no downloads.</p>
+
+<h2>7. Clean up: delete the machine</h2>
+<p>If the agent makes a mess, it is on a machine you can throw away:</p>
+<pre>noca vm destroy &lt;vm-name&gt;      # delete the Multipass VM
+noca sandbox destroy &lt;target&gt;  # tear down a sandbox</pre>
+<p>Your own laptop is not the target, so it stays as it was.</p>
+
+<h2>8. Honest limits</h2>
+<ul>
+<li>It is <b>experimental</b> and made for researchers.</li>
+<li>Not plug and play: you need Docker, Multipass, a model key and terminal steps.</li>
+<li>No model weights are included. Your model usage costs are your own.</li>
+<li>Long tasks can take hours and many model requests.</li>
+</ul>
+
+<h2>9. Verdict</h2>
+<div class="box info">NOCA is one of the safest ways to try a computer agent: it works on a separate, deletable machine, your keys stay outside the sandbox, and approvals are on by default. If you are comfortable in the terminal, start with the quickstart and the colour-grade demo.<br><br>💬 Comment <b>NOCA</b> on the reel and I'll send you the link · More free AI tools at <b>aiwithkalyan.com</b> · Follow <b>@ai_with_kalyan</b></div>
+</main>
+</body></html>
