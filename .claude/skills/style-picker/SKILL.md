@@ -53,3 +53,12 @@ If two fit, pick the one he has used least recently, so the feed stays varied. N
    hook and CTA design, sound.
 4. Save as `.claude/skills/ref-<look-name>/SKILL.md` using the same headings as the existing ref-* skills, add a row to the table above,
    and credit the reference (creator handle + link) in the skill. Commit and push.
+
+## 5. Music (from 25 Dec 2026)
+- Bed music comes from the CC0 library: `reels/music/LIBRARY.md` (shortlist per style) and `reels/music/cc0_library.json` (99 tracks, tempo, energy, vocals flag).
+  Audio is on Drive in "CC0 Music Library"; download the chosen track into `reels/public/r/r<n>_music.mp3` (gitignored). Instrumental only under the voice.
+- The old synthesised bed (`cream-popout/scripts/music.py`) is the fallback only.
+- With every finished reel also deliver a **voice-only copy** (same video, music muted, voice and sound effects kept, −16 LUFS) so Kalyan
+  can add a trending Instagram sound in the app at low volume. Name it `<reel>_VOICE_ONLY_for_Instagram.mp4`.
+- In the upload package suggest 3 Instagram in-app sounds (English, Hindi, Telugu) that fit the mood. Trending songs are only added inside
+  Instagram or YouTube's own music picker, never baked into our file.
