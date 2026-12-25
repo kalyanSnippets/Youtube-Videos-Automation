@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:Inter;font-weight:900;src:url(file:///home/user/Youtube-Videos-Automation/reels/public/fonts/Inter-900-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(file:///home/user/Youtube-Videos-Automation/reels/public/fonts/Inter-800-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#081022;font-family:Inter;color:#fff}
+.l{position:absolute;inset:0}.im{position:absolute;left:62px;top:450px;width:956px;height:1700px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 56px,#000 900px,transparent 956px)}
+#L{clip-path:polygon(0 0,650px 0,430px 1920px,0 1920px)}#R{clip-path:polygon(650px 0,1080px 0,1080px 1920px,430px 1920px)}
+.L0{background:linear-gradient(180deg,#0d2c44 0,#2f6f92 38%,#8fc0d6 62%,#b9a98c 74%,#a8977b)}.R0{background:linear-gradient(180deg,#060c1d 0,#0e2144 40%,#1a2b4c 60%,#1a0f0a 80%)}
+.bg{position:absolute;left:-40px;top:450px;width:1160px;height:1700px;filter:blur(9px);object-fit:cover;-webkit-mask-image:linear-gradient(180deg,transparent 38%,#000 52%)}
+#T{position:absolute;top:262px;width:1080px;text-align:center;font-weight:900;letter-spacing:-9px;line-height:.93;font-size:168px;white-space:nowrap;text-shadow:0 10px 40px rgba(0,0,0,.55)}#T div+div{font-size:184px;color:#ffc93d}
+#s{position:absolute;left:534px;top:-60px;width:12px;height:2060px;background:#fff6d8;transform:rotate(6.54deg);box-shadow:0 0 30px 8px #ffd36b,0 0 110px 34px rgba(255,170,40,.65)}
+.v{background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 25%,transparent 62%,rgba(0,0,0,.72))}
+.tag{position:absolute;font-weight:900;border-radius:20px;box-shadow:0 14px 50px rgba(0,0,0,.6)}
+#g{left:250px;top:1500px;width:580px;text-align:center;font-size:96px;letter-spacing:-4px;padding:12px 0 20px;background:linear-gradient(180deg,#ffe07a,#ffb01f);color:#1a1026;transform:rotate(-4deg)}
+.c{font-size:46px;letter-spacing:-1px;padding:12px 28px 15px;background:rgba(8,8,16,.82);border:3px solid rgba(255,255,255,.4);top:1372px}
+</style>
+<div class="l L0"></div><div id=R class="l R0"></div>
+<div id=L class=l><img class=bg src=blk_full.jpg></div><div class=l style="clip-path:polygon(650px 0,1080px 0,1080px 1920px,430px 1920px)"><img class=bg src=real_full.jpg></div>
+<canvas id=c class=l width=1080 height=1920></canvas>
+<div id=T><div>NO CAMERA</div><div>SHOT THIS</div></div>
+<div class=l style="clip-path:polygon(0 0,650px 0,430px 1920px,0 1920px)"><img class=im src=blk.png style="filter:contrast(1.08) saturate(1.1) drop-shadow(0 0 22px rgba(0,0,0,.45))"></div>
+<div class=l style="clip-path:polygon(650px 0,1080px 0,1080px 1920px,430px 1920px)"><img class=im src=real.png style="filter:brightness(1.16) contrast(1.06) saturate(1.12) drop-shadow(0 0 26px rgba(0,0,0,.6))"></div>
+<div id=s></div><div class="l v"></div>
+<div class="tag c" style="left:84px">3D BLOCKS</div><div class="tag c" style="right:84px;color:#ffc93d">AI FILM</div><div class=tag id=g>8 STEPS</div>
+<script>const g=c.getContext('2d'),r=(i)=>{const x=Math.sin(i*91.7+3)*43758.5;return x-Math.floor(x)};for(let i=0;i<34;i++){const y=40+r(i)*820,x=690-y*.115+r(i+50)*(420),z=8+r(i+99)*15;if(y>235&&y<640)continue;const q=g.createRadialGradient(x,y,1,x,y,z*2.6);q.addColorStop(0,'rgba(255,190,90,.75)');q.addColorStop(1,'rgba(255,130,20,0)');g.fillStyle=q;g.fillRect(x-60,y-60,120,120);g.fillStyle='#ffe0a0';g.beginPath();g.roundRect(x-z*.4,y-z*.55,z*.8,z*1.1,z*.28);g.fill();}</script>

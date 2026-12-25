@@ -36,9 +36,16 @@ Structure: the full 20-second film first, then the question, eight numbered step
 >
 > #ClaudeCode #AIVideo #Charminar #Hyderabad #3DAnimation
 
-**Cover text:** HOW DID I BUILD THIS?
+**Cover:** `scenes/charminar/r11-cover/charminar_cover.jpg` (NO CAMERA SHOT THIS, 8 STEPS)
 
 ## Message for people who comment PROMPT
+
+Short version, with the PDF:
+
+> Hey! Here are the prompts behind the Charminar film, plus fill-in versions for your own city: [PDF link]
+> Test one short clip first. Video is the expensive part. Tag me when you make yours!
+
+Long version, without the PDF:
 
 > Here are the prompts behind the Charminar film. Replace the [brackets] with your place.
 >
