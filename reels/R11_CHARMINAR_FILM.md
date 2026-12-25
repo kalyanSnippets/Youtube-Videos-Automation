@@ -1,11 +1,13 @@
 # Reel 11: How we made the Charminar film
 
-English, 45 seconds, no presenter. Voice: Kalyan's own ElevenLabs voice. Call to action: comment **PROMPT**.
-Structure follows the reference reel: before/after hook, eight numbered steps on the same scene, recap list, comment word, loop back to "before".
+English, 63 seconds, no presenter. Voice: Kalyan's own ElevenLabs voice. Call to action: comment **PROMPT**.
+Structure: the full 20-second film first, then the question, eight numbered steps on the same scene, recap list, comment word, loop back to the film.
 
 ## Script
 
-> This is Charminar… before. And THIS… is after! Same shot. Just eight steps.
+> *(0:00–0:20: the full film, music and sound only)*
+>
+> So… how did I build this? Come on, let me show you, step by step!
 >
 > One. The map. I gave Claude Code the real streets around Charminar.
 > Two. Blocks. It turned them into a plain 3D world.
@@ -19,11 +21,11 @@ Structure follows the reference reel: before/after hook, eight numbered steps on
 > And that… is your movie. Want my prompts? Comment PROMPT, and I'll send them to you.
 > And if someone says AI can't make cinema, show them…
 
-The last line runs into "This is Charminar… before", so the reel loops.
+The last line runs straight into the film, so the reel loops.
 
 ## Caption
 
-> Before → after, in 8 steps 🌙
+> How did I build this? 8 steps 🌙
 > Real street map → 3D in Claude Code → realistic photos → AI video → sound.
 > Comment PROMPT and I'll send you the prompts.
 >
@@ -31,7 +33,7 @@ The last line runs into "This is Charminar… before", so the reel loops.
 >
 > #ClaudeCode #AIVideo #Charminar #Hyderabad #3DAnimation
 
-**Cover text:** BEFORE / AFTER, 8 STEPS.
+**Cover text:** HOW DID I BUILD THIS?.
 
 ## Message for people who comment PROMPT
 
@@ -55,5 +57,4 @@ The last line runs into "This is Charminar… before", so the reel loops.
 
 - 3D scene, street layout and camera path: built in Claude Code. Realistic stills and clips: AI image and video models on ElevenLabs.
 - The plain-blocks stage was rebuilt for this reel from the final scene's own building list.
-- "Before" and "after" in the hook use the same viewpoint, matched to the final clip's camera.
 - Turn on Instagram's AI label, and set up the PROMPT auto-reply, before posting.
