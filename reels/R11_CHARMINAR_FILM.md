@@ -1,7 +1,7 @@
 # Reel 11: How we made the Charminar film
 
-English, 63 seconds, no presenter. Voice: Kalyan's own ElevenLabs voice. Call to action: comment **PROMPT**.
-Structure: the full 20-second film first, then the question, eight numbered steps on the same scene, recap list, comment word, loop back to the film.
+English, 68 seconds, no presenter. Voice: Kalyan's own ElevenLabs voice. Call to action: comment **PROMPT**.
+Structure: the full 20-second film first, then the question, eight numbered steps on the same scene, then the closing: the build replayed on one shot, PROMPT written in lanterns, and a doubter's comment answered by the film itself.
 
 ## Script
 
@@ -18,10 +18,11 @@ Structure: the full 20-second film first, then the question, eight numbered step
 > Seven. Motion. A video model joins them into one shot.
 > Eight. Sound. Music, crowds, and one big hit.
 >
-> And that… is your movie. Want my prompts? Comment PROMPT, and I'll send them to you.
-> And if someone says AI can't make cinema, show them…
+> One map. Eight steps. One movie!
+> Want my prompts? Comment PROMPT, and I'll send them to you.
+> And if someone says AI can't make cinema… show them THIS.
 
-The last line runs straight into the film, so the reel loops.
+"THIS" sweeps into the film's first frame, so the reel loops.
 
 ## Caption
 
@@ -33,7 +34,7 @@ The last line runs straight into the film, so the reel loops.
 >
 > #ClaudeCode #AIVideo #Charminar #Hyderabad #3DAnimation
 
-**Cover text:** HOW DID I BUILD THIS?.
+**Cover text:** HOW DID I BUILD THIS?
 
 ## Message for people who comment PROMPT
 
