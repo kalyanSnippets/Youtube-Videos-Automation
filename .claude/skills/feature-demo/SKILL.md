@@ -2,6 +2,8 @@
 name: feature-demo
 description: Edit a talking-head reel in the "Feature Demo" house style (approved on the "3 new Claude features" reel, R35 v2, 22 Dec 2026). The reel cuts hard between full-screen face (about 25–30% of the runtime) and full-screen animated UI demos synced word by word (cursor clicks, typing, toggles, key presses). It opens with a mystery-card hook that reveals nothing up front, shows a progress pill that hides upcoming feature names, and keeps honest labels on screen (plan chips, official feature names, "demo recreation" tags). Use when the user types /feature-demo, says "feature demo style", "same style as the Claude features reel", "R35 style", or wants an "X new features" or tool how-to reel with real demos.
 ---
+> Since 25 Dec 2026: run the `style-picker` skill first. This house style is one option among the ref-* styles, not the default for every reel.
+
 
 # Feature Demo: AI with Kalyan house style
 

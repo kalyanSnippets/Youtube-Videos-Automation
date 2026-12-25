@@ -2,6 +2,8 @@
 name: canvas-board
 description: Edit a talking-head reel in the "Canvas Board" house style (approved on the Obscura remake, 11 Dec 2026): one big light dot-grid board with numbered stations, a virtual camera gliding between them along lines with flowing data dots, the speaker as a cut-out at the bottom, white word-pill captions above the head with a blue highlight, a pixel robot guide hopping between stations, stamps, counters, cursor clicks and a soft sound on every action. Use when the user types /canvas-board, says "canvas style", "board style", "Obscura canvas style", "same style as the Obscura remake", or asks for the reference-reel look with his face.
 ---
+> Since 25 Dec 2026: run the `style-picker` skill first. This house style is one option among the ref-* styles, not the default for every reel.
+
 
 # Canvas Board: AI with Kalyan house style
 

@@ -2,6 +2,8 @@
 name: cream-popout
 description: Edit a talking-head reel in the "Cream Pop-out" house style (approved on the Headroom reel): warm cream canvas, speaker in a rounded bottom card with the head popping out over the graphics, big italic serif keywords, Mac-style terminal cards, a pixel miner-robot mascot, bold white word captions, soft UI pops. Use when the user types /cream-popout, says "cream pop-out style", "Headroom style", "Nick style", "same style as the Headroom reel", or asks to edit a new upload in that style.
 ---
+> Since 25 Dec 2026: run the `style-picker` skill first. This house style is one option among the ref-* styles, not the default for every reel.
+
 
 # Cream Pop-out: AI with Kalyan house style
 
