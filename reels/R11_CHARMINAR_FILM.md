@@ -5,7 +5,9 @@ Structure: the full 20-second film first, then the question, eight numbered step
 
 ## Script
 
-> *(0:00–0:20: the full film, music and sound only)*
+> *(0:00–0:20: the full film, music and sound, with on-screen text only)*
+>
+> *NO CAMERA SHOT THIS. Stay tuned for the reveal → 3D city built in Claude Code, with Three.js → Turned into photos by GPT Image 2.5 → Brought to life by Seedance 2.5 → Voice and sound by ElevenLabs → WAIT FOR IT... → (clean reveal) → STAY TUNED, I'll show you every step*
 >
 > So… how did I build this? Come on, let me show you, step by step!
 >
@@ -56,6 +58,7 @@ Structure: the full 20-second film first, then the question, eight numbered step
 
 ## Fact check
 
+- Blender was not used. The 3D scene is Three.js.
 - 3D scene, street layout and camera path: built in Claude Code. Realistic stills and clips: AI image and video models on ElevenLabs.
 - The plain-blocks stage was rebuilt for this reel from the final scene's own building list.
 - Turn on Instagram's AI label, and set up the PROMPT auto-reply, before posting.
