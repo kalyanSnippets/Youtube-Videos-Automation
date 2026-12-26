@@ -82,5 +82,17 @@
   "weight": "800",
   "style": "normal",
   "file": "PlayfairDisplay-800-normal.woff2"
+ },
+ {
+  "family": "Instrument Serif",
+  "weight": "400",
+  "style": "italic",
+  "file": "InstrumentSerif-400-italic.ttf"
+ },
+ {
+  "family": "Instrument Serif",
+  "weight": "400",
+  "style": "normal",
+  "file": "InstrumentSerif-400-normal.ttf"
  }
 ]
