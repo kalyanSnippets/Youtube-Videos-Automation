@@ -254,13 +254,13 @@ const Fonts: React.FC<BP> = ({ a }) => {
       {frame >= T(38.6) && <div style={{ position: "absolute", left: 640, top: 160, padding: "14px 26px", borderRadius: 18, background: "rgba(0,0,0,0.8)", border: `1px solid ${LINE}`, opacity: fade(frame, T(38.6)), transform: `scale(${0.8 + 0.2 * rise(frame, T(38.6), 10)})` }}>
         <span style={{ fontFamily: INTER, fontWeight: 700, fontSize: 64, color: "#fff" }}>Aa</span><span style={{ fontFamily: INTER, fontSize: 26, color: GREY, marginLeft: 14 }}>proper fonts</span>
       </div>}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 810, display: "flex", justifyContent: "center", gap: 34 }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 34 }}>
         {cols.map(([c, l], i) => {
           const at = T(39.3 + i * 0.12); const p = rise(frame, at, 10);
           return <div key={c} style={{ textAlign: "center", opacity: frame < at ? 0 : p, transform: `scale(${0.6 + 0.4 * p})` }}><div style={{ width: 110, height: 110, borderRadius: "50%", background: c, border: "2px solid #333" }} /><div style={{ fontFamily: MONO, fontSize: 22, color: GREY, marginTop: 8 }}>{c}</div></div>;
         })}
       </div>
-      <Small at={T(39.6)} y={980} size={28}>colours picked for the brand · sampled from the page</Small>
+      <Small at={T(39.6)} y={930} size={28}>colours sampled from the page</Small>
     </>
   );
 };
