@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
-import data from "../public/r/r38_words.json";
-import face from "../public/r/r38_face.json";
+import data from "../public/r/r38c_words.json";
+import face from "../public/r/r38c_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk } from "./lib";
 import { clamp } from "./split";
 
@@ -13,7 +13,10 @@ import { clamp } from "./split";
    on the 73.17 s cut. */
 const D = data as unknown as ReelData;
 const FT = face as { t: number[]; cx: number[]; cy: number[]; h: number[] };
-const BASE = "r/r38_aroll.mp4";
+const BASE = "r/r38c_aroll.mp4";
+/* beats are written on the first cut's clock; MAP moves them onto the re-cut (clean word edges) */
+const MAP: [number, number][] = [[0.0, 0.38], [0.94, 1.36], [1.8, 2.22], [2.68, 3.1], [3.52, 4.02], [4.62, 5.1], [5.62, 5.96], [6.58, 6.82], [7.58, 7.84], [8.38, 8.4], [9.32, 9.36], [10.32, 10.36], [11.22, 11.26], [12.14, 12.18], [13.14, 13.2], [14.0, 13.84], [14.8, 14.68], [15.7, 15.58], [16.54, 16.62], [17.5, 17.56], [18.5, 18.58], [19.32, 19.5], [20.24, 20.42], [21.18, 21.36], [22.06, 22.24], [23.02, 23.2], [23.96, 24.12], [24.8, 24.98], [25.66, 26.34], [26.54, 27.22], [27.64, 28.3], [28.74, 29.44], [29.8, 30.44], [30.7, 31.3], [31.8, 32.14], [32.68, 33.02], [33.6, 33.96], [34.58, 34.86], [35.62, 35.82], [36.42, 36.62], [37.4, 37.6], [38.28, 38.48], [39.74, 39.94], [40.7, 40.9], [41.52, 41.72], [42.62, 42.88], [43.74, 43.98], [44.56, 44.82], [45.52, 45.76], [46.52, 46.94], [47.64, 48.04], [49.02, 49.42], [50.04, 50.48], [50.88, 51.3], [51.72, 51.96], [52.64, 52.6], [53.54, 53.48], [54.34, 54.3], [55.16, 54.9], [55.98, 55.72], [56.9, 56.68], [57.98, 57.36], [58.84, 58.84], [59.94, 59.96], [61.14, 61.28], [62.06, 62.08], [63.06, 63.06], [64.04, 64.06], [64.96, 65.14], [65.9, 66.24], [66.76, 66.82], [67.64, 67.68], [68.7, 68.54], [69.8, 69.66], [70.68, 70.54], [71.5, 71.36], [72.38, 72.4], [73.17, 73.1]];
+const M = (t: number) => { if (t <= MAP[0][0]) return t + MAP[0][1] - MAP[0][0]; for (let i = 1; i < MAP.length; i++) if (t <= MAP[i][0]) { const [a, b] = MAP[i - 1], [c, d] = MAP[i]; return b + ((t - a) / (c - a)) * (d - b); } return t + MAP[MAP.length - 1][1] - MAP[MAP.length - 1][0]; };
 const OUTRO = 2.4;
 const END = D.duration + OUTRO;
 export const R38B_FRAMES = Math.ceil(END * FPS);
@@ -28,7 +31,7 @@ const pop = (fr: number, at: number, d = 8) => interpolate(fr - at, [0, d], [0, 
 const fade = (fr: number, at: number, d = 6) => interpolate(fr - at, [0, d], [0, 1], clamp);
 const typed = (fr: number, at: number, text: string, cps = 38) => text.slice(0, Math.max(0, Math.floor(((fr - at) / FPS) * cps)));
 type BP = { a: number };
-const T0 = (a: number) => (x: number) => f(x) - f(a);
+const T0 = (a: number) => (x: number) => f(M(x)) - f(M(a));
 
 /* ---------- pieces ---------- */
 const Stage: React.FC<{ children?: React.ReactNode; tag?: boolean }> = ({ children, tag = true }) => {
@@ -42,6 +45,30 @@ const Stage: React.FC<{ children?: React.ReactNode; tag?: boolean }> = ({ childr
       {children}
       {tag && <div style={{ position: "absolute", right: 28, top: 26, fontFamily: INTER, fontWeight: 600, fontSize: 22, color: "rgba(255,255,255,0.45)" }}>illustration</div>}
     </AbsoluteFill>
+  );
+};
+const Stock: React.FC<{ n: string; dim?: number; from?: number; push?: number; pos?: string; children?: React.ReactNode }> = ({ n, dim = 0.25, from = 0, push = 0.08, pos = "50% 50%", children }) => {
+  const fr = useCurrentFrame(); const z = 1 + push * Math.min(1, fr / 150);
+  return (
+    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${z})` }}><OffthreadVideo src={B(`${n}.mp4`)} muted startFrom={from} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos }} /></AbsoluteFill>
+      <AbsoluteFill style={{ background: `linear-gradient(180deg, rgba(0,0,0,${dim + 0.25}) 0%, rgba(0,0,0,${dim}) 35%, rgba(0,0,0,${dim}) 60%, rgba(0,0,0,${dim + 0.45}) 100%)` }} />
+      {children}
+      <div style={{ position: "absolute", right: 28, top: 26, fontFamily: INTER, fontWeight: 600, fontSize: 20, color: "rgba(255,255,255,0.5)" }}>stock footage</div>
+    </AbsoluteFill>
+  );
+};
+const Browser: React.FC<{ img: string; url: string; x?: number; y?: number; w?: number; h?: number; iw?: number; scroll?: [number, number, number, number]; at?: number }> = ({ img, url, x = 40, y = 230, w = 1000, h = 900, iw, scroll, at = 0 }) => {
+  const fr = useCurrentFrame(); const p = interpolate(fr - at, [0, 12], [0, 1], { ...clamp, easing: out });
+  const sy = scroll ? interpolate(fr, [scroll[0], scroll[1]], [scroll[2], scroll[3]], { ...clamp, easing: ease }) : 0;
+  return (
+    <div style={{ position: "absolute", left: x, top: y + (1 - p) * 120, width: w, height: h, opacity: fr < at ? 0 : p, borderRadius: 26, overflow: "hidden", background: "#fff", boxShadow: "0 50px 110px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.15)" }}>
+      <div style={{ height: 70, background: "#ECECEF", display: "flex", alignItems: "center", gap: 12, padding: "0 24px", borderBottom: "1px solid #d4d4d8" }}>
+        {["#FF5F57", "#FEBC2E", "#28C840"].map((c) => <span key={c} style={{ width: 17, height: 17, borderRadius: "50%", background: c }} />)}
+        <div style={{ flex: 1, marginLeft: 18, height: 44, borderRadius: 12, background: "#fff", display: "flex", alignItems: "center", paddingLeft: 18, fontFamily: INTER, fontSize: 24, color: "#444" }}>🔒 {url}</div>
+      </div>
+      <Img src={B(img)} style={{ position: "absolute", top: 70 - sy, left: 0, width: iw ?? w }} />
+    </div>
   );
 };
 const Phone: React.FC<{ x?: number; y?: number; w?: number; h?: number; at?: number; tilt?: number; dark?: boolean; children?: React.ReactNode }> = ({ x = 220, y = 170, w = 640, h = 1100, at = 0, tilt = 0, dark, children }) => {
@@ -142,13 +169,12 @@ const Title: React.FC<{ n: string; a: string; b: string }> = ({ n, a, b }) => {
 const Funny: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const clips: [string, string, string][] = [["linear-gradient(160deg,#1e3a8a,#7c3aed)", "🐱", "cat astronaut"], ["linear-gradient(160deg,#be185d,#f59e0b)", "🦖", "dino dance"], ["linear-gradient(160deg,#065f46,#22d3ee)", "👵", "granny DJ"], ["linear-gradient(160deg,#7c2d12,#f97316)", "🐶", "dog chef"]];
+  void clips;
   return (
-    <Stage>
-      <div style={{ position: "absolute", left: 60, right: 60, top: 160, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-        {clips.map(([g, e, l], i) => { const at = i * 3; const p = pop(fr, at, 9); return <div key={l} style={{ transform: `scale(${p}) rotate(${(i % 2 ? 3 : -3) * p}deg)`, opacity: p }}><Clip g={g} e={e} label={`😂 ${l}`} h={460} seed={i} /></div>; })}
-      </div>
-      <Pill at={T(2.4)} x={300} y={1150} bg={`linear-gradient(90deg,${MB},${PURP},${PINK})`} color="#fff" size={52}>made with Meta Muse</Pill>
-    </Stage>
+    <Stock n="laugh" dim={0.1}>
+      <Browser img="newsroom.jpg" url="about.fb.com/news" x={90} y={180} w={900} h={640} iw={1500} at={T(1.9)} />
+      <Pill at={T(1.5)} x={70} y={1040} bg={`linear-gradient(90deg,${MB},${PURP},${PINK})`} color="#fff" size={48}>😂 funny videos · Meta Muse</Pill>
+    </Stock>
   );
 };
 const Earn: React.FC<BP> = ({ a }) => {
@@ -158,8 +184,8 @@ const Earn: React.FC<BP> = ({ a }) => {
   const W = 520, H = 300;
   const path = pts.map((p, i) => `${i ? "L" : "M"}${(i / (pts.length - 1)) * W * grow},${H - p * H * grow}`).join(" ");
   return (
-    <Stage>
-      <Phone>
+    <Stock n="cash" dim={0.15}>
+      <div style={{ display: "none" }}>
         <div style={{ padding: "20px 40px", fontFamily: INTER }}>
           <div style={{ fontWeight: 800, fontSize: 40 }}>Professional dashboard</div>
           <div style={{ fontSize: 26, color: "#666", marginTop: 6 }}>Last 28 days</div>
@@ -168,10 +194,10 @@ const Earn: React.FC<BP> = ({ a }) => {
           </div>
           <svg width={W} height={H + 20} style={{ marginTop: 40 }}><path d={path} fill="none" stroke={FB} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
-      </Phone>
-      <Notif at={T(4.3)} y={220} icon={<PayIcon />} app="Payouts" title="Your payout is on the way" sub="Creator earnings" />
-      <Pill at={T(4.6)} x={90} y={1130} bg={YEL} size={56}>💸 earning money</Pill>
-    </Stage>
+      </div>
+      <Notif at={T(3.4)} y={220} icon={<PayIcon />} app="Payouts" title="Your payout is on the way" sub="Creator earnings · illustration" />
+      <Pill at={T(4.4)} x={90} y={1130} bg={YEL} size={56}>💸 earning money</Pill>
+    </Stock>
   );
 };
 const ThreeOver: React.FC<BP> = ({ a }) => {
@@ -224,7 +250,7 @@ const SaveOver: React.FC<BP> = ({ a }) => {
 const Way1: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   return (
-    <Stage>
+    <Stock n="edit" dim={0.45}>
       <Title n="01" a="Faceless page" b="on autopilot" />
       <Phone y={640} h={1000} at={T(14.6)}>
         <div style={{ height: 180, background: `linear-gradient(120deg,${MB},${PURP})` }} />
@@ -234,7 +260,7 @@ const Way1: React.FC<BP> = ({ a }) => {
           <div style={{ fontSize: 24, color: "#666" }}>Page · Entertainment · no face, just videos</div>
         </div>
       </Phone>
-    </Stage>
+    </Stock>
   );
 };
 const Connect: React.FC<BP> = ({ a }) => {
@@ -277,9 +303,11 @@ const Pipeline: React.FC<BP> = ({ a }) => {
         {steps.map(([, e, l], i) => <span key={l} style={{ fontFamily: INTER, fontWeight: 800, fontSize: 28, padding: "10px 18px", borderRadius: 999, background: i <= cur ? YEL : "rgba(255,255,255,0.1)", color: i <= cur ? INK : "#bbb" }}>{e} {i + 1}</span>)}
       </div>
       <div style={{ position: "absolute", inset: 0, transform: `translateX(${camX}px)` }}>
-        {card(0, <div style={{ padding: 40, fontFamily: INTER }}>
-          <div style={{ fontWeight: 800, fontSize: 38 }}>Trending now</div>
-          {["Moon mission landing 🌕", "New phone launch 📱", "Monsoon hacks ☔", "Cricket final 🏏"].map((t, k) => <div key={t} style={{ display: "flex", alignItems: "center", gap: 18, padding: "22px 0", borderBottom: "1px solid #eee", fontSize: 32, background: k === 0 && fr >= T(20.3) ? "#FFF7CC" : undefined }}><b style={{ color: "#999" }}>{k + 1}</b>{t}<span style={{ marginLeft: "auto", color: GREEN, fontWeight: 800 }}>▲</span></div>)}
+        {card(0, <div style={{ position: "relative", height: "100%", fontFamily: INTER }}>
+          <div style={{ height: 64, background: "#ECECEF", display: "flex", alignItems: "center", padding: "0 24px", fontSize: 24, color: "#444" }}>🔒 trends.google.com · Trending now</div>
+          <Img src={B("trends.jpg")} style={{ position: "absolute", top: 64, left: -40, width: 1500 }} />
+          {fr >= T(20.3) && <div style={{ position: "absolute", left: 10, top: 64 + 228, width: 780, height: 100, border: `5px solid ${YEL}`, borderRadius: 16, transform: `scale(${pop(fr, T(20.3), 8)})` }} />}
+          <div style={{ position: "absolute", left: 24, bottom: 20, fontSize: 22, color: "#666" }}>real page · captured 26 Dec 2026</div>
         </div>)}
         {card(1, <div style={{ padding: 40, fontFamily: INTER }}>
           <div style={{ fontWeight: 800, fontSize: 38 }}>script.md</div>
@@ -287,7 +315,9 @@ const Pipeline: React.FC<BP> = ({ a }) => {
         </div>)}
         {card(2, <div style={{ padding: 40, fontFamily: INTER }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}><MuseIcon s={60} /><b style={{ fontSize: 36 }}>Muse</b></div>
-          <div style={{ marginTop: 24 }}><Clip g="linear-gradient(160deg,#0f172a,#4338ca)" e="🚀" label="generating…" h={560} /></div>
+          <div style={{ marginTop: 24, height: 560, borderRadius: 22, backgroundImage: `url(${B("newsroom.jpg")})`, backgroundSize: "1920px auto", backgroundPosition: "-60px -723px", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 14, bottom: 12, fontWeight: 800, fontSize: 24, color: "#fff", background: "rgba(0,0,0,0.55)", padding: "6px 14px", borderRadius: 10 }}>generating… (Meta's Muse Video 2 example)</div>
+          </div>
           <div style={{ height: 16, borderRadius: 8, background: "#eee", marginTop: 24, overflow: "hidden" }}><div style={{ height: "100%", width: `${interpolate(fr, [T(21.7), T(22.9)], [0, 100], clamp)}%`, background: `linear-gradient(90deg,${MB},${PURP},${PINK})` }} /></div>
         </div>)}
         {card(3, <div style={{ padding: 40, fontFamily: INTER }}>
@@ -314,7 +344,7 @@ const Paid: React.FC<BP> = ({ a }) => {
     </div>
   );
   return (
-    <Stage>
+    <Stock n="scroll" dim={0.5}>
       <div style={{ position: "absolute", left: 0, right: 0, top: 190, textAlign: "center", fontFamily: INTER }}>
         <div style={{ fontSize: 44, fontWeight: 700, color: "rgba(255,255,255,0.7)" }}>👁 views</div>
         <div style={{ fontSize: 190, fontWeight: 900, color: "#fff", letterSpacing: -6 }}>{v.toLocaleString("en-IN")}</div>
@@ -323,8 +353,8 @@ const Paid: React.FC<BP> = ({ a }) => {
       {no(27.6, "🙂", "no face", 80)}
       {no(28.2, "🎥", "no camera", 400)}
       {no(28.5, "🎤", "nothing", 720)}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1420, textAlign: "center", fontFamily: INTER, fontSize: 24, color: "rgba(255,255,255,0.55)" }}>Payouts depend on each platform's eligibility rules</div>
-    </Stage>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1420, textAlign: "center", fontFamily: INTER, fontSize: 24, color: "rgba(255,255,255,0.7)" }}>Payouts depend on each platform's eligibility rules</div>
+    </Stock>
   );
 };
 const WayOver: React.FC<{ n: string; a: string; b: string }> = ({ n, a, b }) => {
@@ -343,8 +373,8 @@ const Products: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const items: [string, string, string][] = [["🍳", "Non-stick pan set", "#FDE68A"], ["🎧", "Wireless earbuds", "#BFDBFE"], ["💡", "Smart LED bulb", "#FBCFE8"], ["🧴", "Hair serum", "#BBF7D0"]];
   return (
-    <Stage>
-      <Phone>
+    <Stock n="shop" dim={0.3}>
+      <Phone x={300} y={260} w={560} h={960} at={T(31.9)} tilt={2}>
         <div style={{ background: "#131921", padding: "18px 30px", display: "flex", alignItems: "center", gap: 16 }}>
           <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: 34, color: "#fff" }}>shop</span>
           <div style={{ flex: 1, height: 56, borderRadius: 10, background: "#fff", fontFamily: INTER, fontSize: 24, color: "#777", display: "flex", alignItems: "center", paddingLeft: 18 }}>🔍 Search</div>
@@ -362,9 +392,9 @@ const Products: React.FC<BP> = ({ a }) => {
           })}
         </div>
       </Phone>
-      <Cursor keys={[[T(32.0), 900, 1500], [T(33.2), 640, 760]]} clickAt={[T(33.3)]} />
-      <Pill at={T(33.4)} x={560} y={1170} bg={`linear-gradient(90deg,${CL},#f59e0b)`} color="#fff" size={42}>Claude picked it</Pill>
-    </Stage>
+      <Cursor keys={[[T(32.0), 900, 1500], [T(33.2), 690, 690]]} clickAt={[T(33.3)]} />
+      <Pill at={T(33.4)} x={520} y={1170} bg={`linear-gradient(90deg,${CL},#f59e0b)`} color="#fff" size={42}>Claude picked it</Pill>
+    </Stock>
   );
 };
 const ToVideo: React.FC<BP> = ({ a }) => {
@@ -393,19 +423,20 @@ const Commission: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const night = fade(fr, T(42.6), 14);
   return (
-    <Stage>
-      <AbsoluteFill style={{ background: `rgba(2,4,20,${night * 0.6})` }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 200, textAlign: "center", fontFamily: INTER, fontWeight: 200, fontSize: 200, color: "#fff", opacity: night }}>2:14<span style={{ fontSize: 60 }}> AM</span></div>
+    <Stock n="sleep" dim={0.2} pos="60% 50%">
+      <AbsoluteFill style={{ background: `rgba(2,6,40,${night * 0.45})` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 200, textAlign: "center", fontFamily: INTER, fontWeight: 200, fontSize: 160, color: "#fff", opacity: night, textShadow: "0 6px 30px rgba(0,0,0,0.6)" }}>2:14<span style={{ fontSize: 50 }}> AM</span></div>
       <div style={{ position: "absolute", right: 120, top: 150, fontSize: 120, opacity: night }}>🌙</div>
       <Notif at={T(40.0)} y={480} icon={<ShopIcon />} app="Affiliate" title="Someone bought through your link" sub="Wireless earbuds" />
       <Notif at={T(41.4)} y={680} icon={<PayIcon />} app="Affiliate" title="Commission added to your account" sub="illustration" />
       <Notif at={T(42.9)} y={880} icon={<ShopIcon />} app="Affiliate" title="New order through your link" sub="while you were sleeping 😴" />
-    </Stage>
+    </Stock>
   );
 };
 const Packs: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
-  const kinds: [string, string, string, number][] = [["🪔", "Festival", "linear-gradient(160deg,#7c2d12,#f59e0b)", 49.3], ["🎂", "Birthday", "linear-gradient(160deg,#9d174d,#f472b6)", 50.8], ["💍", "Wedding status", "linear-gradient(160deg,#4c1d95,#f0abfc)", 51.7]];
+  const kinds: [string, string, string, number][] = [["diwali", "Festival", "", 49.3], ["bday", "Birthday", "", 50.8], ["wedding", "Wedding status", "", 51.7]];
+  const stills = ["diwali_0", "bday_0", "wedding_0", "diwali_2", "bday_2", "wedding_2", "diwali_4", "bday_4", "wedding_4", "diwali_6", "bday_6", "wedding_6"];
   const n = Math.round(interpolate(fr, [T(52.5), T(54.3)], [3, 50], clamp));
   const tiles = Math.min(24, Math.round(interpolate(fr, [T(52.5), T(54.3)], [3, 24], clamp)));
   return (
@@ -416,11 +447,15 @@ const Packs: React.FC<BP> = ({ a }) => {
       </div>
       {fr < T(52.5) ? (
         <div style={{ position: "absolute", left: 60, right: 60, top: 330, display: "flex", gap: 24 }}>
-          {kinds.map(([e, l, g, t], i) => { const p = pop(fr, T(t), 10); return <div key={l} style={{ flex: 1, opacity: fr < T(t) ? 0 : 1, transform: `scale(${p}) rotate(${(i - 1) * 4 * p}deg)` }}><Clip g={g} e={e} label={l} h={620} seed={i} /></div>; })}
+          {kinds.map(([n, l, , t], i) => { const p = pop(fr, T(t), 10); return (
+            <div key={l} style={{ flex: 1, opacity: fr < T(t) ? 0 : 1, transform: `scale(${p}) rotate(${(i - 1) * 4 * p}deg)`, position: "relative", height: 620, borderRadius: 22, overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.5)" }}>
+              <OffthreadVideo src={B(`${n}.mp4`)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "40px 14px 14px", background: "linear-gradient(0deg,rgba(0,0,0,0.7),rgba(0,0,0,0))", fontFamily: INTER, fontWeight: 900, fontSize: 30, color: "#fff" }}>{l}</div>
+            </div>); })}
         </div>
       ) : (
         <div style={{ position: "absolute", left: 60, right: 60, top: 330, display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 10 }}>
-          {Array.from({ length: tiles }).map((_, i) => { const k = kinds[i % 3]; return <div key={i} style={{ transform: `scale(${pop(fr, T(52.5) + i, 6)})` }}><Clip g={k[2]} e={k[0]} label="" h={150} seed={i} /></div>; })}
+          {Array.from({ length: tiles }).map((_, i) => <div key={i} style={{ transform: `scale(${pop(fr, T(52.5) + i, 6)})`, height: 190, borderRadius: 14, overflow: "hidden" }}><Img src={B(`g_${stills[i % 12]}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
         </div>
       )}
       <div style={{ position: "absolute", left: 0, right: 0, top: 1040, textAlign: "center", opacity: fade(fr, T(53.4)) }}>
@@ -431,35 +466,30 @@ const Packs: React.FC<BP> = ({ a }) => {
 };
 const Store: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
-  const paid = fr >= T(58.8);
-  return (
-    <Stage>
-      <Phone>
-        <div style={{ padding: "10px 36px", fontFamily: INTER }}>
-          <div style={{ fontSize: 24, color: "#777" }}>🔒 yourstore · e.g. Instamojo</div>
-          <div style={{ marginTop: 18, borderRadius: 26, overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-            {[["🪔", "linear-gradient(160deg,#7c2d12,#f59e0b)"], ["🎂", "linear-gradient(160deg,#9d174d,#f472b6)"], ["💍", "linear-gradient(160deg,#4c1d95,#f0abfc)"]].map(([e, g], i) => <Clip key={i} g={g} e={e} label="" h={220} seed={i} />)}
-          </div>
-          <div style={{ fontWeight: 900, fontSize: 44, marginTop: 24 }}>Festival & Wishes Video Pack</div>
-          <div style={{ fontSize: 28, color: "#555", marginTop: 6 }}>50 ready-to-share videos · instant download</div>
-          <div style={{ fontWeight: 900, fontSize: 48, marginTop: 20 }}>₹ your price</div>
-          <div style={{ marginTop: 28, textAlign: "center", fontWeight: 900, fontSize: 38, color: "#fff", background: paid ? GREEN : "#2563EB", padding: "26px 0", borderRadius: 20, transform: `scale(${fr >= T(58.8) && fr < T(58.8) + 5 ? 0.95 : 1})` }}>{paid ? "✓ Paid" : "Buy now"}</div>
-        </div>
-      </Phone>
-      <Cursor keys={[[T(58.0), 950, 1500], [T(58.7), 560, 1000]]} clickAt={[T(58.8)]} />
-      <Notif at={T(59.9)} y={200} icon={<div style={{ width: 84, height: 84, borderRadius: 20, background: "#EA4335", color: "#fff", fontWeight: 900, fontSize: 46, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER }}>✉</div>} app="Mail" title="Your video pack is ready ⬇️" sub="delivered automatically" />
+  if (fr < T(58.05)) return (
+    <Stage tag={false}>
+      <Browser img="instamojo.jpg" url="instamojo.com" x={150} y={250} w={780} h={1000} scroll={[T(55.6), T(57.6), 0, 300]} at={0} />
+      <Pill at={T(57.2)} x={560} y={1120} bg={YEL} size={46}>e.g. Instamojo</Pill>
+      <Pill at={T(55.4)} x={60} y={140} bg={`linear-gradient(90deg,${MB},${PURP})`} color="#fff" size={38} rot={-2}>📦 put your pack up for sale</Pill>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1255, textAlign: "center", fontFamily: INTER, fontSize: 22, color: "rgba(255,255,255,0.55)" }}>real page · instamojo.com · 26 Dec 2026</div>
     </Stage>
+  );
+  return (
+    <Stock n="pay" dim={0.2} from={20}>
+      <Pill at={T(58.3)} x={80} y={1120} bg={GREEN} color="#fff" size={50}>✓ someone paid</Pill>
+      <Notif at={T(59.9)} y={220} icon={<div style={{ width: 84, height: 84, borderRadius: 20, background: "#EA4335", color: "#fff", fontWeight: 900, fontSize: 46, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER }}>✉</div>} app="Mail" title="Your video pack is ready ⬇️" sub="delivered automatically" />
+    </Stock>
   );
 };
 const Scale: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const sales = [62.6, 63.0, 63.4, 63.7, 64.0, 64.25, 64.5, 64.7];
   return (
-    <Stage>
+    <Stock n="profit" dim={0.45}>
       <Big at={0} y={170} a="work" b="once" size={130} />
       {sales.map((t, i) => <Notif key={i} at={T(t)} y={440 + i * 40} x={120 + (i % 2) * 20} icon={<PayIcon />} app="Store" title={`New sale · Video Pack`} sub={`order #${1041 + i}`} />)}
       <Pill at={T(64.2)} x={300} y={1100} bg={YEL} size={56}>∞ buyers, same work</Pill>
-    </Stage>
+    </Stock>
   );
 };
 const Network: React.FC<BP> = ({ a }) => {
@@ -554,8 +584,9 @@ const SEGS: Seg[] = [
   { a: 69.35, b: 71.7, k: "face", C: CommentOver, zoom: [69.8] },
   { a: 71.7, b: 99, k: "face", C: FollowOver, zoom: [] },
 ];
-SEGS[SEGS.length - 1].b = D.duration;
-const segAt = (t: number) => SEGS.find((s) => t >= s.a && t < s.b);
+SEGS[SEGS.length - 1].b = 999;
+const NA = (s: Seg) => M(s.a), NB = (s: Seg) => (s.b > 900 ? D.duration : M(s.b));
+const segAt = (t: number) => SEGS.find((s) => t >= NA(s) && t < NB(s));
 
 const smooth = (arr: number[], t: number) => {
   const i = Math.max(0, Math.min(FT.t.length - 1, Math.round((t / (FT.t[FT.t.length - 1] || 1)) * (FT.t.length - 1))));
@@ -564,15 +595,15 @@ const smooth = (arr: number[], t: number) => {
 };
 /* full-face shot with punch-in zooms at the given times */
 const FaceShot: React.FC<{ s: Seg; idx: number }> = ({ s, idx }) => {
-  const fr = useCurrentFrame(); const t = s.a + fr / FPS;
+  const fr = useCurrentFrame(); const t = NA(s) + fr / FPS;
   let z = idx % 2 ? 1.06 : 1.0;
-  for (const zt of s.zoom ?? []) if (t >= zt) z += 0.09;
+  for (const zt of s.zoom ?? []) if (t >= M(zt)) z += 0.09;
   const intro = interpolate(fr, [0, 7], [1.18, 1], { ...clamp, easing: out });
   const cy = smooth(FT.cy, t);
   return (
     <AbsoluteFill style={{ overflow: "hidden", background: "#000" }}>
       <AbsoluteFill style={{ transform: `scale(${z * intro})`, transformOrigin: `50% ${(cy / 1920) * 100}%` }}>
-        <OffthreadVideo src={staticFile(BASE)} muted startFrom={f(s.a)} style={{ width: "100%", height: "100%" }} />
+        <OffthreadVideo src={staticFile(BASE)} muted startFrom={f(NA(s))} style={{ width: "100%", height: "100%" }} />
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.55) 100%)" }} />
       {s.C && <s.C a={s.a} />}
@@ -581,9 +612,9 @@ const FaceShot: React.FC<{ s: Seg; idx: number }> = ({ s, idx }) => {
 };
 /* screen shot with the speaker as a picture-in-picture card */
 const ScreenShot: React.FC<{ s: Seg; idx: number }> = ({ s, idx }) => {
-  const fr = useCurrentFrame(); const t = s.a + fr / FPS;
+  const fr = useCurrentFrame(); const t = NA(s) + fr / FPS;
   const inP = interpolate(fr, [0, 8], [0, 1], { ...clamp, easing: out });
-  const push = interpolate(fr, [0, f(s.b - s.a)], [1, 1.05], clamp);
+  const push = interpolate(fr, [0, f(NB(s) - NA(s))], [1, 1.05], clamp);
   const W = 330, H = 400, k = 0.6;
   const cx = smooth(FT.cx, t), cy = smooth(FT.cy, t);
   const left = idx % 2 ? 1080 - W - 40 : 40;
@@ -593,7 +624,7 @@ const ScreenShot: React.FC<{ s: Seg; idx: number }> = ({ s, idx }) => {
         {s.C && <s.C a={s.a} />}
       </AbsoluteFill>
       <div style={{ position: "absolute", left, top: 1480, width: W, height: H, borderRadius: 40, overflow: "hidden", border: "5px solid #fff", boxShadow: "0 30px 70px rgba(0,0,0,0.55)", transform: `rotate(${idx % 2 ? 3 : -3}deg) translateY(${(1 - inP) * 60}px)`, zIndex: 45, background: "#000" }}>
-        <OffthreadVideo src={staticFile(BASE)} muted startFrom={f(s.a)} style={{ position: "absolute", width: 1080 * k, height: 1920 * k, left: W / 2 - cx * k, top: H / 2 - cy * k + 20 }} />
+        <OffthreadVideo src={staticFile(BASE)} muted startFrom={f(NA(s))} style={{ position: "absolute", width: 1080 * k, height: 1920 * k, left: W / 2 - cx * k, top: H / 2 - cy * k + 20 }} />
       </div>
     </AbsoluteFill>
   );
@@ -621,7 +652,7 @@ const Captions: React.FC = () => {
 const FLASH = [13.6, 28.85, 43.6, 64.95];
 const Flash: React.FC = () => {
   const fr = useCurrentFrame();
-  const o = Math.max(0, ...FLASH.map((t) => { const k = fr - f(t); return k >= 0 && k < 6 ? 1 - k / 6 : 0; }));
+  const o = Math.max(0, ...FLASH.map((t) => { const k = fr - f(M(t)); return k >= 0 && k < 6 ? 1 - k / 6 : 0; }));
   return o > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: o * 0.85, zIndex: 80 }} /> : null;
 };
 
@@ -641,7 +672,7 @@ export const Reel38b: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       {SEGS.map((sg, i) => (
-        <Sequence key={i} from={f(sg.a)} durationInFrames={Math.max(1, f(sg.b) - f(sg.a))}>
+        <Sequence key={i} from={f(NA(sg))} durationInFrames={Math.max(1, f(NB(sg)) - f(NA(sg)))}>
           {sg.k === "face" ? <FaceShot s={sg} idx={i} /> : <ScreenShot s={sg} idx={i} />}
         </Sequence>
       ))}
@@ -650,7 +681,7 @@ export const Reel38b: React.FC = () => {
       <Sequence from={f(D.duration)} durationInFrames={f(OUTRO) + 2}><Outro /></Sequence>
       <Audio src={staticFile(BASE)} />
       <Music src="r/r38_music.mp3" total={END} base={0.06} boosts={[[D.duration, END, 0.12]]} />
-      {sfx.map(([tt, n, v], i) => <Sfx key={i} at={tt} name={n} vol={v} />)}
+      {sfx.map(([tt, n, v], i) => <Sfx key={i} at={tt >= D.duration ? tt : M(tt)} name={n} vol={v} />)}
     </AbsoluteFill>
   );
 };

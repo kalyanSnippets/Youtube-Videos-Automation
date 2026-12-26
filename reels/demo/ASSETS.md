@@ -221,3 +221,7 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 - 10 AI-generated clips (16:9, 7 s, no audio) made by the creator in Meta Muse from the prompts in `reels/demo/L1_muse_prompts.md`, with `Bolt_reference.png` (the channel's own pixel robot) as the character reference. Downloaded from the creator's Drive, 23 Dec 2026. Not committed.
 - Placed over v5c at 0:05, 0:18, 1:10, 1:19, 2:46, 3:25, 5:02, 5:10, 7:15, 7:41; each labelled "AI-generated scene" with a caption pill. Replaces the earlier realistic AI scenes (phone call, driver, sleeping person, home server).
 - SFX: one soft swish (reels/public/sfx/swish.wav, 0.06) at each scene entrance. Loudness unchanged: -14.0 LUFS.
+
+## Reel 38 v3 (Meta Muse) – real visuals, 26 Dec 2026
+- Stock clips (Mixkit Free License, commercial use allowed, no attribution required), source https://mixkit.co: ids 43257 (friends laughing at phone), 18296 (counting cash), 23145 (video editor at desk), 41165 (scrolling phone), 4919 (shopping on phone), 39780 (woman asleep, phone), 50773 (Diwali diyas), 45945 (birthday cake), 40591 (bride), 34241 (card payment on phone), 23524 (cash and tablet). Trimmed to 7 s, muted.
+- Real page captures, 26 Dec 2026, shown as screens with the URL: trends.google.com (Trending now, India), about.fb.com Muse Image and Video features article, instamojo.com pricing section. Not committed.
