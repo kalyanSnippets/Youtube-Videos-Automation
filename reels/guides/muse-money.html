@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><title>3 Muse Money Systems – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">🎬 AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>3 Automatic Ways to Earn<br>with Meta Muse + Claude</h1>
+  <p class="sub">A faceless video page, an affiliate machine and digital video packs. Set each one up once, then check in each day to approve what it made.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Written 26 December 2026. Apps, APIs and payout rules change often: check each official site before you rely on a step.</div>
+</div>
+<main>
+<h2>1. Before you start (please read)</h2>
+<div class="box info"><b>No earnings are guaranteed.</b> Platforms pay only accounts that meet their own eligibility rules, affiliate programmes pay only on qualifying sales, and many videos get few views. The numbers in the reel are illustrations, not results.</div>
+<ul>
+<li><b>Meta Muse:</b> Meta's AI agent and creative app. Muse Video 2 makes clips of up to 30 seconds with matching audio, and can join several scenes into one longer video (Meta newsroom, 16 Dec 2026).</li>
+<li><b>For automation:</b> Meta says developers can use Muse Video 2 and Muse Image 2 through the <b>Meta Model API</b> and <b>Muse Code</b>. Check Meta's developer site for access, pricing and limits for your account.</li>
+<li><b>Claude Code:</b> Anthropic's coding agent. It writes and runs the small scripts that join the steps together.</li>
+<li><b>Label AI content.</b> Meta adds an invisible watermark to Muse images and videos. Also turn on each platform's "AI-generated" label when you upload.</li>
+<li><b>Keep a human check.</b> Have the system save drafts for you to approve, at least for the first few weeks.</li>
+</ul>
+
+<h2>2. Connect Muse to Claude Code (once)</h2>
+<ol>
+<li>Install Claude Code (see Anthropic's docs) and make a folder called <code>muse-money</code>.</li>
+<li>Get your Meta Model API key from Meta's developer site, if your account has access. Save it in a <code>.env</code> file in that folder, and <b>never</b> paste keys into a chat or commit them to GitHub.</li>
+<li>Open Claude Code in the folder and say:<pre>Read the Meta Model API docs for Muse Video 2 (I will paste the link).
+Write make_video.py: it takes a script and a style, asks Muse Video 2
+for a 9:16 video, waits until it is ready and saves it to /out.
+Read my key from .env. Test it with a 10-second clip.</pre></li>
+<li>Watch the test clip. If it works, Muse is connected.</li>
+</ol>
+
+<h2>3. Way 01 · Faceless page on autopilot</h2>
+<p>Every morning: find a trending topic → write a script → make a video in Muse → post it to your Facebook Page and YouTube Shorts.</p>
+<ol>
+<li>Make a Facebook <b>Page</b> and a YouTube channel on one topic (for example daily facts, cricket or tech news).</li>
+<li>Trends: use <b>Google Trends → Trending now</b> (pick your country), or have Claude read the topics you care about.</li>
+<li>Posting: Facebook Pages accept video uploads through Meta's <b>Graph API</b>; YouTube accepts uploads through the <b>YouTube Data API</b> (you sign in once with OAuth). Ask Claude Code:<pre>Build daily.py:
+1. Pick 1 trending topic in my niche (Google Trends, country = India).
+2. Write a 30-second script: hook, 3 facts, end line. Facts must come
+   from a source; put the links in notes.txt.
+3. Call make_video.py.
+4. Upload as a DRAFT to my Facebook Page and as PRIVATE to YouTube,
+   with an AI-generated label, title, caption and hashtags.
+5. Send me a summary so I can check and publish.</pre></li>
+<li>Run it every day: ask Claude Code to set up a scheduled job (cron on a computer or server that stays on).</li>
+<li>Getting paid: each platform has its own rules. YouTube's Partner Program needs (at time of writing) 1,000 subscribers plus 10 million valid Shorts views in 90 days, or 4,000 watch hours. For Facebook, check <b>Professional dashboard → Monetisation</b> for your Page.</li>
+</ol>
+<div class="box">Quality beats quantity. Platforms limit reused, repetitive or "unoriginal" content, so give every video a real angle and check the facts.</div>
+
+<h2>4. Way 02 · Affiliate machine</h2>
+<p>Every day: find trending products → turn a product photo into a short video with Muse → post it with your affiliate link.</p>
+<ol>
+<li>Join the <b>Amazon Associates</b> programme for your country (affiliate.amazon.in in India) and read its rules: links must be disclosed, and some product data may only come through the Product Advertising API once your account qualifies.</li>
+<li>Products: use Amazon's <b>Best Sellers</b> pages for your category, or the API. Only use product photos you are allowed to use (the official API images, or your own photos).</li>
+<li>Ask Claude Code:<pre>Build affiliate.py:
+1. Take 3 trending products in [category] (I paste the links).
+2. For each, write a 15-second honest hook (no fake claims, no fake
+   prices) and ask Muse to animate the product photo into a 9:16 video.
+3. Save the caption with my affiliate link and the line
+   "As an Amazon Associate I earn from qualifying purchases."
+4. Put everything in /drafts for me to approve.</pre></li>
+<li>Post where links are allowed (your bio link page, Facebook Page post, YouTube description). Commission depends on the category and only counts on qualifying purchases.</li>
+</ol>
+
+<h2>5. Way 03 · Digital packs</h2>
+<p>Make a pack once (for example 50 festival, birthday and wedding status videos), sell it on a store page, and every buyer gets it automatically.</p>
+<ol>
+<li>Ask Claude to plan the pack: 50 short prompts across festivals, birthdays and weddings, in one style and with space for a name.</li>
+<li>Make them with Muse (in the app or with make_video.py). Watch every clip; remove anything odd.</li>
+<li>Zip the pack, and add a preview video and a "how to use" note.</li>
+<li>Sell it on a store such as <b>Instamojo</b> (it offers a free plan to start; check its current plans and fees). Upload as a digital product so the download link reaches the buyer automatically after payment.</li>
+<li>Promote it with a few clips from the pack on your page from Way 01.</li>
+</ol>
+<div class="box">Only sell what you have the right to sell. Don't use other people's photos, music, logos or celebrities in the pack.</div>
+
+<h2>6. Your 10-minute daily check</h2>
+<ol>
+<li>Open the drafts: approve or delete today's faceless video and product videos.</li>
+<li>Check comments and messages, and reply yourself.</li>
+<li>Once a week, look at which topics got views and tell Claude to do more of those.</li>
+</ol>
+<div class="box info">Set it up once, then you only check in each day. The system does the repetitive work; you keep it honest.</div>
+<p class="foot">More guides at <b>aiwithkalyan.com</b> · Follow <b>@ai_with_kalyan</b></p>
+</main></body></html>
