@@ -47,8 +47,20 @@ const Stage: React.FC<{ children?: React.ReactNode; tag?: boolean }> = ({ childr
     </AbsoluteFill>
   );
 };
-const Stock: React.FC<{ n: string; dim?: number; from?: number; push?: number; pos?: string; children?: React.ReactNode }> = ({ n, dim = 0.25, from = 0, push = 0.08, pos = "50% 50%", children }) => {
+const Stock: React.FC<{ n: string; dim?: number; from?: number; push?: number; pos?: string; card?: number; children?: React.ReactNode }> = ({ n, dim = 0.25, from = 0, push = 0.08, pos = "50% 50%", card, children }) => {
   const fr = useCurrentFrame(); const z = 1 + push * Math.min(1, fr / 150);
+  const cin = interpolate(fr, [0, 10], [0, 1], { ...clamp, easing: out });
+  if (card !== undefined) return (
+    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: "scale(1.25)", filter: "blur(34px) brightness(0.55) saturate(1.2)" }}><OffthreadVideo src={B(`${n}.mp4`)} muted startFrom={from} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,11,20,0.35), rgba(11,11,20,0.1) 40%, rgba(11,11,20,0.65))" }} />
+      <div style={{ position: "absolute", left: 30, top: card + (1 - cin) * 60, width: 1020, height: 574, borderRadius: 34, overflow: "hidden", boxShadow: "0 40px 90px rgba(0,0,0,0.6), 0 0 0 3px rgba(255,255,255,0.18)", opacity: cin }}>
+        <OffthreadVideo src={B(`${n}.mp4`)} muted startFrom={from} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${z})` }} />
+      </div>
+      {children}
+      <div style={{ position: "absolute", right: 28, top: 26, fontFamily: INTER, fontWeight: 600, fontSize: 20, color: "rgba(255,255,255,0.5)" }}>stock footage</div>
+    </AbsoluteFill>
+  );
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `scale(${z})` }}><OffthreadVideo src={B(`${n}.mp4`)} muted startFrom={from} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos }} /></AbsoluteFill>
@@ -171,9 +183,9 @@ const Funny: React.FC<BP> = ({ a }) => {
   const clips: [string, string, string][] = [["linear-gradient(160deg,#1e3a8a,#7c3aed)", "🐱", "cat astronaut"], ["linear-gradient(160deg,#be185d,#f59e0b)", "🦖", "dino dance"], ["linear-gradient(160deg,#065f46,#22d3ee)", "👵", "granny DJ"], ["linear-gradient(160deg,#7c2d12,#f97316)", "🐶", "dog chef"]];
   void clips;
   return (
-    <Stock n="laugh" dim={0.1}>
-      <Browser img="newsroom.jpg" url="about.fb.com/news" x={90} y={180} w={900} h={640} iw={1500} at={T(1.9)} />
-      <Pill at={T(1.5)} x={70} y={1040} bg={`linear-gradient(90deg,${MB},${PURP},${PINK})`} color="#fff" size={48}>😂 funny videos · Meta Muse</Pill>
+    <Stock n="laugh" card={150}>
+      <Browser img="newsroom.jpg" url="about.fb.com/news · Meta newsroom" x={110} y={790} w={860} h={440} iw={1400} at={T(2.3)} />
+      <Pill at={T(1.5)} x={60} y={680} bg={`linear-gradient(90deg,${MB},${PURP},${PINK})`} color="#fff" size={48}>😂 funny videos · Meta Muse</Pill>
     </Stock>
   );
 };
@@ -184,7 +196,7 @@ const Earn: React.FC<BP> = ({ a }) => {
   const W = 520, H = 300;
   const path = pts.map((p, i) => `${i ? "L" : "M"}${(i / (pts.length - 1)) * W * grow},${H - p * H * grow}`).join(" ");
   return (
-    <Stock n="cash" dim={0.15}>
+    <Stock n="cash" card={380}>
       <div style={{ display: "none" }}>
         <div style={{ padding: "20px 40px", fontFamily: INTER }}>
           <div style={{ fontWeight: 800, fontSize: 40 }}>Professional dashboard</div>
@@ -195,8 +207,8 @@ const Earn: React.FC<BP> = ({ a }) => {
           <svg width={W} height={H + 20} style={{ marginTop: 40 }}><path d={path} fill="none" stroke={FB} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
       </div>
-      <Notif at={T(3.4)} y={220} icon={<PayIcon />} app="Payouts" title="Your payout is on the way" sub="Creator earnings · illustration" />
-      <Pill at={T(4.4)} x={90} y={1130} bg={YEL} size={56}>💸 earning money</Pill>
+      <Notif at={T(4.0)} y={170} icon={<PayIcon />} app="Payouts" title="Your payout is on the way" sub="Creator earnings · illustration" />
+      <Pill at={T(4.5)} x={90} y={1000} bg={YEL} size={56}>💸 earning money</Pill>
     </Stock>
   );
 };
@@ -223,7 +235,7 @@ const Once: React.FC<BP> = ({ a }) => {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   return (
     <Stage>
-      <Big at={0} y={170} a="set up" b="once" size={130} />
+      <Big at={T(9.35)} y={170} a="set up" b="once" size={130} />
       <div style={{ position: "absolute", left: 70, right: 70, top: 480, display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 14 }}>
         {days.map((d, i) => {
           const at = T(10.4 + i * 0.2); const on = fr >= at;
@@ -250,7 +262,7 @@ const SaveOver: React.FC<BP> = ({ a }) => {
 const Way1: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   return (
-    <Stock n="edit" dim={0.45}>
+    <Stock n="edit" dim={0.4} pos="70% 50%">
       <Title n="01" a="Faceless page" b="on autopilot" />
       <Phone y={640} h={1000} at={T(14.6)}>
         <div style={{ height: 180, background: `linear-gradient(120deg,${MB},${PURP})` }} />
@@ -277,7 +289,7 @@ const Connect: React.FC<BP> = ({ a }) => {
         <div style={{ padding: "30px 36px", fontFamily: MONO, fontSize: 32, lineHeight: 1.5, color: "#ddd" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16, color: CL, fontWeight: 800 }}><Img src={B("claude.svg")} style={{ width: 44, height: 44 }} />Claude Code</div>
           {lines.map(([t, s, c]) => fr >= T(t) && <div key={s} style={{ color: c, marginTop: 14 }}>{s}</div>)}
-          {fr >= T(17.9) && <div style={{ marginTop: 26, padding: "20px 24px", border: `2px solid ${CL}`, borderRadius: 14, color: "#fff", whiteSpace: "pre-wrap" }}>&gt; {typed(fr, T(18.0), prompt, 70)}<span style={{ opacity: Math.floor(fr / 8) % 2 ? 0 : 1 }}>▌</span></div>}
+          {fr >= T(17.9) && <div style={{ marginTop: 26, padding: "20px 24px", border: `2px solid ${CL}`, borderRadius: 14, color: "#fff", whiteSpace: "pre-wrap" }}>&gt; {typed(fr, T(18.0), prompt, 150)}<span style={{ opacity: Math.floor(fr / 8) % 2 ? 0 : 1 }}>▌</span></div>}
         </div>
       </div>
       <div style={{ position: "absolute", left: 140, top: 1170, display: "flex", alignItems: "center", gap: 26, opacity: fade(fr, T(16.4)) }}>
@@ -311,7 +323,7 @@ const Pipeline: React.FC<BP> = ({ a }) => {
         </div>)}
         {card(1, <div style={{ padding: 40, fontFamily: INTER }}>
           <div style={{ fontWeight: 800, fontSize: 38 }}>script.md</div>
-          <div style={{ fontSize: 30, lineHeight: 1.5, marginTop: 20, whiteSpace: "pre-wrap", color: "#222" }}>{typed(fr, T(21.0), "HOOK: Nobody saw this coming…\nSCENE 1: the rocket at dawn\nSCENE 2: the landing\nEND: follow for daily facts", 60)}</div>
+          <div style={{ fontSize: 30, lineHeight: 1.5, marginTop: 20, whiteSpace: "pre-wrap", color: "#222" }}>{typed(fr, T(21.0), "HOOK: Nobody saw this coming…\nSCENE 1: the rocket at dawn\nSCENE 2: the landing\nEND: follow for daily facts", 120)}</div>
         </div>)}
         {card(2, <div style={{ padding: 40, fontFamily: INTER }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}><MuseIcon s={60} /><b style={{ fontSize: 36 }}>Muse</b></div>
@@ -423,13 +435,12 @@ const Commission: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const night = fade(fr, T(42.6), 14);
   return (
-    <Stock n="sleep" dim={0.2} pos="60% 50%">
-      <AbsoluteFill style={{ background: `rgba(2,6,40,${night * 0.45})` }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 200, textAlign: "center", fontFamily: INTER, fontWeight: 200, fontSize: 160, color: "#fff", opacity: night, textShadow: "0 6px 30px rgba(0,0,0,0.6)" }}>2:14<span style={{ fontSize: 50 }}> AM</span></div>
-      <div style={{ position: "absolute", right: 120, top: 150, fontSize: 120, opacity: night }}>🌙</div>
-      <Notif at={T(40.0)} y={480} icon={<ShopIcon />} app="Affiliate" title="Someone bought through your link" sub="Wireless earbuds" />
-      <Notif at={T(41.4)} y={680} icon={<PayIcon />} app="Affiliate" title="Commission added to your account" sub="illustration" />
-      <Notif at={T(42.9)} y={880} icon={<ShopIcon />} app="Affiliate" title="New order through your link" sub="while you were sleeping 😴" />
+    <Stock n="sleep" card={170}>
+      <AbsoluteFill style={{ background: `rgba(2,6,40,${night * 0.35})` }} />
+      <div style={{ position: "absolute", left: 70, top: 200, fontFamily: INTER, fontWeight: 300, fontSize: 110, color: "#fff", opacity: night, textShadow: "0 6px 30px rgba(0,0,0,0.8)" }}>🌙 2:14<span style={{ fontSize: 40 }}> AM</span></div>
+      <Notif at={T(40.0)} y={770} icon={<ShopIcon />} app="Affiliate" title="Someone bought through your link" sub="Wireless earbuds" />
+      <Notif at={T(41.4)} y={930} icon={<PayIcon />} app="Affiliate" title="Commission added to your account" sub="illustration" />
+      <Notif at={T(42.9)} y={1090} icon={<ShopIcon />} app="Affiliate" title="New order through your link" sub="while you were sleeping 😴" />
     </Stock>
   );
 };
@@ -437,15 +448,15 @@ const Packs: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const kinds: [string, string, string, number][] = [["diwali", "Festival", "", 49.3], ["bday", "Birthday", "", 50.8], ["wedding", "Wedding status", "", 51.7]];
   const stills = ["diwali_0", "bday_0", "wedding_0", "diwali_2", "bday_2", "wedding_2", "diwali_4", "bday_4", "wedding_4", "diwali_6", "bday_6", "wedding_6"];
-  const n = Math.round(interpolate(fr, [T(52.5), T(54.3)], [3, 50], clamp));
-  const tiles = Math.min(24, Math.round(interpolate(fr, [T(52.5), T(54.3)], [3, 24], clamp)));
+  const n = Math.round(interpolate(fr, [T(53.3), T(54.3)], [3, 50], clamp));
+  const tiles = Math.min(24, Math.round(interpolate(fr, [T(53.3), T(54.3)], [3, 24], clamp)));
   return (
     <Stage>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 160, textAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", gap: 20, opacity: fade(fr, T(47.6)) }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: interpolate(fr, [T(49.05), T(49.35)], [560, 160], { ...clamp, easing: ease }), textAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", gap: 20, opacity: fade(fr, T(47.6)), transform: `scale(${interpolate(fr, [T(47.6), T(47.9), T(49.05), T(49.35)], [0.6, 2.2, 2.2, 1], { ...clamp, easing: ease })})` }}>
         <div style={{ width: 90, height: 90, borderRadius: 22, background: "#F4EDE6", display: "flex", alignItems: "center", justifyContent: "center" }}><Img src={B("claude.svg")} style={{ width: 58, height: 58 }} /></div>
         <span style={{ fontSize: 60, color: "#fff" }}>+</span><MuseIcon s={90} />
       </div>
-      {fr < T(52.5) ? (
+      {fr < T(53.3) ? (
         <div style={{ position: "absolute", left: 60, right: 60, top: 330, display: "flex", gap: 24 }}>
           {kinds.map(([n, l, , t], i) => { const p = pop(fr, T(t), 10); return (
             <div key={l} style={{ flex: 1, opacity: fr < T(t) ? 0 : 1, transform: `scale(${p}) rotate(${(i - 1) * 4 * p}deg)`, position: "relative", height: 620, borderRadius: 22, overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.5)" }}>
@@ -455,7 +466,7 @@ const Packs: React.FC<BP> = ({ a }) => {
         </div>
       ) : (
         <div style={{ position: "absolute", left: 60, right: 60, top: 330, display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 10 }}>
-          {Array.from({ length: tiles }).map((_, i) => <div key={i} style={{ transform: `scale(${pop(fr, T(52.5) + i, 6)})`, height: 190, borderRadius: 14, overflow: "hidden" }}><Img src={B(`g_${stills[i % 12]}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
+          {Array.from({ length: tiles }).map((_, i) => <div key={i} style={{ transform: `scale(${pop(fr, T(53.3) + i, 6)})`, height: 190, borderRadius: 14, overflow: "hidden" }}><Img src={B(`g_${stills[i % 12]}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
         </div>
       )}
       <div style={{ position: "absolute", left: 0, right: 0, top: 1040, textAlign: "center", opacity: fade(fr, T(53.4)) }}>
@@ -466,7 +477,7 @@ const Packs: React.FC<BP> = ({ a }) => {
 };
 const Store: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
-  if (fr < T(58.05)) return (
+  if (fr < T(58.45)) return (
     <Stage tag={false}>
       <Browser img="instamojo.jpg" url="instamojo.com" x={150} y={250} w={780} h={1000} scroll={[T(55.6), T(57.6), 0, 300]} at={0} />
       <Pill at={T(57.2)} x={560} y={1120} bg={YEL} size={46}>e.g. Instamojo</Pill>
@@ -475,9 +486,9 @@ const Store: React.FC<BP> = ({ a }) => {
     </Stage>
   );
   return (
-    <Stock n="pay" dim={0.2} from={20}>
-      <Pill at={T(58.3)} x={80} y={1120} bg={GREEN} color="#fff" size={50}>✓ someone paid</Pill>
-      <Notif at={T(59.9)} y={220} icon={<div style={{ width: 84, height: 84, borderRadius: 20, background: "#EA4335", color: "#fff", fontWeight: 900, fontSize: 46, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER }}>✉</div>} app="Mail" title="Your video pack is ready ⬇️" sub="delivered automatically" />
+    <Stock n="pay" from={20} card={330}>
+      <Pill at={T(58.8)} x={80} y={960} bg={GREEN} color="#fff" size={50}>✓ someone paid</Pill>
+      <Notif at={T(59.9)} y={1085} icon={<div style={{ width: 84, height: 84, borderRadius: 20, background: "#EA4335", color: "#fff", fontWeight: 900, fontSize: 46, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER }}>✉</div>} app="Mail" title="Your video pack is ready ⬇️" sub="delivered automatically" />
     </Stock>
   );
 };
@@ -485,10 +496,10 @@ const Scale: React.FC<BP> = ({ a }) => {
   const fr = useCurrentFrame(); const T = T0(a);
   const sales = [62.6, 63.0, 63.4, 63.7, 64.0, 64.25, 64.5, 64.7];
   return (
-    <Stock n="profit" dim={0.45}>
+    <Stock n="profit" card={360}>
       <Big at={0} y={170} a="work" b="once" size={130} />
-      {sales.map((t, i) => <Notif key={i} at={T(t)} y={440 + i * 40} x={120 + (i % 2) * 20} icon={<PayIcon />} app="Store" title={`New sale · Video Pack`} sub={`order #${1041 + i}`} />)}
-      <Pill at={T(64.2)} x={300} y={1100} bg={YEL} size={56}>∞ buyers, same work</Pill>
+      {sales.map((t, i) => <Notif key={i} at={T(t)} y={960 + i * 14} x={120 + (i % 2) * 20} icon={<PayIcon />} app="Store" title={`New sale · Video Pack`} sub={`order #${1041 + i}`} />)}
+      <Pill at={T(64.2)} x={420} y={860} bg={YEL} size={50}>∞ buyers, same work</Pill>
     </Stock>
   );
 };
@@ -529,7 +540,7 @@ const CommentOver: React.FC<BP> = ({ a }) => {
   return (
     <div style={{ position: "absolute", left: 90, right: 90, top: 210, borderRadius: 34, background: "#fff", padding: "26px 30px", display: "flex", alignItems: "center", gap: 22, boxShadow: "0 30px 70px rgba(0,0,0,0.45)", transform: `scale(${pop(fr, T(69.4), 10)})`, opacity: fr < T(69.4) ? 0 : 1 }}>
       <div style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)` }} />
-      <div style={{ flex: 1, fontFamily: INTER, fontWeight: 900, fontSize: 54, color: INK }}>{typed(fr, T(69.8), "ANYTHING", 14)}<span style={{ opacity: Math.floor(fr / 8) % 2 ? 0 : 1, color: PURP }}>|</span></div>
+      <div style={{ flex: 1, fontFamily: INTER, fontWeight: 900, fontSize: 54, color: INK }}>{typed(fr, T(69.55), "ANYTHING", 26)}<span style={{ opacity: Math.floor(fr / 8) % 2 ? 0 : 1, color: PURP }}>|</span></div>
       <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 34, color: fr >= T(70.4) ? "#fff" : "#0095F6", background: fr >= T(70.4) ? "#0095F6" : "transparent", padding: "10px 22px", borderRadius: 14 }}>Post</div>
     </div>
   );
@@ -562,8 +573,8 @@ type Kind = "screen" | "face";
 type Seg = { a: number; b: number; k: Kind; C?: React.FC<BP>; zoom?: number[] };
 const SEGS: Seg[] = [
   { a: 0, b: 1.2, k: "face", zoom: [0.5] },
-  { a: 1.2, b: 2.9, k: "screen", C: Funny },
-  { a: 2.9, b: 5.45, k: "screen", C: Earn },
+  { a: 1.2, b: 3.25, k: "screen", C: Funny },
+  { a: 3.25, b: 5.45, k: "screen", C: Earn },
   { a: 5.45, b: 8.25, k: "face", C: ThreeOver, zoom: [6.1] },
   { a: 8.25, b: 12.05, k: "screen", C: Once },
   { a: 12.05, b: 13.6, k: "face", C: SaveOver, zoom: [12.2] },
