@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LinkedIn System with Claude – Setup Guide · AI with Kalyan</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover">
+  <span class="tag">💼 AI WITH KALYAN · SETUP GUIDE</span>
+  <h1>Your LinkedIn System<br>with 11 Claude Skills</h1>
+  <p class="sub">Writing, profile, planning, conversation and quality: 11 small skills, each doing one job. Claude drafts, you approve and post.</p>
+  <div class="meta">AI with Kalyan · aiwithkalyan.com · Written 26 December 2026. Claude's menus change often: if a button has moved, search Claude's help centre for "Skills".</div>
+</div>
+<main>
+<h2>1. How the system works</h2>
+<p>A <b>Claude Skill</b> is a small folder with a <code>SKILL.md</code> file: a name, a one-line description and instructions. Claude reads the description and uses the skill when a task needs it. Instead of one giant prompt, you give Claude <b>11 small skills</b>, each with one job.</p>
+<table><tr><th>Skill</th><th>System</th><th>Its one job</th></tr><tr><td><code>post-writer</code></td><td>Writing</td><td>Write LinkedIn posts in my voice from a topic or rough notes.</td></tr><tr><td><code>hook-generator</code></td><td>Writing</td><td>Write first-line hooks for a LinkedIn post.</td></tr><tr><td><code>humanizer</code></td><td>Writing</td><td>Rewrite text so it sounds like me, not like AI.</td></tr><tr><td><code>profile-optimizer</code></td><td>Profile</td><td>Rewrite my LinkedIn headline and About section around one clear authority.</td></tr><tr><td><code>content-planner</code></td><td>Planning</td><td>Plan what to post each week.</td></tr><tr><td><code>post-scheduler</code></td><td>Planning</td><td>Suggest when to post.</td></tr><tr><td><code>engagement-finder</code></td><td>Planning</td><td>Pick who to engage with.</td></tr><tr><td><code>comment-writer</code></td><td>Conversation</td><td>Draft thoughtful comments on other people's posts.</td></tr><tr><td><code>reply-assistant</code></td><td>Conversation</td><td>Draft replies to comments on my posts.</td></tr><tr><td><code>post-reviewer</code></td><td>Quality</td><td>Check a post before it goes live.</td></tr><tr><td><code>ai-checker</code></td><td>Quality</td><td>Flag parts that sound AI-written.</td></tr></table>
+<div class="box info"><b>Safety first:</b> every skill only <b>drafts</b>. Nothing posts, comments or messages for you. You read it, approve it and press Post yourself, so there is no automation on your LinkedIn account.</div>
+
+<h2>2. What you need</h2>
+<ul>
+<li>A Claude account with Skills available (check <b>Settings → Capabilities</b> in Claude; plans and features change, so check your own account).</li>
+<li>Claude desktop app or claude.ai in your browser.</li>
+<li>Your LinkedIn profile text, a few of your best posts and a short note on who you help.</li>
+</ul>
+
+<h2>3. Give Claude your LinkedIn context</h2>
+<ol>
+<li>Create a <b>Project</b> in Claude called <i>LinkedIn System</i>.</li>
+<li>Add a note to the project: who you are, who you help, your topics, words you like and words you never use.</li>
+<li>Paste in your current headline, About section and 5–10 of your past posts. (If your Claude settings show a LinkedIn connector under <b>Connectors</b>, you can connect it; if not, copying the text in works fine. LinkedIn also lets you download your data: <b>Settings → Data privacy → Get a copy of your data</b>.)</li>
+</ol>
+
+<h2>4. Add the 11 skills</h2>
+<ol>
+<li>For each skill below, make a folder with that name and a file inside called <code>SKILL.md</code>. Paste the text into it.</li>
+<li>Zip each folder.</li>
+<li>In Claude go to <b>Settings → Capabilities → Skills</b>, choose <b>Upload skill</b> and upload each zip. Turn them on.</li>
+<li>Test: in your project, ask <i>"Write a LinkedIn post about [topic]"</i> and watch Claude use post-writer, hook-generator and humanizer.</li>
+</ol>
+<div class="box">Tip: you can also ask Claude, <i>"Create these 11 skills for me as zip files"</i>, then upload them.</div>
+<h3>1. post-writer</h3><pre>---
+name: post-writer
+description: Write LinkedIn posts in my voice from a topic or rough notes.
+---
+# post-writer
+Turn my topic or notes into a LinkedIn post of 120–220 words. Short lines, one idea, a clear lesson, end with a question. No hashtags unless I ask; max 3.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>2. hook-generator</h3><pre>---
+name: hook-generator
+description: Write first-line hooks for a LinkedIn post.
+---
+# hook-generator
+Give 3 different first lines (under 12 words each): a story, a surprising fact I gave you, and a contrarian take. Never invent numbers.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>3. humanizer</h3><pre>---
+name: humanizer
+description: Rewrite text so it sounds like me, not like AI.
+---
+# humanizer
+Remove AI phrases ("in today's fast-paced", "game-changer", "leverage", "unlock", "delve"). Use plain words, contractions, short sentences and one personal detail I gave you. Keep the meaning.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>4. profile-optimizer</h3><pre>---
+name: profile-optimizer
+description: Rewrite my LinkedIn headline and About section around one clear authority.
+---
+# profile-optimizer
+Ask me who I help and how. Write a headline under 220 characters and an About section of 3 short paragraphs, built around that one idea. Give 2 options.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>5. content-planner</h3><pre>---
+name: content-planner
+description: Plan what to post each week.
+---
+# content-planner
+Make a 5-day plan: day, post type (story, lesson, list, carousel idea, question), working title and the one point of each post, based on my topics.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>6. post-scheduler</h3><pre>---
+name: post-scheduler
+description: Suggest when to post.
+---
+# post-scheduler
+For each planned post, suggest a day and time from what I tell you about my audience and my own past results. Say it is a suggestion, not a rule.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>7. engagement-finder</h3><pre>---
+name: engagement-finder
+description: Pick who to engage with.
+---
+# engagement-finder
+From people, posts or topics I paste in, list 5 to comment on today and why. Never message or comment for me.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>8. comment-writer</h3><pre>---
+name: comment-writer
+description: Draft thoughtful comments on other people's posts.
+---
+# comment-writer
+Write a 2–3 sentence comment that adds one real point or question. No flattery, no links. Label it DRAFT for me to approve.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>9. reply-assistant</h3><pre>---
+name: reply-assistant
+description: Draft replies to comments on my posts.
+---
+# reply-assistant
+Draft a short, warm reply that answers the question. Label it DRAFT. I read, edit and post it myself.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>10. post-reviewer</h3><pre>---
+name: post-reviewer
+description: Check a post before it goes live.
+---
+# post-reviewer
+Score hook, clarity, one idea, length and call to action from 1–5, list fixes, then give the improved version.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre><h3>11. ai-checker</h3><pre>---
+name: ai-checker
+description: Flag parts that sound AI-written.
+---
+# ai-checker
+Quote each sentence that sounds generic or robotic, say why, and suggest a more human line. Do not claim to be an AI detector.
+Always: write in my voice (see my notes in this project). Never post, comment or message on my behalf.</pre>
+
+<h2>5. Your daily routine (15 minutes)</h2>
+<ol>
+<li><b>Monday:</b> ask for the week's plan (content-planner, post-scheduler).</li>
+<li><b>Each post:</b> "Write today's post" → pick a hook → humanizer → post-reviewer and ai-checker → you edit and post it in LinkedIn.</li>
+<li><b>After posting:</b> paste in new comments → reply-assistant drafts → you approve and reply yourself.</li>
+<li><b>Engage:</b> paste in 5 posts from your feed → engagement-finder and comment-writer draft → you choose and comment yourself.</li>
+<li><b>Once a month:</b> run profile-optimizer again with your latest wins.</li>
+</ol>
+<div class="box info">LinkedIn is not your resume. It is your authority asset: one clear idea, shown every week.</div>
+<p class="foot">More guides at <b>aiwithkalyan.com</b> · Follow <b>@ai_with_kalyan</b></p>
+</main></body></html>
