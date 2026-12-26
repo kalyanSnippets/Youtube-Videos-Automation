@@ -56,6 +56,7 @@ import { Reel36, R36_FRAMES } from "./R36";
 import { Reel37, R37_FRAMES } from "./R37";
 import { Reel38, R38_FRAMES } from "./R38";
 import { Reel39, R39_FRAMES } from "./R39";
+import { Reel39b, R39B_FRAMES } from "./R39b";
 import { Reel37b, R37B_FRAMES } from "./R37b";
 import { Reel38b, R38B_FRAMES } from "./R38b";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
@@ -113,6 +114,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel37b-LinkedIn" component={Reel37b} durationInFrames={R37B_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel38b-MuseMoney" component={Reel38b} durationInFrames={R38B_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel39-PremiumSites" component={Reel39} durationInFrames={R39_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="Reel39b-PremiumSites" component={Reel39b} durationInFrames={R39B_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Reel26-Obscura" component={Reel26} durationInFrames={R26_FRAMES} {...common} />
     <Composition id="Cover26-Obscura" component={Cover26} durationInFrames={1} {...common} />
     <Composition id="Reel26b-ObscuraCanvas" component={Reel26b} durationInFrames={R26B_FRAMES} {...common} />

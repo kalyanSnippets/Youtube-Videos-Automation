@@ -225,3 +225,7 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 ## Reel 38 v3 (Meta Muse) – real visuals, 26 Dec 2026
 - Stock clips (Mixkit Free License, commercial use allowed, no attribution required), source https://mixkit.co: ids 43257 (friends laughing at phone), 18296 (counting cash), 23145 (video editor at desk), 41165 (scrolling phone), 4919 (shopping on phone), 39780 (woman asleep, phone), 50773 (Diwali diyas), 45945 (birthday cake), 40591 (bride), 34241 (card payment on phone), 23524 (cash and tablet). Trimmed to 7 s, muted.
 - Real page captures, 26 Dec 2026, shown as screens with the URL: trends.google.com (Trending now, India), about.fb.com Muse Image and Video features article, instamojo.com pricing section. Not committed.
+
+## R39 v2 (Reel39b, 26 Dec 2026): real premium sites
+Screen recordings of public pages, captured 26 Dec 2026 with Playwright, shown in browser windows with the URL and date on screen as examples of premium design (not presented as made by us): igloo.inc, lusion.co, stripe.com (colour swatches sampled from the capture), apple.com/airpods-pro (desktop + iPhone view), gsap.com, obys.agency, reactbits.dev (home + Blur Text demo), magicui.design, ui.aceternity.com.
+The "AI slop" page (demo/r39_site/slop2.html, "ArtVerse AI") is our own illustration, labelled on screen. Recordings stay out of git (reels/public/b/).
