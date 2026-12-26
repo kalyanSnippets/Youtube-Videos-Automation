@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:IS;src:url(InstrumentSerif-400-normal.ttf)}@font-face{font-family:IS;font-style:italic;src:url(InstrumentSerif-400-italic.ttf)}
+@font-face{font-family:Inter;src:url(Inter-400-normal.woff2)}@font-face{font-family:Inter;font-weight:500;src:url(Inter-500-normal.woff2)}@font-face{font-family:Inter;font-weight:600;src:url(Inter-600-normal.woff2)}
+@font-face{font-family:JB;src:url(JetBrainsMono-500-normal.woff2)}
+:root{--paper:#F2EDE4;--ink:#1B1A17;--rust:#B4532A;--olive:#5E6B4E}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,sans-serif}
+nav{display:flex;justify-content:space-between;align-items:center;padding:26px 6vw;font-family:JB;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+nav span:first-child{font-family:IS;font-size:28px;letter-spacing:0;text-transform:none}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:4vw;padding:6vh 6vw 4vh;align-items:end;min-height:78vh}
+h1{font-family:IS;font-weight:400;font-size:clamp(56px,9vw,138px);line-height:.92;margin:0;letter-spacing:-.02em}
+h1 em{color:var(--rust)}
+.meta{font-family:JB;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#6d675c;margin-top:28px;display:flex;gap:28px}
+.statue{position:relative;height:62vh;perspective:900px;display:flex;align-items:center;justify-content:center}
+.statue .plinth{position:absolute;bottom:0;width:64%;height:14%;background:#d9d1c3;border-top:2px solid #c8bfae}
+.statue img{width:72%;max-width:420px;image-rendering:auto;filter:grayscale(.85) contrast(1.05) brightness(1.08) drop-shadow(0 30px 40px rgba(0,0,0,.25));transform-style:preserve-3d;margin-bottom:12%}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4vw;padding:8vh 6vw}
+.art{height:52vh;border-radius:4px;position:relative;overflow:hidden}
+.a1{background:radial-gradient(circle at 30% 35%,#E7B44C 0 18%,transparent 19%),linear-gradient(160deg,#B4532A,#6B2E17)}
+.a2{background:linear-gradient(90deg,#1B1A17 0 30%,transparent 30%),repeating-linear-gradient(0deg,#5E6B4E 0 40px,#7C8A69 40px 80px)}
+.a3{background:conic-gradient(from 200deg at 60% 60%,#2D4A6B,#C9B79C,#2D4A6B)}
+.art figcaption{position:absolute;left:14px;bottom:12px;font-family:JB;font-size:12px;color:#fff;letter-spacing:.08em;text-transform:uppercase}
+.quote{padding:12vh 6vw;font-family:IS;font-size:clamp(40px,6vw,92px);line-height:1.02;max-width:1200px}
+.quote .w{display:inline-block;margin-right:.22em}
+.foot{display:flex;justify-content:space-between;padding:6vh 6vw 10vh;font-family:JB;font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+@media (max-width:600px){.hero{grid-template-columns:1fr;min-height:auto}.statue{height:44vh}.strip{grid-template-columns:1fr}.art{height:40vh}}
+</style></head><body>
+<nav><span>Atelier Nord</span><span>Exhibitions</span><span>Visit</span><span>Shop</span></nav>
+<section class="hero"><div><h1>Slow art for <em>fast</em> times.</h1><div class="meta"><span>Spring 2027</span><span>Oslo · Free entry</span><span>Open daily 10–18</span></div></div>
+<div class="statue"><img id="st" src="moai.png"><div class="plinth"></div></div></section>
+<section class="strip"><figure class="art a1" data-s="0.25"><figcaption>Sun over clay · 1962</figcaption></figure><figure class="art a2" data-s="0.08"><figcaption>Field study · 1971</figcaption></figure><figure class="art a3" data-s="0.18"><figcaption>Harbour · 1958</figcaption></figure></section>
+<section class="quote" id="q">Every piece here was made by hand, by someone who took their time.</section>
+<div class="foot"><span>Atelier Nord</span><span>Plan your visit →</span></div>
+<script>
+const anim=new URLSearchParams(location.search).get('anim')==='1';
+const q=document.getElementById('q');
+if(anim){q.innerHTML=q.textContent.split(' ').map(w=>'<span class="w">'+w+'</span>').join('');}
+const words=[...document.querySelectorAll('.w')],arts=[...document.querySelectorAll('.art')],st=document.getElementById('st');
+function f(){if(!anim)return;const y=scrollY,h=innerHeight;
+ const p=Math.min(1,y/(h*0.7));st.style.transform=`rotateY(${-70+70*p}deg) scale(${0.9+0.15*p})`;
+ arts.forEach(a=>{const r=a.getBoundingClientRect();a.style.transform=`translateY(${(r.top-h/2)*-parseFloat(a.dataset.s)}px)`});
+ const qr=q.getBoundingClientRect();const k=Math.max(0,Math.min(1,(h*0.95-qr.top)/(h*0.6)));
+ words.forEach((w,i)=>{const on=k*words.length>i;w.style.opacity=on?1:0.08;w.style.transform=on?'none':'translateY(18px)';w.style.transition='all .35s ease'});}
+addEventListener('scroll',f);f();
+</script></body></html>
