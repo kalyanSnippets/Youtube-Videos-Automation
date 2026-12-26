@@ -54,6 +54,7 @@ import { Reel34, R34_FRAMES } from "./R34";
 import { Reel35, R35_FRAMES } from "./R35";
 import { Reel36, R36_FRAMES } from "./R36";
 import { Reel37, R37_FRAMES } from "./R37";
+import { Reel38, R38_FRAMES } from "./R38";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
@@ -105,6 +106,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel35-ClaudeFeatures" component={Reel35} durationInFrames={R35_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel36-NOCA" component={Reel36} durationInFrames={R36_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel37-LinkedIn" component={Reel37} durationInFrames={R37_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="Reel38-MuseMoney" component={Reel38} durationInFrames={R38_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Reel26-Obscura" component={Reel26} durationInFrames={R26_FRAMES} {...common} />
     <Composition id="Cover26-Obscura" component={Cover26} durationInFrames={1} {...common} />
     <Composition id="Reel26b-ObscuraCanvas" component={Reel26b} durationInFrames={R26B_FRAMES} {...common} />
