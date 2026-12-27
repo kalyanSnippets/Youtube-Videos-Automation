@@ -36,7 +36,7 @@ Structure: the full 20-second film first, then the question, eight numbered step
 >
 > #ClaudeCode #AIVideo #Charminar #Hyderabad #3DAnimation
 
-**Cover:** `scenes/charminar/r11-cover/charminar_cover.jpg` (NO CAMERA SHOT THIS, 8 STEPS)
+**Cover:** `scenes/charminar/r11-cover/charminar_cover_viral.jpg` (THIS ISN'T REAL). Earlier option: `charminar_cover.jpg` (NO CAMERA SHOT THIS).
 
 ## Message for people who comment PROMPT
 

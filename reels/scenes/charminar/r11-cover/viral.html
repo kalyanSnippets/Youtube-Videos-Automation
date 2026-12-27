@@ -1,0 +1,31 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:Inter;font-weight:900;src:url(file:///home/user/Youtube-Videos-Automation/reels/public/fonts/Inter-900-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:linear-gradient(180deg,#050a18,#0c1c3c 34%,#142a50 60%);font-family:Inter;font-weight:900}
+.i{position:absolute;left:0;top:440px;width:1080px;height:1920px}.l{position:absolute;inset:0}
+.w{position:absolute;width:1080px;text-align:center;white-space:nowrap;color:#fff}
+</style>
+<img class=i src=real_full.jpg style="filter:brightness(1.12) saturate(1.15) contrast(1.06);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 190px)">
+<div class=l style="background:radial-gradient(ellipse 640px 330px at 540px 500px,rgba(3,7,18,.75),transparent)"></div>
+<div class=w style="top:252px;font-size:128px;letter-spacing:-5px;line-height:1;text-shadow:0 6px 30px #000">THIS ISN'T</div>
+<div class=w style="top:352px;font-size:376px;letter-spacing:-20px;line-height:1;color:#ffc21f;left:-8px;text-shadow:0 0 70px rgba(255,150,20,.45)">REAL</div>
+<img class=i src=real2.png style="filter:brightness(1.18) saturate(1.18) contrast(1.08) drop-shadow(0 0 20px rgba(0,0,0,.75));-webkit-mask-image:linear-gradient(180deg,#000 0,#000 800px,transparent 860px)">
+<div class=l style="background:linear-gradient(180deg,transparent 78%,rgba(0,0,0,.75))"></div>
+<canvas id=c class=l width=1080 height=1920></canvas>
+<script>
+const g=c.getContext('2d'),rn=(i)=>{const x=Math.sin(i*127.1+5)*43758.5;return x-Math.floor(x)};
+/* tear outline: smooth shape + coarse and fine paper noise */
+const K=[[700,812],[830,742],[960,790],[1016,930],[985,1120],[1018,1330],[950,1530],[835,1600],[690,1505],[716,1330],[655,1180],[708,1010],[662,900]];
+function ring(off,seed,am){const n=K.length,P=[];let cx=0,cy=0;K.forEach(([x,y])=>{cx+=x/n;cy+=y/n});for(let i=0;i<n;i++){const [p0,p1,p2,p3]=[-1,0,1,2].map((k)=>K[(i+k+n)%n]);for(let s=0;s<26;s++){const t=s/26,f=(a,b,c2,d)=>.5*((2*b)+(-a+c2)*t+(2*a-5*b+4*c2-d)*t*t+(-a+3*b-3*c2+d)*t*t*t);let x=f(p0[0],p1[0],p2[0],p3[0]),y=f(p0[1],p1[1],p2[1],p3[1]);const q=P.length,d=Math.hypot(x-cx,y-cy),e=off+(rn(q+seed)-.5)*am+(rn((q>>2)+seed*3)-.5)*am*1.7;P.push([x+(x-cx)/d*e,y+(y-cy)/d*e]);}}return P;}
+const path=(P)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
+const load=(s)=>new Promise((r)=>{const i=new Image();i.onload=()=>r(i);i.src=s});
+(async()=>{await document.fonts.ready;const b=await load('blk_full.jpg'),inn=ring(0,11,6),out=ring(25,77,10);
+ g.save();g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=60;g.shadowOffsetY=16;path(out);g.fillStyle='#fff';g.fill();g.restore();
+ path(out);let q=g.createLinearGradient(600,700,1080,1600);q.addColorStop(0,'#fffdf5');q.addColorStop(1,'#d9d2c2');g.fillStyle=q;g.fill();
+ g.save();path(out);g.clip();for(let i=0;i<5000;i++){g.fillStyle=`rgba(90,70,40,${rn(i)*.16})`;g.fillRect(610+rn(i+7)*470,690+rn(i+9)*960,2,2);}g.restore();
+ g.save();path(inn);g.clip();g.filter='saturate(1.2) contrast(1.05) brightness(1.05)';g.drawImage(b,0,440,1080,1920);g.filter='none';
+ /* inner shadow: the paper sits above the blocks */
+ g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=38;g.shadowOffsetX=8;g.shadowOffsetY=14;g.beginPath();g.rect(-500,-500,2200,3000);inn.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle='#000';g.fill('evenodd');g.restore();
+ /* hand-drawn arrow */
+ g.lineCap=g.lineJoin='round';for(const [w,col] of [[40,'rgba(0,0,0,.6)'],[24,'#ff2d2d']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(300,1140);g.bezierCurveTo(330,965,480,925,612,1012);g.stroke();g.beginPath();g.moveTo(532,1046);g.lineTo(620,1018);g.lineTo(590,928);g.stroke();}
+ window.done=1;})();
+</script>
