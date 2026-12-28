@@ -1,5 +1,10 @@
 import { desc, eq } from "drizzle-orm";
 import { copyDriveZip } from "@/lib/zip-files";
+import { randomUUID } from "node:crypto";
+import { open, readFile, rm } from "node:fs/promises";
+import path from "node:path";
+import { bigFilePath, MAX_BIG_BYTES, MAX_BIG_TEXT, moveFile, removeFile, streamToFile } from "@/lib/big-files";
+import { mediaDir } from "@/lib/packages/media";
 import { announceGate } from "@yaos/agents";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { recordEvent } from "@/lib/events";
@@ -18,7 +23,10 @@ type DriveVideoRow = typeof schema.driveVideos.$inferSelect;
 /** The folder Kalyan gave first. Change it on the Drive videos page. */
 export const DEFAULT_DRIVE_FOLDER = "1Ox50hy4yJktRw0wfYDrRuBzNUNC86we4";
 export const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
-const MAX_GUIDE_BYTES = 15 * 1024 * 1024;
+/** Guides up to 5 MB stay in the database; bigger ones (up to 500 MB) go on the server disk. */
+const SMALL_GUIDE_BYTES = 5 * 1024 * 1024;
+/** The guide's text (for the title and summary) is only read from files up to this size. */
+const READ_TEXT_BYTES = 40 * 1024 * 1024;
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
 const GUIDE_TYPES: Record<string, string> = {
@@ -182,16 +190,20 @@ export function titleFromGuideText(text: string): { title: string | null; summar
   };
 }
 
-async function download(fileId: string): Promise<Buffer> {
-  const res = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`, { redirect: "follow", cache: "no-store" });
-  if (!res.ok) throw new Error(`Drive download failed (${res.status})`);
-  const len = Number(res.headers.get("content-length") ?? 0);
-  if (len > MAX_GUIDE_BYTES) throw new Error("The guide is over 15 MB");
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_GUIDE_BYTES) throw new Error("The guide is over 15 MB");
+/** Download a Drive file to a temporary file on disk (streamed, so big guides never sit in memory). */
+async function download(fileId: string): Promise<{ tmp: string; size: number }> {
+  const tmp = path.join(mediaDir(), "downloads", "files", "drive-guide", `tmp-${randomUUID()}`);
+  const url = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`;
+  const size = await streamToFile(url, tmp, MAX_BIG_BYTES, `The guide is over ${MAX_BIG_TEXT}`);
   // A sign-in or "can't scan for viruses" page instead of the file.
-  if (/^\s*<(!doctype|html)/i.test(buf.subarray(0, 64).toString("utf8"))) throw new Error("Drive sent a web page instead of the file. Is the guide shared?");
-  return buf;
+  const fh = await open(tmp, "r");
+  const head = Buffer.alloc(64);
+  await fh.read(head, 0, 64, 0).finally(() => fh.close());
+  if (/^\s*<(!doctype|html)/i.test(head.toString("utf8"))) {
+    await rm(tmp, { force: true });
+    throw new Error("Drive sent a web page instead of the file. Is the guide shared?");
+  }
+  return { tmp, size };
 }
 
 /** Tall or wide, from Drive's thumbnail. Tall when unsure (most are Reels/Shorts). */
@@ -246,10 +258,25 @@ async function uniqueSlug(base: string): Promise<string> {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-async function fetchGuide(guide: DriveEntry): Promise<{ guideFileId: string; guideName: string; guideType: string; guideData: string; text: string }> {
-  const buf = await download(guide.id);
+type FetchedGuide = { guideFileId: string; guideName: string; guideType: string; guideData: string | null; text: string; tmp: string | null };
+
+export async function fetchGuide(guide: DriveEntry): Promise<FetchedGuide> {
+  const { tmp, size } = await download(guide.id);
   const ext = guide.name.toLowerCase().split(".").pop() ?? "";
-  return { guideFileId: guide.id, guideName: guide.name, guideType: GUIDE_TYPES[ext] ?? "application/octet-stream", guideData: buf.toString("base64"), text: await guideText(buf, guide.name) };
+  const buf = size <= READ_TEXT_BYTES ? await readFile(tmp) : null;
+  const text = buf ? await guideText(buf, guide.name) : "";
+  const base = { guideFileId: guide.id, guideName: guide.name, guideType: GUIDE_TYPES[ext] ?? "application/octet-stream", text };
+  if (buf && size <= SMALL_GUIDE_BYTES) {
+    await rm(tmp, { force: true });
+    return { ...base, guideData: buf.toString("base64"), tmp: null };
+  }
+  return { ...base, guideData: null, tmp };
+}
+
+/** Put a big guide's file in place for its row (or clear an old one when the new guide is small). */
+async function placeGuide(g: FetchedGuide, rowId: string): Promise<void> {
+  if (g.tmp) await moveFile(g.tmp, bigFilePath("drive-guide", rowId));
+  else await removeFile(bigFilePath("drive-guide", rowId));
 }
 
 export async function driveSettings(): Promise<{ folderId: string; checkedAt: Date | null }> {
@@ -293,7 +320,12 @@ async function readPackageDoc(doc: DriveEntry): Promise<string> {
     if (/^\s*<(!doctype|html)/i.test(text.slice(0, 64))) throw new Error('can\'t read the doc: share it as "Anyone with the link".');
     return text;
   }
-  return guideText(await download(doc.id), doc.name);
+  const { tmp } = await download(doc.id);
+  try {
+    return await guideText(await readFile(tmp), doc.name);
+  } finally {
+    await rm(tmp, { force: true });
+  }
 }
 
 /** Start an Upload Package from the reel's own package doc: YouTube draft + Instagram later. */
@@ -366,6 +398,7 @@ export async function scanDriveFolder(): Promise<ScanResult> {
       if (guide && guide.id !== row.guideFileId) {
         try {
           const g = await fetchGuide(guide);
+          await placeGuide(g, row.id);
           await db
             .update(schema.driveVideos)
             .set({ guideFileId: g.guideFileId, guideName: g.guideName, guideType: g.guideType, guideData: g.guideData, updatedAt: new Date() })
@@ -397,6 +430,7 @@ export async function scanDriveFolder(): Promise<ScanResult> {
       portrait: await isPortrait(video.id),
       ...(g ? { guideFileId: g.guideFileId, guideName: g.guideName.slice(0, 300), guideType: g.guideType, guideData: g.guideData } : {}),
     }).returning({ id: schema.driveVideos.id });
+    if (g) await placeGuide(g, inserted!.id);
     result.added.push(title);
     await withPackage({ id: inserted!.id, title, videoPackageId: null }, video, packageDoc);
     await withZip({ id: inserted!.id, title }, zip);

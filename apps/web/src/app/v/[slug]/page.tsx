@@ -68,7 +68,21 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
         <ResourceViewer title={name} kind={video.kind} body={{ type: "html", html }} download={download} />
       ) : video.prompt ? (
         <ResourceViewer title={name} kind={video.kind} body={{ type: "prompt", text: video.prompt }} download={download} />
-      ) : null;
+      ) : (
+        // A big file (kept on the server disk) with no preview: just the download.
+        <section className="bl-card flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
+          <div className="min-w-0 space-y-1">
+            <h2 className="bl-item">{name}</h2>
+            <p className="bl-body text-[0.9375rem]">
+              {video.attachment.name}
+              {video.attachment.size ? ` · ${zipSizeText(video.attachment.size)}` : ""}
+            </p>
+          </div>
+          <a href={url} download className="bl-pill">
+            <Download size={16} aria-hidden /> Download
+          </a>
+        </section>
+      );
     }
   } else if (video.prompt?.trim()) {
     // Pasted text gets a PDF made from it (/v/<slug>/pdf), so viewers can save it too.

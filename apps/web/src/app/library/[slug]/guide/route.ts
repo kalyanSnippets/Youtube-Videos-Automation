@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { currentAdminEmail } from "@/lib/admin";
+import { bigFilePath, fileResponse } from "@/lib/big-files";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,22 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const { slug } = await params;
   await ensureSchemaPatches();
   const [v] = await db
-    .select({ status: schema.driveVideos.status, name: schema.driveVideos.guideName, type: schema.driveVideos.guideType, data: schema.driveVideos.guideData })
+    .select({ id: schema.driveVideos.id, status: schema.driveVideos.status, name: schema.driveVideos.guideName, type: schema.driveVideos.guideType, data: schema.driveVideos.guideData })
     .from(schema.driveVideos)
     .where(eq(schema.driveVideos.slug, slug));
-  if (!v?.data || !v.name) return new Response("No guide for this video.", { status: 404 });
+  if (!v?.name) return new Response("No guide for this video.", { status: 404 });
   if (v.status !== "approved" && !(await currentAdminEmail().catch(() => null))) return new Response("No guide for this video.", { status: 404 });
   const download = new URL(request.url).searchParams.has("download");
+  if (!v.data) {
+    // Big guides (over 5 MB) are kept on the server disk.
+    const big = await fileResponse(bigFilePath("drive-guide", v.id), {
+      name: v.name,
+      type: v.type ?? "application/octet-stream",
+      inline: !download,
+      cache: v.status === "approved" ? "public, max-age=300" : "private, no-store",
+    });
+    return big ?? new Response("No guide for this video.", { status: 404 });
+  }
   const ascii = v.name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "'");
   return new Response(Buffer.from(v.data, "base64"), {
     headers: {

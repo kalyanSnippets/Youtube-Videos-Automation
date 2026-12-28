@@ -3,12 +3,12 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zipSizeText } from "@/lib/zip-sizes";
+import { MAX_UPLOAD_MB, uploadInPieces } from "@/lib/upload-pieces";
 
-const CHUNK = 8 * 1024 * 1024;
-const MAX = 100 * 1024 * 1024;
+const MAX = MAX_UPLOAD_MB * 1024 * 1024;
 
 /**
- * The post's full ZIP (up to 100 MB). Uploads straight away in 8 MB pieces (no Save needed);
+ * The post's full ZIP (up to 500 MB). Uploads straight away in 8 MB pieces (no Save needed);
  * viewers get a "Download ZIP" button on the post's page, which is where the DM links.
  */
 export function ZipBox({ videoId, zip }: { videoId: string; zip: { name: string; size: number | null } | null }) {
@@ -21,32 +21,10 @@ export function ZipBox({ videoId, zip }: { videoId: string; zip: { name: string;
   async function upload(file: File) {
     setMsg(null);
     if (!file.name.toLowerCase().endsWith(".zip")) return setMsg({ ok: false, text: "Pick a .zip file." });
-    if (file.size > MAX) return setMsg({ ok: false, text: `That ZIP is ${zipSizeText(file.size)}. The limit is 100 MB: for bigger files, put a Google Drive link in "Extra link" instead.` });
+    if (file.size > MAX) return setMsg({ ok: false, text: `That ZIP is ${zipSizeText(file.size)}. The limit is 500 MB: for bigger files, put a Google Drive link in "Extra link" instead.` });
     setProgress(0);
     try {
-      let offset = 0;
-      let last: { done?: boolean; message?: string; error?: string } = {};
-      while (offset < file.size) {
-        const piece = file.slice(offset, offset + CHUNK);
-        let tries = 0;
-        for (;;) {
-          try {
-            const res = await fetch(`/api/videos/${videoId}/zip`, {
-              method: "PUT",
-              headers: { "x-offset": String(offset), "x-total": String(file.size), "x-name": encodeURIComponent(file.name) },
-              body: piece,
-            });
-            last = await res.json();
-            if (!res.ok) throw Object.assign(new Error(last.error ?? `Upload failed (${res.status})`), { final: res.status < 500 });
-            break;
-          } catch (error) {
-            if ((error as { final?: boolean }).final || ++tries >= 3) throw error;
-            await new Promise((r) => setTimeout(r, 1500 * tries));
-          }
-        }
-        offset += piece.size;
-        setProgress(Math.round((offset / file.size) * 100));
-      }
+      const last = await uploadInPieces(`/api/videos/${videoId}/zip`, file, setProgress);
       setCurrent({ name: file.name, size: file.size });
       setMsg({ ok: true, text: last.message ?? "Uploaded." });
       router.refresh();
@@ -75,7 +53,7 @@ export function ZipBox({ videoId, zip }: { videoId: string; zip: { name: string;
           <span className="block text-xs text-text-dim">
             {current
               ? `${current.size ? `${zipSizeText(current.size)} · ` : ""}Viewers get a “Download ZIP” button on this post's page (the DM links there).`
-              : "All the files for this video in one .zip, up to 100 MB. Viewers download it from the post's page."}
+              : "All the files for this video in one .zip, up to 500 MB. Viewers download it from the post's page."}
           </span>
         </span>
         <button type="button" disabled={progress !== null} onClick={() => ref.current?.click()} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent-cyan/40 disabled:opacity-50">

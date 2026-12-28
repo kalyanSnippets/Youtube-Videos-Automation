@@ -1,6 +1,7 @@
 import { desc, eq, getTableColumns, gte, inArray } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { setAttachment, type StoredFile } from "@/lib/video-files";
+import { bigFilePath, removeFile } from "@/lib/big-files";
 import { bestMatches, clearPromptLibraryCache, parseUploadPackage, splitKeywords, type PlannedPost } from "@yaos/comment-bot";
 
 /**
@@ -65,9 +66,10 @@ function asPost(row: PlannedRow): PlannedPost {
  */
 /** The file attached to a planned post, if any. */
 function fileOf(row: PlannedRow): StoredFile | null {
-  return row.attachmentName && row.attachmentData
-    ? { name: row.attachmentName, type: row.attachmentType ?? "application/octet-stream", size: row.attachmentSize ?? 0, base64: row.attachmentData }
-    : null;
+  if (!row.attachmentName) return null;
+  const base = { name: row.attachmentName, type: row.attachmentType ?? "application/octet-stream", size: row.attachmentSize ?? 0 };
+  // Big files (over 5 MB) are on the server disk instead of in the row.
+  return row.attachmentData ? { ...base, base64: row.attachmentData } : { ...base, path: bigFilePath("planned", row.id) };
 }
 
 /** The video's prompt came from this planned post (so its file may go there too). */
@@ -169,6 +171,8 @@ export async function setPlannedPostFile(postId: string, file: StoredFile | null
   const [row] = await db.select().from(schema.plannedPosts).where(eq(schema.plannedPosts.id, postId));
   if (!row) throw new Error("That package item no longer exists. Refresh the page.");
   const oldName = row.attachmentName;
+  // A big file is already in place on disk (the upload route puts it there); anything else clears it.
+  if (!file?.path) await removeFile(bigFilePath("planned", postId));
   await db
     .update(schema.plannedPosts)
     .set({ attachmentName: file?.name ?? null, attachmentType: file?.type ?? null, attachmentSize: file?.size ?? null, attachmentData: file?.base64 ?? null, updatedAt: new Date() })
@@ -190,5 +194,6 @@ export async function setPlannedPostFile(postId: string, file: StoredFile | null
 }
 
 export async function deletePlannedPost(id: string): Promise<void> {
+  await removeFile(bigFilePath("planned", id)).catch(() => undefined);
   await db.delete(schema.plannedPosts).where(eq(schema.plannedPosts.id, id));
 }

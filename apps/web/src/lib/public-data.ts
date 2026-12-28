@@ -152,9 +152,17 @@ export const getAttachmentHtml = unstable_cache(
     const [stored] = await db.select({ html: schema.videoAttachments.html }).from(schema.videoAttachments).where(eq(schema.videoAttachments.videoId, videoId));
     if (stored?.html) return stored.html;
     const [file] = await db.select({ data: schema.videoAttachments.data }).from(schema.videoAttachments).where(eq(schema.videoAttachments.videoId, videoId));
-    if (!file) return null;
+    let bytes: Buffer;
+    if (file) bytes = Buffer.from(file.data, "base64");
+    else {
+      // A big file on the server disk: shown as a page only up to 40 MB, bigger ones are download only.
+      const { bigFilePath, sizeOf } = await import("@/lib/big-files");
+      const disk = bigFilePath("video", videoId);
+      const size = await sizeOf(disk);
+      if (!size || size > 40 * 1024 * 1024) return null;
+      bytes = await (await import("node:fs/promises")).readFile(disk);
+    }
     const { docxToHtml, markdownToHtml } = await import("@/lib/document-html");
-    const bytes = Buffer.from(file.data, "base64");
     const html = name.endsWith(".docx") ? await docxToHtml(bytes) : markdownToHtml(bytes.toString("utf8"));
     await db.update(schema.videoAttachments).set({ html }).where(eq(schema.videoAttachments.videoId, videoId)).catch(() => undefined);
     return html;

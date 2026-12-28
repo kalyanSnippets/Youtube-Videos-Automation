@@ -78,7 +78,7 @@ export async function readUpload(file: File): Promise<ImportedPrompt> {
   return { text, source, filename: name, keyword };
 }
 
-const FILE_TYPES: Record<string, string> = {
+export const FILE_TYPES: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pdf: "application/pdf",
   txt: "text/plain; charset=utf-8",

@@ -7,6 +7,8 @@ import { ConfirmForm } from "@/components/confirm-form";
 import { hideVideoAction } from "@/lib/actions/manage";
 import type { VideoRowData } from "./types";
 import { ZipBox } from "./zip-box";
+import { useRouter } from "next/navigation";
+import { MAX_UPLOAD_MB, SMALL_FILE_BYTES, uploadInPieces } from "@/lib/upload-pieces";
 
 /** Edits one video's prompt: name, keyword, text (typed, or imported from a file / Google Doc), extra link. */
 export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: () => void }) {
@@ -23,6 +25,29 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [removeFile, setRemoveFile] = useState(false);
   const attachedName = pendingFile?.name ?? (removeFile ? null : video.attachment?.name ?? null);
+  const router = useRouter();
+  const [bigProgress, setBigProgress] = useState<number | null>(null);
+
+  /** Files over 5 MB go straight to the server in 8 MB pieces (no Save needed); the text box is left as it is. */
+  async function uploadBig(f: File) {
+    if (f.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setImportMsg({ ok: false, text: `That file is ${(f.size / 1024 / 1024).toFixed(0)} MB. The limit is ${MAX_UPLOAD_MB} MB: for bigger files, put a Google Drive link in "Extra link" instead.` });
+      return;
+    }
+    setImportMsg(null);
+    setBigProgress(0);
+    try {
+      const r = await uploadInPieces(`/api/uploads/video/${video.id}`, f, setBigProgress);
+      setImportMsg({ ok: true, text: r.message ?? `${f.name} is live.` });
+      setPendingFile(null);
+      setRemoveFile(false);
+      router.refresh();
+    } catch (error) {
+      setImportMsg({ ok: false, text: `Upload stopped: ${(error as Error).message}. Pick the file again to try once more.` });
+    } finally {
+      setBigProgress(null);
+    }
+  }
 
   function runImport(fd: FormData) {
     startImport(async () => {
@@ -48,8 +73,8 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
     <div className="border-t border-border-subtle bg-bg-raised/40 p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-full sm:w-auto text-xs font-medium text-text-dim">Fill the prompt from:</span>
-        <button type="button" onClick={() => fileRef.current?.click()} disabled={importing} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent-cyan/40 disabled:opacity-50">
-          📄 A file (.docx, .pdf, .txt, .md)
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={importing || bigProgress != null} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:border-accent-cyan/40 disabled:opacity-50">
+          📄 A file (.docx, .pdf, .txt, .md, up to {MAX_UPLOAD_MB} MB)
         </button>
         <input
           ref={fileRef}
@@ -59,12 +84,13 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (!f) return;
+            e.target.value = "";
+            if (f.size > SMALL_FILE_BYTES) return void uploadBig(f);
             const fd = new FormData();
             fd.set("file", f);
             setPendingFile(f);
             setRemoveFile(false);
             runImport(fd);
-            e.target.value = "";
           }}
         />
         <div className="flex w-full sm:w-auto sm:flex-1 sm:min-w-[260px] gap-2">
@@ -84,6 +110,14 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
         </div>
       </div>
       {importing && <p className="text-xs text-accent-cyan">Reading…</p>}
+      {bigProgress != null && (
+        <div className="space-y-1">
+          <p className="text-xs text-accent-cyan">Uploading the file… {bigProgress}%. Keep this page open.</p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-border">
+            <div className="h-full bg-accent-cyan transition-[width]" style={{ width: `${bigProgress}%` }} />
+          </div>
+        </div>
+      )}
       {importMsg && <p className={`text-xs ${importMsg.ok ? "text-status-success" : "text-status-danger"}`}>{importMsg.text}</p>}
 
       {attachedName && (
