@@ -14,7 +14,7 @@ import { zipSizeText } from "@/lib/zip-sizes";
 
 export const dynamic = "force-dynamic";
 
-export const viewport: Viewport = { themeColor: "#f9f4ee" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const v = await getPublicVideo((await params).slug).catch(() => null);

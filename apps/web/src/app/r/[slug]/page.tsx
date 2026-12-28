@@ -15,7 +15,7 @@ import { PrintOnLoad } from "./print-on-load";
 
 export const dynamic = "force-dynamic";
 
-export const viewport: Viewport = { themeColor: "#f9f4ee" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 async function getResource(slug: string) {
   await ensureSchemaPatches();

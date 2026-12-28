@@ -12,7 +12,7 @@ import { ResourceViewer } from "@/components/public/resource-viewer";
 import { FollowCta } from "@/components/public/follow-cta";
 
 export const dynamic = "force-dynamic";
-export const viewport: Viewport = { themeColor: "#f9f4ee" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 async function getVideo(slug: string) {
   await ensureSchemaPatches();

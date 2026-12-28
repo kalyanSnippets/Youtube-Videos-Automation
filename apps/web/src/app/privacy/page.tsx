@@ -3,7 +3,7 @@ import { getPublicSettings } from "@/lib/public-data";
 import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/site-chrome";
 
 export const metadata = { title: "Privacy Policy", description: "What this site collects when you comment or join the newsletter, and how to have it deleted." };
-export const viewport: Viewport = { themeColor: "#f9f4ee" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 /** Public privacy policy and data-deletion instructions. Meta requires both URLs before the Instagram app can go Live. */
 export default async function PrivacyPage() {

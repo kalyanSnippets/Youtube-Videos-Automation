@@ -6,14 +6,14 @@ import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/sit
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Video library", description: "Every video with its free setup guide: watch it, then follow the steps." };
-export const viewport: Viewport = { themeColor: "#f9f4ee" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 /** Approved videos from the Drive folder, each with its setup guide. */
 export default async function LibraryPage() {
   const [settings, videos] = await Promise.all([getPublicSettings(), approvedDriveVideos()]);
   return (
     <PublicShell>
-      <PublicHeader settings={settings} />
+      <PublicHeader settings={settings} current="library" />
       <main className="flex-1">
         <div className="bl-container space-y-8 pt-8 sm:pt-12">
           <div className="max-w-[44rem] space-y-3">

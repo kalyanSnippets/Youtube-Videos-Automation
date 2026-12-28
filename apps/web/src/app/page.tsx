@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { getPublicResources, getPublicSettings, getPublicStats, getPublicVideos, type PublicVideoCard } from "@/lib/public-data";
-import { PublicFooter, PublicShell } from "@/components/public/site-chrome";
+import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/site-chrome";
 import { ChannelBrowser } from "@/components/public/channel-browser";
 import type { GridItem } from "@/components/public/resource-grid";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { Reveal, TaglineReveal } from "@/components/public/noir-motion";
-import { SiteLogo } from "@/components/site-logo";
 import { descriptionSummary, videoDetailParts } from "@/lib/video-details";
 import "@/components/public/noir.css";
 
@@ -48,31 +47,6 @@ function PlayIcon() {
     <svg width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden>
       <path d="M240 128a15.74 15.74 0 0 1-7.6 13.51L88.32 229.65a16 16 0 0 1-16.2.3A15.86 15.86 0 0 1 64 216.13V39.87a15.86 15.86 0 0 1 8.12-13.82 16 16 0 0 1 16.2.3l144.08 88.14A15.74 15.74 0 0 1 240 128z" />
     </svg>
-  );
-}
-
-/** Floating glass nav, sized to its content. */
-function Nav({ siteName, youtubeUrl }: { siteName: string; youtubeUrl: string | null }) {
-  return (
-    <nav className="nv-nav" aria-label="Main">
-      <Link href="/" className="nv-brand" aria-current="page" aria-label={`${siteName}, home`}>
-        <SiteLogo size={28} tone="public" />
-        <span className="hidden sm:inline">{siteName}</span>
-      </Link>
-      <Link href="/library">Videos</Link>
-      <a href="#browse" className="hidden sm:inline-flex">
-        Free guides
-      </a>
-      {youtubeUrl ? (
-        <a href={youtubeUrl} target="_blank" rel="noopener" className="nv-cta">
-          Subscribe
-        </a>
-      ) : (
-        <a href="#browse" className="nv-cta">
-          Find your guide
-        </a>
-      )}
-    </nav>
   );
 }
 
@@ -161,11 +135,11 @@ export default async function HomePage() {
   const guides = videos.filter((v) => v.hasContent).length + resources.length;
 
   return (
-    <PublicShell theme="noir">
+    <PublicShell>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black">
           Skip to content
         </a>
-        <Nav siteName={settings.siteName} youtubeUrl={settings.youtubeUrl} />
+        <PublicHeader settings={settings} current="home" spacer={false} />
         <main id="main" className="flex-1">
           {/* Hero: the offer and the next step, with the real comment to DM flow beside it. */}
           <section className="px-[var(--gutter)] pb-16 pt-32 lg:pb-24 lg:pt-40">

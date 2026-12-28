@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { getPublicSettings } from "@/lib/public-data";
 import type { FollowLinks } from "@/lib/site";
-import { FollowCta } from "./follow-cta";
 import { SiteLogo } from "@/components/site-logo";
 import "./bloom.css";
+import "./noir.css";
 
 /** The few settings the header and footer need (from getPublicSettings, which is cached). */
 export interface ChromeSettings {
@@ -14,16 +13,13 @@ export interface ChromeSettings {
 }
 
 /**
- * Every public page sits in this: the Bloom paper, its two quiet blooms and grain, and the fonts.
- * Scoped under .bloom so the admin area keeps its own dark look.
+ * Every public page sits in this: the dark cinematic look (noir.css over the Bloom layout classes) and the fonts.
+ * Scoped under .bloom so the admin area keeps its own look.
  */
-export function PublicShell({ children, theme }: { children: React.ReactNode; theme?: "noir" }) {
+export function PublicShell({ children }: { children: React.ReactNode; theme?: "noir" }) {
   return (
-    <div className={theme === "noir" ? "bloom noir" : "bloom"}>
-      {theme === "noir" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" precedence="default" />}
-      <link rel="preconnect" href="https://api.fontshare.com" />
-      <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@400,500,600&f[]=gambarino@400&display=swap" precedence="default" />
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" precedence="default" />
+    <div className="bloom noir">
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap" precedence="default" />
       {children}
     </div>
   );
@@ -63,29 +59,36 @@ export function SocialLinks({ settings }: { settings: ChromeSettings }) {
   );
 }
 
-export async function PublicHeader({ settings }: { settings: ChromeSettings }) {
-  const links = settings.follow ?? (await getPublicSettings()).follow;
+/**
+ * The floating glass menu bar, on every public page. `current` marks the page you're on.
+ * A spacer keeps the page from sliding under it (the homepage hero has its own room, so it passes spacer={false}).
+ */
+export async function PublicHeader({ settings, current, spacer = true }: { settings: ChromeSettings; current?: "home" | "library"; spacer?: boolean }) {
   return (
-    <header className="relative z-10">
-      <div className="bl-container flex h-[76px] items-center justify-between gap-4">
-        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`${settings.siteName}, home`}>
-          <SiteLogo size={36} tone="public" />
-          <span className="truncate text-[1.0625rem] font-semibold tracking-[-0.01em]">{settings.siteName}</span>
+    <>
+      <nav className="nv-nav" aria-label="Main">
+        <Link href="/" className="nv-brand" aria-current={current === "home" ? "page" : undefined} aria-label={`${settings.siteName}, home`}>
+          <SiteLogo size={28} tone="public" />
+          <span className="hidden sm:inline">{settings.siteName}</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-3" aria-label="Main">
-          <Link href="/library" className="bl-quiet px-2 text-[0.9375rem] font-medium">
-            Videos
+        <Link href="/library" aria-current={current === "library" ? "page" : undefined}>
+          Videos
+        </Link>
+        <Link href="/#browse" className="hidden sm:inline-flex">
+          Free guides
+        </Link>
+        {settings.youtubeUrl ? (
+          <a href={settings.youtubeUrl} target="_blank" rel="noopener" className="nv-cta">
+            Subscribe
+          </a>
+        ) : (
+          <Link href="/#browse" className="nv-cta">
+            Find your guide
           </Link>
-          <Link href="/#browse" className="bl-quiet hidden px-2 text-[0.9375rem] font-medium md:inline">
-            Free Resources
-          </Link>
-          <div className="hidden lg:block">
-            <FollowCta links={links} size="sm" />
-          </div>
-          <SocialLinks settings={settings} />
-        </nav>
-      </div>
-    </header>
+        )}
+      </nav>
+      {spacer && <div className="h-24" aria-hidden />}
+    </>
   );
 }
 

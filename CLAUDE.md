@@ -145,12 +145,12 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     (DM = the library page with the guide) and approves the library entry. Instagram has no drafts for apps,
     so the Reel waits for "Post to Instagram" on the package page or `post_upload_package_to_instagram`.
     Migration 0026. Hermes skill 1.14.0.
-- **Public homepage redesign (dark cinematic), built, waiting for Kalyan's feedback.** Only `/` so far
-  (`app/page.tsx`, `components/public/noir.css` + `noir-motion.tsx`, `PublicShell theme="noir"`); the other public
-  pages keep the cream Bloom look until he OKs it. Follows the project design skills in `.claude/skills`
-  (landing-page-design, redesign-existing-projects, impeccable, design-taste-frontend, emil-design-eng; sources in
-  `THIRD_PARTY.md`): Geist only, flat #000/#181818 surfaces, white→grey hero heading, one yellow accent, motion on
-  transform/opacity only, reduced motion respected.
+- **Public site redesign (dark cinematic), built, waiting for Kalyan's feedback.** Every public page (`/`, `/v`, `/r`,
+  `/library`, `/privacy`) uses it: `PublicShell` always adds `noir` (`components/public/noir.css` over the Bloom layout
+  classes in `bloom.css`), and `PublicHeader` is the floating glass menu bar. Homepage: `app/page.tsx` + `noir-motion.tsx`.
+  Follows the project design skills in `.claude/skills` (landing-page-design, redesign-existing-projects, impeccable,
+  design-taste-frontend, emil-design-eng; sources in `THIRD_PARTY.md`): Geist only, flat #000/#181818 surfaces,
+  white→grey hero heading, one yellow accent, motion on transform/opacity only, reduced motion respected.
 - **Step 3: next to build** once Step 2 is approved. The older steps (value gate, references,
   claims, production, assets, publish) still exist in code, but the UI hides them.
 
