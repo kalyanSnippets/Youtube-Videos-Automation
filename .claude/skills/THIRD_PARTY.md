@@ -34,3 +34,19 @@ Some skills need an extra tool to do their full job:
 - reverse-engineer-anything: the REA tool (see its repo's install steps).
 - codeburn-cost: runs `npx -y codeburn@0.9.28 today` (Node.js 22.15+).
 - ads: its Python helpers are optional (`bash install.sh --deps-only` in the claude-ads repo).
+
+## Design skills (from two Instagram reels, Dec 2026)
+
+Read by hand before copying (instructions plus local helper scripts; no network calls beyond fonts,
+GitHub and localhost).
+
+| Skills | Source (commit) | License |
+|---|---|---|
+| emil-design-eng, improve-animations, choreograph, fix-layout-shift, learn-taste, animation-vocabulary (the web ones; Swift / Expo / mobile left out) | https://github.com/emilkowalski/skills (3ee2f06) | MIT |
+| impeccable | https://github.com/pbakaus/impeccable (4216d6b), its `.claude/skills/impeccable` | Apache 2.0 |
+| design-taste-frontend (Taste) | https://github.com/Leonxlnx/taste-skill (033b4aa) | MIT |
+| landing-page-design | https://github.com/elayadesign/ai-design-skills (456d9e0) | MIT |
+| redesign-existing-projects | https://github.com/elayadesign/redesign-skill (7df13f6) | MIT |
+
+Taste changes: its Stop hook (runs `scripts/gate.mjs` after every turn) is removed from SKILL.md, and its
+~120 MB picture library (`assets/`) isn't kept in git. Get it with `scripts/fetch-design-assets.sh`.
