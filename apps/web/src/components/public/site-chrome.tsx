@@ -17,9 +17,10 @@ export interface ChromeSettings {
  * Every public page sits in this: the Bloom paper, its two quiet blooms and grain, and the fonts.
  * Scoped under .bloom so the admin area keeps its own dark look.
  */
-export function PublicShell({ children }: { children: React.ReactNode }) {
+export function PublicShell({ children, theme }: { children: React.ReactNode; theme?: "noir" }) {
   return (
-    <div className="bloom">
+    <div className={theme === "noir" ? "bloom noir" : "bloom"}>
+      {theme === "noir" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" precedence="default" />}
       <link rel="preconnect" href="https://api.fontshare.com" />
       <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@400,500,600&f[]=gambarino@400&display=swap" precedence="default" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" precedence="default" />
@@ -104,6 +105,8 @@ export function PublicFooter({ settings }: { settings: ChromeSettings }) {
           <ul className="grid grid-cols-2 gap-x-8 gap-y-3 text-[0.9375rem] md:col-span-4 md:col-start-9 md:self-end">
             <li>
               <Link href="/#browse" className="bl-quiet">All videos</Link>
+            </li>
+            <li>
               <Link href="/library" className="bl-quiet">Video library</Link>
             </li>
             {settings.youtubeUrl && (

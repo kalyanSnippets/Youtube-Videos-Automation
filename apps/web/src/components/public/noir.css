@@ -1,0 +1,133 @@
+/* Noir: the dark cinematic homepage. Rules from .claude/skills/landing-page-design: one typeface (Geist),
+   flat surfaces (#000 / #181818 / #1F1F1F / #272727), the only gradient is on the hero heading text,
+   motion on transform and opacity with cubic-bezier(0.22,1,0.36,1), reduced motion respected. */
+
+.bloom.noir {
+  --color-paper: #000000; --color-paper-2: #181818; --color-paper-3: #272727; --color-sheet: #181818;
+  --color-ink: #f5f5f4; --color-ink-2: #d6d3d1; --color-muted: #a3a3a3; --color-rule: #313131;
+  --color-accent: oklch(86% 0.16 92); --color-accent-2: oklch(78% 0.14 80); --color-accent-soft: oklch(86% 0.16 92 / 0.16);
+  --color-accent-ink: #000000; --color-focus: oklch(86% 0.16 92);
+  --umber: #f5f5f4; --umber-lit: oklch(100% 0 0 / 0.1); --bezel: #272727; --case: #1f1f1f;
+  --hi: oklch(100% 0 0 / 0.06); --shade-1: oklch(0% 0 0 / 0.4); --shade-2: oklch(0% 0 0 / 0.6); --shade-3: oklch(0% 0 0 / 0.7);
+  --shadow-card: 0 0 0 1px #272727; --shadow-lift: 0 0 0 1px #313131, 0 24px 48px -24px oklch(0% 0 0 / 0.9);
+  --tone-prompt-ink: oklch(86% 0.16 92); --tone-resource: oklch(100% 0 0 / 0.08);
+  --grid-16: transparent; --grid-beat: transparent; --grid-bar: transparent; --grid-row: transparent;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display); --font-outlier: var(--font-display);
+  --nv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.bloom.noir::before, .bloom.noir::after { display: none; }
+.bloom.noir .bl-umber { color: #000; background: var(--color-accent); }
+.bloom.noir .bl-umber:hover { background: var(--color-accent-2); }
+.bloom.noir .bl-serif { font-family: var(--font-display); }
+.noir h1, .noir h2, .noir h3 { text-wrap: balance; }
+.noir p { text-wrap: pretty; }
+
+/* Text styles (landing-page-design B1). */
+.noir .heading-1 { font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
+@media (min-width: 640px) { .noir .heading-1 { font-size: 3.75rem; } }
+@media (min-width: 1024px) { .noir .heading-1 { font-size: 4.5rem; } }
+.noir .heading-2 { font-size: 2.25rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.03em; }
+@media (min-width: 1024px) { .noir .heading-2 { font-size: 3rem; line-height: 1; } }
+.noir .heading-5 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+.noir .title-2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
+.noir .body-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 400; color: var(--color-muted); }
+.noir .body-lead { font-size: 1.125rem; line-height: 1.75rem; font-weight: 400; color: var(--color-muted); }
+@media (min-width: 1024px) { .noir .body-lead { font-size: 1.25rem; line-height: 1.75rem; } }
+.noir .caption-4 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--color-muted); }
+
+/* The one gradient: hero heading text, white to grey, left to right. */
+.noir .nv-gradient {
+  background: linear-gradient(90deg, #ffffff, #9b9b9b);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.noir .nv-mark { color: var(--color-accent); -webkit-text-fill-color: var(--color-accent); }
+
+/* Floating glass nav. */
+.nv-nav {
+  position: fixed; top: 16px; left: 50%; z-index: 40; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px;
+  border: 1px solid #313131; border-radius: 9999px;
+  background: oklch(14% 0 0 / 0.72); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  max-width: calc(100vw - 24px); white-space: nowrap;
+}
+.nv-nav a { border-radius: 9999px; padding: 8px 12px; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: #d6d3d1; transition: color 300ms var(--nv-ease), background-color 300ms var(--nv-ease); }
+.nv-nav a:hover { color: #fff; background: #272727; }
+.nv-nav a[aria-current="page"] { color: #fff; }
+.nv-nav .nv-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; color: #fff; font-weight: 600; }
+.nv-nav .nv-brand:hover { background: transparent; }
+.nv-nav .nv-cta { background: var(--color-accent); color: #000; font-weight: 600; }
+.nv-nav .nv-cta:hover { background: var(--color-accent-2); color: #000; }
+
+/* Buttons. */
+.nv-button {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 9999px; padding: 12px 24px;
+  font-size: 1rem; line-height: 1.5rem; font-weight: 600;
+  background: var(--color-accent); color: #000;
+  transition: transform 500ms var(--nv-ease), background-color 300ms var(--nv-ease);
+}
+.nv-button:hover { background: var(--color-accent-2); transform: translateY(-2px); }
+.nv-button:active { transform: scale(0.98); }
+.nv-button svg { transition: transform 500ms var(--nv-ease); }
+.nv-button:hover svg { transform: translateY(2px); }
+.nv-ghost {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 9999px; padding: 12px 24px;
+  font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: #f5f5f4; border: 1px solid #313131;
+  transition: transform 500ms var(--nv-ease), background-color 300ms var(--nv-ease);
+}
+.nv-ghost:hover { background: #181818; transform: translateY(-2px); }
+.nv-ghost:active { transform: scale(0.98); }
+
+/* Entrance: the hero settles in, one line after another. */
+@keyframes nv-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.nv-in { animation: nv-rise 800ms var(--nv-ease) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+
+/* Scroll reveal (IntersectionObserver adds data-shown). */
+.nv-reveal { opacity: 0; transform: translateY(32px); transition: opacity 700ms var(--nv-ease), transform 700ms var(--nv-ease); transition-delay: calc(var(--i, 0) * 80ms); }
+.nv-reveal[data-shown="true"] { opacity: 1; transform: none; }
+
+/* The reel: real thumbnails sliding by, two rows in opposite directions. */
+.nv-reel { position: relative; display: grid; gap: 16px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.nv-track { display: flex; gap: 16px; width: max-content; animation: nv-slide var(--dur, 60s) linear infinite; }
+.nv-track[data-dir="back"] { animation-direction: reverse; }
+.nv-reel:hover .nv-track { animation-play-state: paused; }
+@keyframes nv-slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.nv-frame { position: relative; flex: none; width: 288px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: #181818; border: 1px solid #272727;
+  transition: transform 500ms var(--nv-ease); }
+@media (min-width: 1024px) { .nv-frame { width: 384px; } }
+.nv-frame:hover { transform: scale(1.03); }
+.nv-frame img { width: 100%; height: 100%; object-fit: cover; }
+.nv-frame span { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: 8px; padding: 4px 8px; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: #fff; background: oklch(0% 0 0 / 0.72);
+  opacity: 0; transform: translateY(4px); transition: opacity 300ms var(--nv-ease), transform 300ms var(--nv-ease); }
+.nv-frame:hover span, .nv-frame:focus-visible span { opacity: 1; transform: none; }
+
+/* Steps: a phone style DM bubble per step. */
+.nv-step { border-radius: 24px; background: #181818; border: 1px solid #272727; padding: 32px; }
+.nv-num { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 9999px; background: #272727; color: var(--color-accent); font-size: 0.875rem; font-weight: 600; }
+.nv-bubble { display: inline-block; max-width: 100%; border-radius: 16px; padding: 8px 12px; background: #272727; color: #f5f5f4; font-size: 0.875rem; line-height: 1.25rem; }
+.nv-bubble[data-me="true"] { background: var(--color-accent); color: #000; font-weight: 600; }
+
+/* Tagline reveal: words go from muted to full, one at a time. */
+.nv-word { color: oklch(96% 0 0 / 0.28); transition: color 600ms var(--nv-ease); }
+.nv-word[data-on="true"] { color: #f5f5f4; }
+.nv-word[data-mark="true"][data-on="true"] { color: var(--color-accent); }
+
+/* FAQ: a plain two column list, no accordion. */
+.nv-faq dt { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; color: #f5f5f4; }
+.nv-faq dd { margin-top: 8px; font-size: 1rem; line-height: 1.5rem; color: var(--color-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-in { animation: nv-fade 400ms both; }
+  @keyframes nv-fade { from { opacity: 0; } to { opacity: 1; } }
+  .nv-reveal { transform: none; }
+  .nv-track { animation: none; }
+  .nv-reel { overflow-x: auto; }
+  .nv-word { transition: none; color: #f5f5f4; }
+  .nv-button, .nv-ghost, .nv-frame { transition: background-color 300ms; }
+  .nv-button:hover, .nv-ghost:hover, .nv-frame:hover { transform: none; }
+}
