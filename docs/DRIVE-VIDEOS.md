@@ -18,6 +18,10 @@ them up, waits for his OK, then shows them on the public **Video library** (`/li
 - **Stored:** the guide file is copied into the database (`drive_videos.guide_data`), so it downloads
   even if the Drive file changes. The video is not copied: it plays through Drive's player
   (`/file/d/<id>/preview`). Whether it's tall (Reel) or wide is read from Drive's thumbnail.
+- **ZIP of files:** a `.zip` next to the reel (same name, e.g. `R34_Rattle_files.zip`, or the only zip in a
+  reel's subfolder) is copied to the server (`MEDIA_DIR/downloads/drive/<id>.zip`, up to 100 MB; Drive's
+  usercontent link with `confirm=t` skips the virus-scan page). The library page gets "Download all files
+  (ZIP)" (`/library/<slug>/zip`). A replaced zip is copied again on the next check.
 - **Approval:** new videos are "Waiting for your OK" (Mission Control and Telegram get a note). Approve
   shows them on `/library`; "Take off website" and "Hide" remove them.
 

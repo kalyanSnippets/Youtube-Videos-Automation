@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { ArrowLeft, Download } from "lucide-react";
+import { zipSizeText } from "@/lib/zip-sizes";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { drivePlayerUrl } from "@/lib/drive-videos";
 import { getPublicSettings } from "@/lib/public-data";
@@ -23,6 +24,8 @@ async function getVideo(slug: string) {
       summary: schema.driveVideos.summary,
       driveFileId: schema.driveVideos.driveFileId,
       guideName: schema.driveVideos.guideName,
+      zipName: schema.driveVideos.zipName,
+      zipSize: schema.driveVideos.zipSize,
       portrait: schema.driveVideos.portrait,
     })
     .from(schema.driveVideos)
@@ -62,6 +65,11 @@ export default async function LibraryVideoPage({ params }: { params: Promise<{ s
               {v.guideName && (
                 <a href={`${guideUrl}?download=1`} className="bl-umber inline-flex">
                   <Download size={16} aria-hidden /> Download the setup guide
+                </a>
+              )}
+              {v.zipName && (
+                <a href={`/library/${v.slug}/zip`} download className="bl-umber inline-flex">
+                  <Download size={16} aria-hidden /> Download all files (ZIP{v.zipSize ? `, ${zipSizeText(v.zipSize)}` : ""})
                 </a>
               )}
             </div>

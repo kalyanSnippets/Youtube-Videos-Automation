@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { driveSettings, folderUrl, listDriveVideos, CHECK_EVERY_MS } from "@/lib/drive-videos";
 import { indiaTime } from "@/lib/utils";
+import { zipSizeText } from "@/lib/zip-sizes";
 import { CheckNowForm, DriveVideoForm, FolderForm } from "./forms";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +73,11 @@ export default async function DriveVideosPage() {
                       <span className="text-status-warning">No guide found yet (name it like the video, ending in _setup_guide.pdf)</span>
                     )}
                   </p>
+                  {v.zipName && (
+                    <p className="text-xs break-all">
+                      <a href={`/library/${v.slug}/zip`} className="text-accent-cyan">🗂️ {v.zipName}{v.zipSize ? ` (${zipSizeText(v.zipSize)})` : ""} ↓</a>
+                    </p>
+                  )}
                   {v.videoPackageId ? (
                     <p className="text-xs">
                       <a href={`/packages/${v.videoPackageId}`} className="text-accent-cyan">📦 Upload package (YouTube + Instagram) →</a>

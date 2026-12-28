@@ -34,7 +34,7 @@ export function videosToEntries(rows: VideoRow[], base = siteBaseUrl()): Library
   return rows
     // A keyword counts as soon as it's set, even before the prompt is added (then it's "coming soon").
     // "Every comment" / "emoji-only" posts count without a keyword, once they have something to send.
-    .filter((v) => !v.hidden && (splitKeywords(v.keyword).length > 0 || (sendToOf(v) && Boolean(v.prompt?.trim() || v.attachmentName))))
+    .filter((v) => !v.hidden && (splitKeywords(v.keyword).length > 0 || (sendToOf(v) && Boolean(v.prompt?.trim() || v.attachmentName || v.zipName))))
     .map((v) => ({
       keyword: splitKeywords(v.keyword)[0] ?? (sendToOf(v) === "emoji" ? "ANY EMOJI" : "ANY COMMENT"),
       keywords: splitKeywords(v.keyword),
@@ -46,7 +46,7 @@ export function videosToEntries(rows: VideoRow[], base = siteBaseUrl()): Library
       kind: resolveContentKind(v),
       ...(sendToOf(v) ? { sendTo: sendToOf(v) } : {}),
       ...(fileOf(v, base) ? { file: fileOf(v, base) } : {}),
-      ...(v.prompt || v.attachmentName ? {} : { comingSoon: true }),
+      ...(v.prompt || v.attachmentName || v.zipName ? {} : { comingSoon: true }),
     }));
 }
 

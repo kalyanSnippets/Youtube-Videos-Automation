@@ -261,10 +261,17 @@ EXCEPTION
 END $$;`,
   `CREATE INDEX IF NOT EXISTS "thumbnail_images_job_idx" ON "thumbnail_images" USING btree ("job_id");`,
   `CREATE INDEX IF NOT EXISTS "thumbnail_jobs_status_idx" ON "thumbnail_jobs" USING btree ("status");`,
+  // 0028: full ZIP downloads for posts and Drive reels (files on the VPS disk)
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_file_id" varchar(100)`,
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_name" varchar(300)`,
+  `ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_size" integer`,
+  `ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "zip_name" varchar(300)`,
+  `ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "zip_size" integer`,
 ];
 // Newest first. A new patch MUST come with its migration added at the top: the fast path in
 // ensureSchemaPatches skips every patch once the newest hash is recorded.
 const MIGRATIONS = [
+  { hash: "4fa1ac96551afdd9a7736d5a5c20a203f8b82a5794e8cf49b513f6d87d77fc2a", createdAt: 1798437750794 },
   { hash: "62719ab46a047d4cef5f6cac4a9ee4eaae15e7e92aaa67c03a36a8d5d5a22c30", createdAt: 1797943915375 },
   { hash: "755c328f515c23fcd64581c09029d989b51cc9cbfbb7b528f1449cba740e5461", createdAt: 1797939458344 },
   { hash: "7504351e61f65eaa071070e715bfdc9d7a43bc5a61bb2295c626a26451f8c3e3", createdAt: 1797935723335 },

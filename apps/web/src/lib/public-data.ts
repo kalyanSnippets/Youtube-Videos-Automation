@@ -81,7 +81,7 @@ export const getPublicVideos = unstable_cache(
       views: v.views,
       keyword: v.keyword,
       kind: resolveContentKind(v),
-      hasContent: Boolean(v.prompt?.trim() || v.attachmentName),
+      hasContent: Boolean(v.prompt?.trim() || v.attachmentName || v.zipName),
     }));
   },
   ["public-videos-v1"],
@@ -97,6 +97,8 @@ export interface PublicVideo extends PublicVideoCard {
   resourceTitle: string | null;
   extraLink: string | null;
   attachment: { name: string; type: string | null; size: number | null } | null;
+  /** The full ZIP (on the VPS disk), downloaded from /v/<slug>/zip. */
+  zip: { name: string; size: number | null } | null;
 }
 
 export const getPublicVideo = unstable_cache(
@@ -119,15 +121,16 @@ export const getPublicVideo = unstable_cache(
       keyword: v.keyword,
       sendTo: v.sendTo,
       kind: resolveContentKind(v),
-      hasContent: Boolean(v.prompt?.trim() || v.attachmentName),
+      hasContent: Boolean(v.prompt?.trim() || v.attachmentName || v.zipName),
       watchUrl: v.watchUrl,
       prompt: v.prompt,
       resourceTitle: v.resourceTitle,
       extraLink: v.extraLink,
       attachment: v.attachmentName ? { name: v.attachmentName, type: v.attachmentType, size: v.attachmentSize } : null,
+      zip: v.zipName ? { name: v.zipName, size: v.zipSize } : null,
     };
   },
-  ["public-video-v2"],
+  ["public-video-v3"],
   { tags: [PUBLIC_TAG], revalidate: REVALIDATE },
 );
 

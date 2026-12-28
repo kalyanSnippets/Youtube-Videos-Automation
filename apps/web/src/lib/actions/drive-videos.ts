@@ -23,6 +23,7 @@ export async function checkDriveNowAction(_prev: DriveActionState, _form: FormDa
     const parts = [
       r.added.length ? `Found ${r.added.length} new video${r.added.length === 1 ? "" : "s"}: ${r.added.join(", ")}.` : "No new videos.",
       r.guidesAdded.length ? `New guide for ${r.guidesAdded.join(", ")}.` : "",
+      r.zips.length ? `Copied the ZIP for ${r.zips.join(", ")}.` : "",
       r.problems.length ? `Problem: ${r.problems.join("; ")}` : "",
     ];
     return { message: parts.filter(Boolean).join(" ") };

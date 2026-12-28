@@ -204,12 +204,12 @@ export async function getMissionData(): Promise<MissionData> {
 
   // --- Videos -----------------------------------------------------------------------------
   const recent = (v: (typeof videos)[number], days: number) => (v.publishedAt ? now - v.publishedAt.getTime() < days * DAY : false);
-  const empty = videos.filter((v) => recent(v, 21) && !v.prompt?.trim() && !v.attachmentName);
+  const empty = videos.filter((v) => recent(v, 21) && !v.prompt?.trim() && !v.attachmentName && !v.zipName);
   for (const v of empty.slice(0, 3))
     needs.push({ id: `empty-${v.id}`, level: "amber", title: `New ${kind(v)} has no prompt or resource`, detail: short(cleanTitle(v.title), 90), action: { kind: "link", label: "Add", href: `/videos#v-${v.id}` } });
   if (empty.length > 3)
     needs.push({ id: "empty-more", sig: empty.slice(3).map((v) => v.id).sort().join(","), level: "amber", title: `${empty.length - 3} more new videos have no prompt or resource`, action: { kind: "link", label: "See them", href: "/videos" } });
-  for (const v of videos.filter((x) => recent(x, 30) && x.keyword && (x.prompt?.trim() || x.attachmentName) && !x.botEnabled).slice(0, 5)) {
+  for (const v of videos.filter((x) => recent(x, 30) && x.keyword && (x.prompt?.trim() || x.attachmentName || x.zipName) && !x.botEnabled).slice(0, 5)) {
     if (botOff.has(`${v.platform}:${v.externalId}`)) continue; // already listed above with its comments
     needs.push({ id: `bot-off-video-${v.id}`, level: "amber", title: `Bot is off on “${short(cleanTitle(v.title))}”`, detail: `It has keyword ${v.keyword} and a ${v.attachmentName ? "file" : "prompt"} ready, but won't reply.`, action: { kind: "bot-on", videoId: v.id } });
   }

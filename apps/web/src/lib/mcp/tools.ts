@@ -82,9 +82,10 @@ function videoSummary(v: VideoRow) {
     type: kindLabel(v),
     published: v.publishedAt?.toISOString().slice(0, 10) ?? null,
     keyword: v.keyword,
-    has_content: Boolean(v.prompt?.trim() || v.attachmentName),
+    has_content: Boolean(v.prompt?.trim() || v.attachmentName || v.zipName),
     content_kind: resolveContentKind(v),
     file: v.attachmentName,
+    zip: v.zipName,
     bot_on: v.botEnabled,
     hidden: v.hidden,
     views: v.views,
@@ -242,7 +243,7 @@ export const TOOLS: Tool[] = [
         bot_last_24h: counts,
         failed_comments: failed.map((c) => commentSummary(c, vmap)),
         comments_skipped_because_bot_off: botOff.map((c) => commentSummary(c, vmap)),
-        videos_needing_content: videos.filter((v) => !v.prompt?.trim() && !v.attachmentName).slice(0, 15).map(videoSummary),
+        videos_needing_content: videos.filter((v) => !v.prompt?.trim() && !v.attachmentName && !v.zipName).slice(0, 15).map(videoSummary),
         videos_with_bot_on: videos.filter((v) => v.botEnabled).length,
         newest_videos: videos.slice(0, 5).map(videoSummary),
         upload_packages_waiting: packages.filter((p) => !p.matchedVideoIds.length).map((p) => ({ id: p.id, label: p.label, keywords: p.keywords })),
@@ -269,7 +270,7 @@ export const TOOLS: Tool[] = [
       if (p === "youtube") rows = rows.filter((v) => v.platform === "YOUTUBE");
       if (p === "instagram") rows = rows.filter((v) => v.platform === "INSTAGRAM");
       const f = str(a.filter) || "all";
-      const has = (v: VideoRow) => Boolean(v.prompt?.trim() || v.attachmentName);
+      const has = (v: VideoRow) => Boolean(v.prompt?.trim() || v.attachmentName || v.zipName);
       rows = rows.filter((v) =>
         f === "hidden" ? v.hidden
         : v.hidden ? false
@@ -301,6 +302,7 @@ export const TOOLS: Tool[] = [
         duration_seconds: v.durationSeconds,
         stats: { views: v.views, watch_minutes: v.watchMinutes, avg_view_percent: v.avgViewPercent, subscribers_gained: v.subscribersGained, likes: v.likes, comments: v.commentsCount, site_visits: v.pageViews },
         file_download: v.attachmentName ? `${site()}/v/${v.slug}/file` : null,
+        zip_download: v.zipName ? `${site()}/v/${v.slug}/zip` : null,
       };
     },
   },
@@ -1058,6 +1060,7 @@ export const TOOLS: Tool[] = [
             video_file: v.fileName,
             guide_file: v.guideName ?? "no guide found yet",
             guide_link: v.guideName ? `${site}/library/${v.slug}/guide` : null,
+            zip: v.zipName ? `${site}/library/${v.slug}/zip` : null,
             page: v.status === "approved" ? `${site}/library/${v.slug}` : null,
             found_at: v.createdAt.toISOString(),
           })),
@@ -1071,7 +1074,7 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: {} },
     async run() {
       const r = await scanDriveFolder();
-      return { files_in_folder: r.files, new_videos: r.added, new_guides_for: r.guidesAdded, problems: r.problems, next: r.added.length ? "Show him the new ones (list_drive_videos) and ask whether to approve." : "Nothing new." };
+      return { files_in_folder: r.files, new_videos: r.added, new_guides_for: r.guidesAdded, new_zips_for: r.zips, problems: r.problems, next: r.added.length ? "Show him the new ones (list_drive_videos) and ask whether to approve." : "Nothing new." };
     },
   },
   {

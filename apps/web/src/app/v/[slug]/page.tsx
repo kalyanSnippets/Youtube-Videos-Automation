@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink } from "lucide-react";
 import { getAttachmentHtml, getPublicSettings, getPublicVideo, getTextResourceHtml } from "@/lib/public-data";
 import { FollowCta } from "@/components/public/follow-cta";
 import { PublicFooter, PublicHeader, PublicShell } from "@/components/public/site-chrome";
@@ -10,6 +10,7 @@ import { NewsletterForm } from "@/components/public/newsletter-form";
 import { ResourceViewer } from "@/components/public/resource-viewer";
 import { ViewPing } from "@/components/public/view-ping";
 import { videoDetailParts, videoKind } from "@/lib/video-details";
+import { zipSizeText } from "@/lib/zip-sizes";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,21 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
           )}
 
           {viewer}
+
+          {video.zip && (
+            <section className="bl-card flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
+              <div className="min-w-0 space-y-1">
+                <h2 className="bl-item">All the files from this {video.platform === "YOUTUBE" ? "video" : "post"}</h2>
+                <p className="bl-body text-[0.9375rem]">
+                  {video.zip.name}
+                  {video.zip.size ? ` · ${zipSizeText(video.zip.size)}` : ""}
+                </p>
+              </div>
+              <a href={`/v/${video.slug}/zip`} download className="bl-pill">
+                <Download size={16} aria-hidden /> Download ZIP
+              </a>
+            </section>
+          )}
 
           {video.extraLink && (
             <a href={video.extraLink} target="_blank" rel="noopener" className="bl-pill">

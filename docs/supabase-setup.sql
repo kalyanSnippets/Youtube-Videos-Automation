@@ -1273,6 +1273,14 @@ CREATE INDEX IF NOT EXISTS "thumbnail_images_job_idx" ON "thumbnail_images" USIN
 CREATE INDEX IF NOT EXISTS "thumbnail_jobs_status_idx" ON "thumbnail_jobs" USING btree ("status");
 INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('62719ab46a047d4cef5f6cac4a9ee4eaae15e7e92aaa67c03a36a8d5d5a22c30', 1797943915375);
 
+-- 0028_download_zips
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_file_id" varchar(100);--> statement-breakpoint
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_name" varchar(300);--> statement-breakpoint
+ALTER TABLE "drive_videos" ADD COLUMN IF NOT EXISTS "zip_size" integer;--> statement-breakpoint
+ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "zip_name" varchar(300);--> statement-breakpoint
+ALTER TABLE "videos" ADD COLUMN IF NOT EXISTS "zip_size" integer;
+INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES ('4fa1ac96551afdd9a7736d5a5c20a203f8b82a5794e8cf49b513f6d87d77fc2a', 1798437750794);
+
 -- Supabase exposes the public schema through its Data API. The app talks to Postgres directly
 -- (and bypasses row level security), so lock every table to the Data API.
 DO $$ DECLARE t record; BEGIN

@@ -49,6 +49,12 @@ export const videos = pgTable(
     contentKind: varchar("content_kind", { length: 20 }),
     attachmentType: varchar("attachment_type", { length: 150 }),
     attachmentSize: integer("attachment_size"),
+    /**
+     * The full ZIP viewers can download (up to 100 MB), on top of the guide. The file lives on the
+     * VPS disk (MEDIA_DIR/downloads/videos/<id>.zip), not in the database.
+     */
+    zipName: varchar("zip_name", { length: 300 }),
+    zipSize: integer("zip_size"),
     /** YouTube Analytics, lifetime totals (refreshed every few hours). Null until the first analytics sync. */
     views: integer("views"),
     watchMinutes: integer("watch_minutes"),
@@ -168,6 +174,10 @@ export const driveVideos = pgTable("drive_videos", {
   guideType: varchar("guide_type", { length: 150 }),
   /** The guide file (base64), so it downloads from the site even if Drive changes. */
   guideData: text("guide_data"),
+  /** The reel's ZIP in its Drive folder, copied to the VPS disk (MEDIA_DIR/downloads/drive/<id>.zip). */
+  zipFileId: varchar("zip_file_id", { length: 100 }),
+  zipName: varchar("zip_name", { length: 300 }),
+  zipSize: integer("zip_size"),
   /** Tall (Reel/Short) or wide, from Drive's thumbnail; decides the player's shape. */
   portrait: boolean("portrait").notNull().default(true),
   /** The upload package doc in the video's folder (a Google Doc, or a .md / .txt / .docx file). */

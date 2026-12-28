@@ -121,6 +121,11 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
+  - **Full ZIP downloads (built, waiting for Kalyan's feedback):** each post can also have a ZIP up to 100 MB
+    (Channel → Videos → edit → Upload ZIP; sent in 8 MB pieces to `/api/videos/[id]/zip`). Drive reels pick up the
+    `.zip` in their folder. Files live on the VPS disk (`MEDIA_DIR/downloads`), not the database; viewers get
+    "Download ZIP" on `/v/<slug>` (`/v/<slug>/zip`) and `/library/<slug>` (`/library/<slug>/zip`). Code
+    `lib/zip-files.ts`, migration 0028.
 - **Drive videos → Video library: built, waiting for Kalyan's feedback.** Every 12 hours the site reads his
   public Drive folder, pairs each video with its setup guide by name (`R34_Rattle_v2.mp4` +
   `R34_Rattle_setup_guide.pdf`), and copies the guide. New ones wait for his OK at Videos → Drive videos

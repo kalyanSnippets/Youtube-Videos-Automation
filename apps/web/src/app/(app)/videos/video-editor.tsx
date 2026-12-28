@@ -6,6 +6,7 @@ import { inputClass } from "@/components/form-fields";
 import { ConfirmForm } from "@/components/confirm-form";
 import { hideVideoAction } from "@/lib/actions/manage";
 import type { VideoRowData } from "./types";
+import { ZipBox } from "./zip-box";
 
 /** Edits one video's prompt: name, keyword, text (typed, or imported from a file / Google Doc), extra link. */
 export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: () => void }) {
@@ -106,6 +107,8 @@ export function VideoEditor({ video, onDone }: { video: VideoRowData; onDone: ()
           </button>
         </div>
       )}
+
+      <ZipBox videoId={video.id} zip={video.zip} />
 
       <form
         action={(fd) => {

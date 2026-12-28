@@ -141,7 +141,7 @@ export async function saveVideo(_prev: VideoFormState, form: FormData): Promise<
     refresh();
     const where = twin ? ` Also added to the ${twin.platform === "INSTAGRAM" ? "Instagram" : "YouTube"} version.` : "";
     const everyone = sendTo === "all" ? " Every comment on this post now gets it." : sendTo === "emoji" ? " Emoji-only comments on this post now get it." : "";
-    if (sendTo && !prompt && !attachment && !video.attachmentName) {
+    if (sendTo && !prompt && !attachment && !video.attachmentName && !video.zipName) {
       return { saved: `Saved. Add the prompt or a file: until then nobody is sent anything for emoji or other comments.${where}` };
     }
     if (attachment) return { saved: `Saved. Viewers now get ${attachment.name} as a download.${everyone}${where}` };

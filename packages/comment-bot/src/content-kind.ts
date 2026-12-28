@@ -5,9 +5,10 @@
  */
 export type ContentKind = "prompt" | "resource";
 
-export function resolveContentKind(v: { contentKind?: string | null; attachmentName?: string | null; prompt?: string | null }): ContentKind {
+export function resolveContentKind(v: { contentKind?: string | null; attachmentName?: string | null; zipName?: string | null; prompt?: string | null }): ContentKind {
   if (v.contentKind === "prompt" || v.contentKind === "resource") return v.contentKind;
   if (v.attachmentName) return "resource"; // an uploaded guide or document
+  if (v.zipName && !v.prompt?.trim()) return "resource"; // only a ZIP of files
   const text = (v.prompt ?? "").trim();
   if (!text) return "prompt";
   // Prompts talk to the AI ("You are…", "Act as…"); long multi-step text is usually a guide.

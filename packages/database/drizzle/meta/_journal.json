@@ -197,6 +197,13 @@
       "when": 1797943915375,
       "tag": "0027_thumbnail_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798437750794,
+      "tag": "0028_download_zips",
+      "breakpoints": true
     }
   ]
 }

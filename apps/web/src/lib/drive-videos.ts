@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import { copyDriveZip } from "@/lib/zip-files";
 import { announceGate } from "@yaos/agents";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import { recordEvent } from "@/lib/events";
@@ -117,10 +118,11 @@ export function isGuide(name: string): boolean {
 }
 
 /** Pair each video with its guide: same name key first, else the same episode code (R34). */
-export function pairFiles(entries: DriveEntry[]): { video: DriveEntry; key: string; guide: DriveEntry | null; packageDoc: DriveEntry | null }[] {
+export function pairFiles(entries: DriveEntry[]): { video: DriveEntry; key: string; guide: DriveEntry | null; packageDoc: DriveEntry | null; zip: DriveEntry | null }[] {
   const videos = entries.filter((e) => e.kind !== "doc" && VIDEO_EXT.test(e.name));
   const guides = entries.filter((e) => e.kind !== "doc" && isGuide(e.name));
   const docs = entries.filter(isPackageDoc);
+  const zips = entries.filter((e) => e.kind !== "doc" && /\.zip$/i.test(e.name));
   const keyOf = (n: string) => matchKeyOf(n.replace(/[\s_-]*upload[\s_-]*package$/i, ""));
   const match = <T extends DriveEntry>(list: T[], key: string, code: string | null, k: (n: string) => string) =>
     list.find((g) => k(g.name) === key) ?? (code ? list.find((g) => codeOf(k(g.name)) === code) : undefined) ?? null;
@@ -129,7 +131,10 @@ export function pairFiles(entries: DriveEntry[]): { video: DriveEntry; key: stri
     const code = codeOf(key);
     // In a reel's own folder, its only package doc belongs to it even if the names differ.
     const packageDoc = match(docs, key, code, keyOf) ?? (videos.length === 1 && docs.length === 1 ? docs[0]! : null);
-    return { video, key, guide: match(guides, key, code, matchKeyOf), packageDoc };
+    // The same for its ZIP of files (R34_Rattle_files.zip).
+    const zipKey = (n: string) => matchKeyOf(n.replace(/[\s_-]*(all[\s_-]*)?(files|resources|assets|bundle|project|code)?(\.zip)$/i, "$3"));
+    const zip = match(zips, key, code, zipKey) ?? (videos.length === 1 && zips.length === 1 ? zips[0]! : null);
+    return { video, key, guide: match(guides, key, code, matchKeyOf), packageDoc, zip };
   });
 }
 
@@ -272,6 +277,8 @@ export interface ScanResult {
   files: number;
   added: string[];
   guidesAdded: string[];
+  /** Reels whose ZIP of files was copied (new or replaced). */
+  zips: string[];
   /** Upload packages started from the reels' package docs. */
   packages: string[];
   problems: string[];
@@ -319,12 +326,13 @@ export async function scanDriveFolder(): Promise<ScanResult> {
       id: schema.driveVideos.id,
       driveFileId: schema.driveVideos.driveFileId,
       guideFileId: schema.driveVideos.guideFileId,
+      zipFileId: schema.driveVideos.zipFileId,
       title: schema.driveVideos.title,
       videoPackageId: schema.driveVideos.videoPackageId,
     })
     .from(schema.driveVideos);
   const byFile = new Map(existing.map((r) => [r.driveFileId, r]));
-  const result: ScanResult = { files: groups.reduce((n, g) => n + g.length, 0), added: [], guidesAdded: [], packages: [], problems: [] };
+  const result: ScanResult = { files: groups.reduce((n, g) => n + g.length, 0), added: [], guidesAdded: [], zips: [], packages: [], problems: [] };
   const pairs = groups.flatMap((g) => pairFiles(g));
 
   // Each reel with a package doc gets an Upload Package (once).
@@ -338,10 +346,22 @@ export async function scanDriveFolder(): Promise<ScanResult> {
     }
   };
 
-  for (const { video, key, guide, packageDoc } of pairs) {
+  // A reel's ZIP of files: copied to the server when it's new or was replaced.
+  const withZip = async (row: { id: string; title: string; zipFileId?: string | null }, zip: DriveEntry | null) => {
+    if (!zip || zip.id === row.zipFileId) return;
+    try {
+      await copyDriveZip(row.id, zip);
+      result.zips.push(row.title);
+    } catch (error) {
+      result.problems.push(`${zip.name}: ${(error as Error).message}`);
+    }
+  };
+
+  for (const { video, key, guide, packageDoc, zip } of pairs) {
     const row = byFile.get(video.id);
     if (row) {
       await withPackage(row, video, packageDoc);
+      await withZip(row, zip);
       // A guide that wasn't there before, or was replaced by a new file.
       if (guide && guide.id !== row.guideFileId) {
         try {
@@ -379,6 +399,7 @@ export async function scanDriveFolder(): Promise<ScanResult> {
     }).returning({ id: schema.driveVideos.id });
     result.added.push(title);
     await withPackage({ id: inserted!.id, title, videoPackageId: null }, video, packageDoc);
+    await withZip({ id: inserted!.id, title }, zip);
   }
   await markChecked();
 

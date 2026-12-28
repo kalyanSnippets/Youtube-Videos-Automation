@@ -65,12 +65,13 @@ export default async function VideosPage() {
       promptSource: v.promptSource,
       promptFilename: v.promptFilename,
       attachment: v.attachmentName ? { name: v.attachmentName, size: v.attachmentSize } : null,
+      zip: v.zipName ? { name: v.zipName, size: v.zipSize } : null,
       extraLink: v.extraLink,
       stats: { views: v.views, avgViewPercent: v.avgViewPercent, subscribersGained: v.subscribersGained, pageViews: v.pageViews ?? 0 },
       twin: twin ? { id: twin.id, label: `${kindLabel(twin)} “${(cleanTitle(twin.title) || twin.title).slice(0, 60)}”`, hasPrompt: Boolean(twin.prompt) } : null,
     };
   });
-  const needs = videos.filter((v) => !v.prompt && !v.attachment && !v.hidden).length;
+  const needs = videos.filter((v) => !v.prompt && !v.attachment && !v.zip && !v.hidden).length;
   const lastSync = connections
     .map((c) => (c.metadata as { sync?: { lastSyncAt?: string; lastError?: string | null } } | null)?.sync)
     .filter((s): s is { lastSyncAt?: string; lastError?: string | null } => Boolean(s?.lastSyncAt))
