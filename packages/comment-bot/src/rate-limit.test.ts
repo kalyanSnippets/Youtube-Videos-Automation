@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InstagramRateLimitError, isInstagramRateLimit } from "./instagram";
+import { InstagramRateLimitError, isInstagramRateLimit, regainMinutes } from "./instagram";
 import { processComment, type ProcessDeps } from "./processor";
 import { cooldownMinutes } from "./store";
 import { RATE_LIMIT_NOTE } from "./limits";
@@ -11,7 +11,14 @@ describe("Instagram spam limit", () => {
     expect(isInstagramRateLimit({ status: 400, code: 4, message: "Application request limit reached" })).toBe(true);
     expect(isInstagramRateLimit({ status: 400, subcode: 2207051, message: "x" })).toBe(true);
     expect(isInstagramRateLimit({ status: 429 })).toBe(true);
+    expect(isInstagramRateLimit({ status: 403, message: "(#4) Application request limit reached" })).toBe(true);
     expect(isInstagramRateLimit({ status: 400, code: 100, message: "Invalid comment id" })).toBe(false);
+  });
+
+  it("reads Meta's own wait time from the usage headers", () => {
+    const h = new Headers({ "x-business-use-case-usage": JSON.stringify({ "178": [{ type: "instagram", call_count: 100, estimated_time_to_regain_access: 47 }] }) });
+    expect(regainMinutes(h)).toBe(47);
+    expect(regainMinutes(new Headers())).toBeUndefined();
   });
 
   it("waits 30 minutes, then longer for repeat hits, up to 6 hours", () => {

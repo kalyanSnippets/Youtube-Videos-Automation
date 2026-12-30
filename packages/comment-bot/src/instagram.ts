@@ -100,10 +100,27 @@ export function instagramAuthUrl(p: { appId: string; redirectUri: string; state:
  * not a broken comment: the account has to slow down for a while, then the same reply goes through.
  */
 export class InstagramRateLimitError extends Error {
-  constructor(message: string) {
+  /** Meta's own estimate of when access comes back, in minutes, when it sends one. */
+  retryAfterMinutes?: number;
+  constructor(message: string, retryAfterMinutes?: number) {
     super(message);
     this.name = "InstagramRateLimitError";
+    this.retryAfterMinutes = retryAfterMinutes;
   }
+}
+
+/** "estimated_time_to_regain_access" (minutes) from Meta's usage headers, if any. */
+export function regainMinutes(headers: Headers): number | undefined {
+  let best: number | undefined;
+  for (const name of ["x-business-use-case-usage", "x-app-usage", "x-ad-account-usage"]) {
+    const raw = headers.get(name);
+    if (!raw) continue;
+    for (const m of raw.matchAll(/"estimated_time_to_regain_access"\s*:\s*(\d+)/g)) {
+      const n = Number(m[1]);
+      if (n > 0) best = Math.max(best ?? 0, n);
+    }
+  }
+  return best;
 }
 
 /** Meta's rate and spam limit codes: 4, 17, 32, 613 (call limits), 368 (blocked for spam), and these subcodes. */
@@ -114,7 +131,7 @@ export function isInstagramRateLimit(p: { status?: number; code?: number; subcod
   if (p.status === 429) return true;
   if (p.code !== undefined && LIMIT_CODES.has(p.code)) return true;
   if (p.subcode !== undefined && LIMIT_SUBCODES.has(p.subcode)) return true;
-  return /limit how often|rate limit|too many (calls|requests)|temporarily blocked|try again later/i.test(p.message ?? "");
+  return /limit how often|rate limit|request limit reached|too many (calls|requests)|temporarily blocked|try again later|\(#(4|17|32|613)\)/i.test(p.message ?? "");
 }
 
 async function readJson<T>(response: Response, what: string): Promise<T> {
@@ -127,7 +144,7 @@ async function readJson<T>(response: Response, what: string): Promise<T> {
     const code = typeof json.error === "object" ? json.error.code : undefined;
     const subcode = typeof json.error === "object" ? json.error.error_subcode : undefined;
     const text = `Instagram ${what} failed (${response.status}): ${msg}`;
-    if (isInstagramRateLimit({ status: response.status, code, subcode, message: msg })) throw new InstagramRateLimitError(text);
+    if (isInstagramRateLimit({ status: response.status, code, subcode, message: msg })) throw new InstagramRateLimitError(text, regainMinutes(response.headers));
     throw new Error(text);
   }
   return json;

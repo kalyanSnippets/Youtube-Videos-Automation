@@ -20,7 +20,7 @@ export interface ProcessDeps {
   /** Plan and log but post nothing (COMMENT_BOT_DRY_RUN=true). */
   dryRun?: boolean;
   /** Called when the platform's spam limit stopped a reply; pauses replies and returns when they restart. */
-  onRateLimit?(): Promise<Date>;
+  onRateLimit?(retryAfterMinutes?: number): Promise<Date>;
 }
 
 export type ProcessOutcome = "REPLIED" | "SKIPPED" | "FAILED" | "DRY_RUN" | "ALREADY_HANDLED";
@@ -99,7 +99,7 @@ export async function processComment(deps: ProcessDeps, comment: IncomingComment
   } catch (error) {
     // Instagram's spam limit: pause and keep the comment queued; this try doesn't count as a failure.
     if ((error as Error)?.name === "InstagramRateLimitError" && deps.onRateLimit) {
-      const until = await deps.onRateLimit().catch(() => null);
+      const until = await deps.onRateLimit((error as { retryAfterMinutes?: number }).retryAfterMinutes).catch(() => null);
       const when = until ? ` Sending again automatically after ${until.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })} (India time).` : " It will be sent again automatically.";
       await deps.store.update(platform, commentId, { status: "FAILED", error: `${RATE_LIMIT_NOTE}: Instagram asked us to slow down.${when}` }).catch(() => undefined);
       return "FAILED";

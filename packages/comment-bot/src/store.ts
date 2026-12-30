@@ -177,14 +177,14 @@ export async function instagramPausedUntil(): Promise<Date | null> {
 }
 
 /** Record a spam-limit hit and pause Instagram replies. Returns when they start again. */
-export async function pauseInstagram(now = Date.now()): Promise<Date> {
+export async function pauseInstagram(now = Date.now(), atLeastMinutes = 0): Promise<Date> {
   const conn = await getConnection("INSTAGRAM");
   const meta = (conn?.metadata ?? {}) as { rateLimitedUntil?: string; rateLimitHits?: number; lastRateLimitAt?: string };
   const current = meta.rateLimitedUntil ? new Date(meta.rateLimitedUntil) : null;
   if (current && current.getTime() > now) return current; // already paused (several replies hit it at once)
   const recent = meta.lastRateLimitAt && now - new Date(meta.lastRateLimitAt).getTime() < 24 * 3600_000;
   const hits = (recent ? meta.rateLimitHits ?? 0 : 0) + 1;
-  const until = new Date(now + cooldownMinutes(hits) * 60_000);
+  const until = new Date(now + Math.min(Math.max(cooldownMinutes(hits), atLeastMinutes + 1), 24 * 60) * 60_000);
   await db
     .update(schema.socialConnections)
     .set({ metadata: { ...meta, rateLimitedUntil: until.toISOString(), rateLimitHits: hits, lastRateLimitAt: new Date(now).toISOString() }, updatedAt: new Date() })

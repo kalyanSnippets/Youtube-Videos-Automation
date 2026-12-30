@@ -99,7 +99,7 @@ function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "senders">):
   return {
     ...base,
     getMedia: async (c) => (c.mediaId ? getInstagramMediaContext(token, c.mediaId, graph) : undefined),
-    onRateLimit: () => pauseInstagram(),
+    onRateLimit: (minutes) => pauseInstagram(Date.now(), minutes ?? 0),
     senders: {
       publicReply: async (c, text) => {
         await guard();
