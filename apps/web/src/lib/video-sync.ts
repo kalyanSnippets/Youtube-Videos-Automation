@@ -1,8 +1,11 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
 import {
   getConnection,
+  igFetch,
+  instagramBusy,
   instagramGraphBase,
+  instagramPausedUntil,
   youtubeAccessToken,
   type ConnectionRow,
   type InstagramMode,
@@ -36,6 +39,10 @@ interface VideoInput {
 interface SyncState {
   ytCursor?: string | null;
   igCursor?: string | null;
+  /** Instagram: every older post has been read once; from then on only the newest page is read. */
+  igBackfillDone?: boolean;
+  /** Instagram profile numbers (followers): read every 6 hours. */
+  igStatsAt?: string;
   lastSyncAt?: string;
   lastCounts?: Record<string, number>;
   lastError?: string | null;
@@ -49,9 +56,10 @@ async function writeState(platform: "YOUTUBE" | "INSTAGRAM", patch: SyncState): 
   const conn = await getConnection(platform);
   if (!conn) return;
   const sync = { ...((conn.metadata as { sync?: SyncState } | null)?.sync ?? {}), ...patch };
+  // Merge only the "sync" key, so the comment bot's pause and usage numbers are never overwritten.
   await db
     .update(schema.socialConnections)
-    .set({ metadata: { ...((conn.metadata as object | null) ?? {}), sync }, updatedAt: new Date() })
+    .set({ metadata: sql`coalesce(${schema.socialConnections.metadata}, '{}'::jsonb) || ${JSON.stringify({ sync })}::jsonb`, updatedAt: new Date() })
     .where(eq(schema.socialConnections.platform, platform));
 }
 
@@ -252,16 +260,23 @@ interface IgMedia {
   timestamp?: string;
 }
 
-async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; updated: number; more: boolean }> {
+/** Instagram reads are spaced at least this far apart (the comment bot needs Meta's allowance more). */
+const IG_MIN_SYNC_MS = 5 * 60_000;
+
+async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; updated: number; more: boolean } | { skipped: string }> {
   if (!conn.accessToken) throw new Error("Instagram is not connected.");
   const mode = (conn.metadata as { mode?: InstagramMode } | null)?.mode;
   const base = instagramGraphBase(mode);
   const state = await readState(conn);
+  const paused = await instagramPausedUntil();
+  if (paused) return { skipped: `Instagram paused by Meta's limit until ${paused.toISOString()}` };
+  if (await instagramBusy()) return { skipped: "Instagram is near Meta's hourly limit, replies come first" };
+  if (state.lastSyncAt && Date.now() - new Date(state.lastSyncAt).getTime() < IG_MIN_SYNC_MS) return { skipped: "read less than 5 minutes ago" };
   const counts = { created: 0, updated: 0, more: false };
   const seen = new Set<string>();
 
   const fetchUrl = async (url: string): Promise<string | null> => {
-    const res = await fetch(url);
+    const res = await igFetch(url);
     const json = (await res.json()) as { data?: IgMedia[]; paging?: { next?: string }; error?: { message?: string } };
     if (!res.ok) throw new Error(`Instagram media failed (${res.status}): ${json.error?.message ?? "unknown error"}`);
     for (const m of json.data ?? []) {
@@ -286,12 +301,13 @@ async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; up
 
   const firstUrl = `${base}/${conn.accountId}/media?${new URLSearchParams({
     fields: "id,caption,permalink,media_type,media_product_type,media_url,thumbnail_url,timestamp",
-    limit: "50",
+    limit: state.igBackfillDone ? "25" : "50",
     access_token: conn.accessToken,
   })}`;
-  await fetchUrl(firstUrl); // newest first
+  const afterFirst = await fetchUrl(firstUrl); // newest first
 
-  let next: string | null = state.igCursor ?? firstUrl;
+  // Older posts are read once (a few pages a run); after that, only the newest page every run.
+  let next: string | null = state.igBackfillDone ? null : state.igCursor ?? afterFirst;
   let pages = 0;
   while (next && pages < PAGES_PER_RUN) {
     next = await fetchUrl(next);
@@ -299,7 +315,7 @@ async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; up
     if (!next) break;
   }
   counts.more = Boolean(next);
-  await writeState("INSTAGRAM", { igCursor: next, lastSyncAt: new Date().toISOString(), lastCounts: { created: counts.created, updated: counts.updated }, lastError: null });
+  await writeState("INSTAGRAM", { igCursor: next, igBackfillDone: state.igBackfillDone || !next, lastSyncAt: new Date().toISOString(), lastCounts: { created: counts.created, updated: counts.updated }, lastError: null });
   return counts;
 }
 
@@ -352,10 +368,13 @@ async function syncStats(yt: ConnectionRow | null, ig: ConnectionRow | null): Pr
       report.youtube = { error: (e as Error).message };
     }
   }
-  if (ig?.accessToken) {
+  const igState = await readState(ig);
+  const igStatsDue = !igState.igStatsAt || Date.now() - new Date(igState.igStatsAt).getTime() > 6 * 3600_000;
+  if (ig?.accessToken && igStatsDue && !(await instagramPausedUntil()) && !(await instagramBusy())) {
     try {
       const base = instagramGraphBase((ig.metadata as { mode?: InstagramMode } | null)?.mode);
-      const res = await fetch(`${base}/${ig.accountId}?${new URLSearchParams({ fields: "followers_count,media_count", access_token: ig.accessToken })}`);
+      await writeState("INSTAGRAM", { igStatsAt: new Date().toISOString() });
+      const res = await igFetch(`${base}/${ig.accountId}?${new URLSearchParams({ fields: "followers_count,media_count", access_token: ig.accessToken })}`);
       const json = (await res.json()) as { followers_count?: number; media_count?: number; error?: { message?: string } };
       if (!res.ok) throw new Error(`Instagram profile failed (${res.status}): ${json.error?.message ?? "unknown error"}`);
       const row = { followers: num(json.followers_count), posts: num(json.media_count) };

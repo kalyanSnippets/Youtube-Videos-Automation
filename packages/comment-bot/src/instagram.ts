@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingComment, MediaContext } from "./types";
+import { igFetch, InstagramRateLimitError, isInstagramRateLimit } from "./ig-gate";
+export { igFetch, InstagramRateLimitError, isInstagramRateLimit, parseUsageHeaders, configureInstagramGate, usagePercent, BUSY_PERCENT, LIMIT_CODES, type InstagramUsage } from "./ig-gate";
 
 /**
  * Instagram API with Instagram Login (graph.instagram.com). Works with a Business or Creator
@@ -49,13 +51,13 @@ export async function exchangeUnifiedCode(p: { code: string; appId: string; appS
 /** The Instagram professional account(s) the system user was given. */
 export async function getUnifiedInstagramAccounts(accessToken: string): Promise<{ id: string; username: string }[]> {
   const direct = await readJson<{ data?: { id: string; username?: string }[] }>(
-    await fetch(`${FB_GRAPH}/me/assigned_instagram_accounts?${new URLSearchParams({ fields: "id,username", access_token: accessToken })}`),
+    await igFetch(`${FB_GRAPH}/me/assigned_instagram_accounts?${new URLSearchParams({ fields: "id,username", access_token: accessToken })}`),
     "account lookup",
   ).catch(() => ({ data: [] as { id: string; username?: string }[] }));
   if (direct.data?.length) return direct.data.map((a) => ({ id: String(a.id), username: a.username ?? a.id }));
   // Fallback for accounts reached through a Facebook Page.
   const pages = await readJson<{ data?: { instagram_business_account?: { id: string; username?: string } }[] }>(
-    await fetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "instagram_business_account{id,username}", access_token: accessToken })}`),
+    await igFetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "instagram_business_account{id,username}", access_token: accessToken })}`),
     "page lookup",
   ).catch(() => ({ data: [] }));
   return (pages.data ?? [])
@@ -68,7 +70,7 @@ export async function getUnifiedInstagramAccounts(accessToken: string): Promise<
 export async function subscribeUnifiedWebhooks(accessToken: string, igAccountId: string): Promise<string | null> {
   try {
     await readJson(
-      await fetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
+      await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
       "webhook subscription",
     );
     return null;
@@ -95,45 +97,6 @@ export function instagramAuthUrl(p: { appId: string; redirectUri: string; state:
   return `https://www.instagram.com/oauth/authorize?${q}`;
 }
 
-/**
- * Instagram's anti-spam limit ("We limit how often you can post, comment or do other things…"). It is
- * not a broken comment: the account has to slow down for a while, then the same reply goes through.
- */
-export class InstagramRateLimitError extends Error {
-  /** Meta's own estimate of when access comes back, in minutes, when it sends one. */
-  retryAfterMinutes?: number;
-  constructor(message: string, retryAfterMinutes?: number) {
-    super(message);
-    this.name = "InstagramRateLimitError";
-    this.retryAfterMinutes = retryAfterMinutes;
-  }
-}
-
-/** "estimated_time_to_regain_access" (minutes) from Meta's usage headers, if any. */
-export function regainMinutes(headers: Headers): number | undefined {
-  let best: number | undefined;
-  for (const name of ["x-business-use-case-usage", "x-app-usage", "x-ad-account-usage"]) {
-    const raw = headers.get(name);
-    if (!raw) continue;
-    for (const m of raw.matchAll(/"estimated_time_to_regain_access"\s*:\s*(\d+)/g)) {
-      const n = Number(m[1]);
-      if (n > 0) best = Math.max(best ?? 0, n);
-    }
-  }
-  return best;
-}
-
-/** Meta's rate and spam limit codes: 4, 17, 32, 613 (call limits), 368 (blocked for spam), and these subcodes. */
-const LIMIT_CODES = new Set([4, 17, 32, 613, 368]);
-const LIMIT_SUBCODES = new Set([2207051, 2207042, 2534022, 1390008]);
-
-export function isInstagramRateLimit(p: { status?: number; code?: number; subcode?: number; message?: string }): boolean {
-  if (p.status === 429) return true;
-  if (p.code !== undefined && LIMIT_CODES.has(p.code)) return true;
-  if (p.subcode !== undefined && LIMIT_SUBCODES.has(p.subcode)) return true;
-  return /limit how often|rate limit|request limit reached|too many (calls|requests)|temporarily blocked|try again later|\(#(4|17|32|613)\)/i.test(p.message ?? "");
-}
-
 async function readJson<T>(response: Response, what: string): Promise<T> {
   const json = (await response.json().catch(() => ({}))) as T & {
     error?: { message?: string; code?: number; error_subcode?: number } | string;
@@ -144,7 +107,7 @@ async function readJson<T>(response: Response, what: string): Promise<T> {
     const code = typeof json.error === "object" ? json.error.code : undefined;
     const subcode = typeof json.error === "object" ? json.error.error_subcode : undefined;
     const text = `Instagram ${what} failed (${response.status}): ${msg}`;
-    if (isInstagramRateLimit({ status: response.status, code, subcode, message: msg })) throw new InstagramRateLimitError(text, regainMinutes(response.headers));
+    if (isInstagramRateLimit({ status: response.status, code, subcode, message: msg })) throw new InstagramRateLimitError(text);
     throw new Error(text);
   }
   return json;
@@ -177,14 +140,14 @@ export async function exchangeInstagramCode(p: { code: string; appId: string; ap
 
 export async function refreshInstagramToken(accessToken: string): Promise<{ access_token: string; expires_in: number }> {
   return readJson(
-    await fetch(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: accessToken })}`),
+    await igFetch(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: "ig_refresh_token", access_token: accessToken })}`),
     "token refresh",
   );
 }
 
 export async function getInstagramProfile(accessToken: string): Promise<{ id: string; username: string }> {
   const json = await readJson<{ user_id?: string; id?: string; username: string }>(
-    await fetch(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: accessToken })}`),
+    await igFetch(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: accessToken })}`),
     "profile lookup",
   );
   // user_id is the professional account id that webhooks send as entry.id.
@@ -194,7 +157,7 @@ export async function getInstagramProfile(accessToken: string): Promise<{ id: st
 /** Tell Meta to send this account's comment events to the app's webhook. */
 export async function subscribeInstagramWebhooks(accessToken: string): Promise<void> {
   await readJson(
-    await fetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
+    await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
     "webhook subscription",
   );
 }
@@ -202,7 +165,7 @@ export async function subscribeInstagramWebhooks(accessToken: string): Promise<v
 export async function getInstagramMediaContext(accessToken: string, mediaId: string, base = GRAPH): Promise<MediaContext> {
   try {
     const json = await readJson<{ caption?: string; permalink?: string }>(
-      await fetch(`${base}/${mediaId}?${new URLSearchParams({ fields: "caption,permalink", access_token: accessToken })}`),
+      await igFetch(`${base}/${mediaId}?${new URLSearchParams({ fields: "caption,permalink", access_token: accessToken })}`),
       "media lookup",
     );
     return { description: json.caption, url: json.permalink };
@@ -213,7 +176,7 @@ export async function getInstagramMediaContext(accessToken: string, mediaId: str
 
 export async function replyToInstagramComment(accessToken: string, commentId: string, message: string, base = GRAPH): Promise<string> {
   const json = await readJson<{ id?: string }>(
-    await fetch(`${base}/${commentId}/replies`, {
+    await igFetch(`${base}/${commentId}/replies`, {
       method: "POST",
       headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ message }),
@@ -225,7 +188,7 @@ export async function replyToInstagramComment(accessToken: string, commentId: st
 
 export async function sendInstagramPrivateReply(accessToken: string, igAccountId: string, commentId: string, text: string, base = GRAPH): Promise<void> {
   await readJson(
-    await fetch(`${base}/${igAccountId}/messages`, {
+    await igFetch(`${base}/${igAccountId}/messages`, {
       method: "POST",
       headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
       body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text } }),

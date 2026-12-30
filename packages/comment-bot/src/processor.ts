@@ -1,7 +1,6 @@
 import type { LLM } from "./llm";
 import { planReply } from "./responder";
 import type { BotStore, CommentRow } from "./store";
-import { RATE_LIMIT_NOTE } from "./limits";
 import type { IncomingComment, MediaContext, PromptLibrary } from "./types";
 
 /** Platform actions the processor needs. Real implementations wrap the API clients; tests pass fakes. */
@@ -23,7 +22,7 @@ export interface ProcessDeps {
   onRateLimit?(retryAfterMinutes?: number): Promise<Date>;
 }
 
-export type ProcessOutcome = "REPLIED" | "SKIPPED" | "FAILED" | "DRY_RUN" | "ALREADY_HANDLED";
+export type ProcessOutcome = "REPLIED" | "SKIPPED" | "FAILED" | "DRY_RUN" | "ALREADY_HANDLED" | "QUEUED";
 
 function errorText(error: unknown): string {
   return (error instanceof Error ? error.message : String(error)).slice(0, 2000);
@@ -97,12 +96,13 @@ export async function processComment(deps: ProcessDeps, comment: IncomingComment
     await deps.store.update(platform, commentId, { status: "REPLIED", error: null, skipReason: null });
     return "REPLIED";
   } catch (error) {
-    // Instagram's spam limit: pause and keep the comment queued; this try doesn't count as a failure.
-    if ((error as Error)?.name === "InstagramRateLimitError" && deps.onRateLimit) {
-      const until = await deps.onRateLimit((error as { retryAfterMinutes?: number }).retryAfterMinutes).catch(() => null);
-      const when = until ? ` Sending again automatically after ${until.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })} (India time).` : " It will be sent again automatically.";
-      await deps.store.update(platform, commentId, { status: "FAILED", error: `${RATE_LIMIT_NOTE}: Instagram asked us to slow down.${when}` }).catch(() => undefined);
-      return "FAILED";
+    // Meta's limit (or the pause it caused): not this comment's fault. Back in the queue, the try
+    // doesn't count, and nothing already sent is sent again (the row remembers each message).
+    if ((error as Error)?.name === "InstagramRateLimitError") {
+      const e = error as { retryAfterMinutes?: number; alreadyPaused?: boolean };
+      if (!e.alreadyPaused && deps.onRateLimit) await deps.onRateLimit(e.retryAfterMinutes).catch(() => null);
+      await deps.store.update(platform, commentId, { status: "QUEUED", error: null, attempts: 0 }).catch(() => undefined);
+      return "QUEUED";
     }
     await deps.store.update(platform, commentId, { status: "FAILED", error: errorText(error) }).catch(() => undefined);
     return "FAILED";

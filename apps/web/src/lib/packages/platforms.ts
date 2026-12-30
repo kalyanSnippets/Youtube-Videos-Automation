@@ -1,5 +1,5 @@
 import { open } from "node:fs/promises";
-import { getConnection, instagramGraphBase, youtubeAccessToken, type InstagramMode } from "@yaos/comment-bot";
+import { getConnection, igFetch, instagramGraphBase, youtubeAccessToken, type InstagramMode } from "@yaos/comment-bot";
 
 /**
  * Posting for Upload Packages.
@@ -177,14 +177,14 @@ export async function publishInstagramReel(p: { videoUrl: string; coverUrl?: str
     access_token: token,
   });
   if (p.coverUrl) params.set("cover_url", p.coverUrl);
-  const container = await igJson<{ id: string }>(await fetch(`${graph}/${accountId}/media`, { method: "POST", body: params }), "Reel upload");
+  const container = await igJson<{ id: string }>(await igFetch(`${graph}/${accountId}/media`, { method: "POST", body: params }), "Reel upload");
 
   // Instagram downloads and processes the video; this can take a few minutes for a long Reel.
   const deadline = Date.now() + 12 * 60_000;
   for (;;) {
-    await new Promise((r) => setTimeout(r, 10_000));
+    await new Promise((r) => setTimeout(r, 30_000)); // every 30 s: each check uses Meta's allowance
     const s = await igJson<{ status_code?: string; status?: string }>(
-      await fetch(`${graph}/${container.id}?${new URLSearchParams({ fields: "status_code,status", access_token: token })}`),
+      await igFetch(`${graph}/${container.id}?${new URLSearchParams({ fields: "status_code,status", access_token: token })}`),
       "Reel status",
     );
     if (s.status_code === "FINISHED") break;
@@ -192,10 +192,10 @@ export async function publishInstagramReel(p: { videoUrl: string; coverUrl?: str
     if (Date.now() > deadline) throw new Error("Instagram is still processing the video after 12 minutes. Try Publish again later.");
   }
   const published = await igJson<{ id: string }>(
-    await fetch(`${graph}/${accountId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: container.id, access_token: token }) }),
+    await igFetch(`${graph}/${accountId}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: container.id, access_token: token }) }),
     "Reel publish",
   );
-  const info = await fetch(`${graph}/${published.id}?${new URLSearchParams({ fields: "permalink", access_token: token })}`)
+  const info = await igFetch(`${graph}/${published.id}?${new URLSearchParams({ fields: "permalink", access_token: token })}`)
     .then((r) => r.json() as Promise<{ permalink?: string }>)
     .catch(() => ({}) as { permalink?: string });
   return { id: published.id, permalink: info.permalink ?? null };

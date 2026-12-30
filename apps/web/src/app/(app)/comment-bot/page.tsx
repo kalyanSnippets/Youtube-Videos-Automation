@@ -1,8 +1,8 @@
-import { listConnections, recentComments, replyStats, resolveLLM, type CommentRow } from "@yaos/comment-bot";
+import { instagramPausedUntil, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
 import Image from "next/image";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
-import { formatRelativeTime } from "@/lib/utils";
+import { formatRelativeTime, indiaTime } from "@/lib/utils";
 import { videoDetailParts, videoKind } from "@/lib/video-details";
 import { cleanTitle } from "@/lib/video-match";
 import { thumbSrc } from "@/lib/public-data";
@@ -28,6 +28,8 @@ function statusPill(c: CommentRow): { label: string; className: string } {
       return { label: "Failed", className: "bg-status-danger/10 text-status-danger border-status-danger/30" };
     case "SKIPPED":
       return { label: "No reply", className: "bg-bg-raised text-text-dim border-border" };
+    case "QUEUED":
+      return { label: "Waiting", className: "bg-status-warning/10 text-status-warning border-status-warning/30" };
     case "DRY_RUN":
       return { label: "Dry run", className: "bg-accent-purple/10 text-accent-purple border-accent-purple/30" };
     default:
@@ -85,11 +87,15 @@ function toPending(c: CommentRow): PendingComment {
 }
 
 export default async function CommentBotActivityPage() {
-  const [connections, comments, stats] = await Promise.all([
+  const [connections, comments, stats, queue, pausedUntil, usage] = await Promise.all([
     listConnections().catch(() => []),
     recentComments(60).catch(() => [] as CommentRow[]),
     replyStats().catch(() => ({}) as Record<string, number>),
+    queueCounts().catch(() => ({ waiting: 0, sent: 0, failed: 0 })),
+    instagramPausedUntil().catch(() => null),
+    instagramUsage().catch(() => null),
   ]);
+  const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
   const llm = resolveLLM();
   const yt = connections.find((c) => c.platform === "YOUTUBE");
@@ -116,13 +122,36 @@ export default async function CommentBotActivityPage() {
         </span>
       </div>
 
+      {pausedUntil ? (
+        <div className="panel border border-status-warning/40 bg-status-warning/10 p-4 text-sm">
+          <p className="font-medium text-status-warning">Paused — Instagram limit, resuming at {indiaTime(pausedUntil)} (India time)</p>
+          <p className="mt-1 text-text-dim">
+            Instagram asked the site to stop for a while. Nothing has failed: {queue.waiting} repl{queue.waiting === 1 ? "y is" : "ies are"} waiting in the queue and go out one at a time after that, oldest first, keyword comments first. No button needed.
+          </p>
+        </div>
+      ) : (
+        queue.waiting > 0 && (
+          <div className="panel p-4 text-sm text-text-dim">
+            <span className="font-medium text-text">{queue.waiting} Instagram repl{queue.waiting === 1 ? "y" : "ies"} in the queue.</span> The site sends them one at a time
+            {usagePct !== null && usagePct > 75 ? `, slowly for now (Instagram usage is at ${usagePct}% of its hourly limit)` : ", a few a minute"}. No button needed.
+          </div>
+        )
+      )}
+
+      <div className="flex flex-wrap gap-2 text-sm" aria-label="Reply queue">
+        <span className="badge border bg-status-warning/10 text-status-warning border-status-warning/30">Waiting: {queue.waiting}</span>
+        <span className="badge border bg-status-success/10 text-status-success border-status-success/30">Sent (24 h): {queue.sent}</span>
+        <span className={`badge border ${queue.failed ? "bg-status-danger/10 text-status-danger border-status-danger/30" : "bg-bg-raised text-text-dim border-border"}`}>Failed (24 h): {queue.failed}</span>
+        {usagePct !== null && <span className="badge border bg-bg-raised text-text-dim border-border">Instagram usage: {usagePct}% of hourly limit</span>}
+      </div>
+
       {needsRetry.length > 0 && <SendProgress label={`Retry ${needsRetry.length} failed`} items={needsRetry.map(toPending)} />}
 
       <section className="panel divide-y divide-border-subtle overflow-hidden">
         {comments.map((c) => {
           const pill = statusPill(c);
           const what = whatHappened(c);
-          const canSend = c.status === "FAILED" || c.status === "SKIPPED" || c.status === "DRY_RUN" || isStuck(c);
+          const canSend = c.status === "FAILED" || c.status === "SKIPPED" || c.status === "DRY_RUN" || isStuck(c) || (c.status === "QUEUED" && !pausedUntil);
           const video = c.mediaId ? videos.get(`${c.platform}:${c.mediaId}`) : undefined;
           return (
             <div key={c.id} className="p-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
@@ -138,6 +167,9 @@ export default async function CommentBotActivityPage() {
                 {c.privateReply && <p className="mt-1 line-clamp-2"><span className="text-text">DM:</span> {c.privateReply}</p>}
                 {c.publicReply && <p className="mt-1 line-clamp-3"><span className="text-text">Reply:</span> {c.publicReply}</p>}
                 {c.status === "SKIPPED" && c.skipReason && <p className="mt-1 text-xs">Why no reply: {c.skipReason}</p>}
+                {c.status === "QUEUED" && (
+                  <p className="mt-1 text-xs text-status-warning">{pausedUntil ? `Waiting for Instagram's limit to clear (about ${indiaTime(pausedUntil)} India time)` : "Waiting its turn in the queue"}</p>
+                )}
                 {c.error && (c.status === "FAILED" || isStuck(c)) && <p className="mt-1 text-xs text-status-danger">{c.error}</p>}
                 {isStuck(c) && !c.error && <p className="mt-1 text-xs text-status-danger">The server stopped before the reply was sent. Click Retry.</p>}
               </div>

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { getConnection, instagramGraphBase, type InstagramMode } from "@yaos/comment-bot";
+import { getConnection, igFetch, instagramBusy, instagramGraphBase, instagramPausedUntil, type InstagramMode } from "@yaos/comment-bot";
 
 export const dynamic = "force-dynamic";
 
@@ -26,12 +26,20 @@ async function tryFetch(url: string | null | undefined): Promise<Response | null
   return null;
 }
 
+/** Posts we already asked Instagram about recently: not asked again for 6 hours (each ask uses Meta's allowance). */
+const asked = new Map<string, number>();
+
 async function freshInstagramUrl(externalId: string): Promise<string | null> {
   const conn = await getConnection("INSTAGRAM");
   if (!conn?.accessToken) return null;
+  const last = asked.get(externalId);
+  if (last && Date.now() - last < 6 * 3600_000) return null;
+  // The comment bot comes first: no picture lookups while Meta has us paused or near the limit.
+  if ((await instagramPausedUntil()) || (await instagramBusy())) return null;
+  asked.set(externalId, Date.now());
   const base = instagramGraphBase((conn.metadata as { mode?: InstagramMode } | null)?.mode);
   try {
-    const res = await fetch(`${base}/${externalId}?${new URLSearchParams({ fields: "media_type,media_url,thumbnail_url", access_token: conn.accessToken })}`);
+    const res = await igFetch(`${base}/${externalId}?${new URLSearchParams({ fields: "media_type,media_url,thumbnail_url", access_token: conn.accessToken })}`);
     if (!res.ok) return null;
     const m = (await res.json()) as { media_type?: string; media_url?: string; thumbnail_url?: string };
     return m.thumbnail_url ?? (m.media_type === "IMAGE" || m.media_type === "CAROUSEL_ALBUM" ? m.media_url ?? null : null);

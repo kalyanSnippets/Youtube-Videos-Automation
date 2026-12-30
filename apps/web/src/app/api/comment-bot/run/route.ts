@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { failStaleProcessing, refreshInstagramTokenIfNeeded, retryInstagramFailures, runYouTubePoll } from "@yaos/comment-bot";
+import { drainInstagramQueue, failStaleProcessing, refreshInstagramTokenIfNeeded, runYouTubePoll } from "@yaos/comment-bot";
 import { isAuthorised, notAuthorised } from "@/lib/comment-bot";
 import { COMMENT_RUN } from "@/lib/hosting";
 import { heartbeat, recordEvent } from "@/lib/events";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Called every minute by netlify/functions/comment-bot-tick.mts (Netlify) or deploy/hostinger/jobs.sh (VPS). Polls YouTube (no webhooks
- * there), retries failed Instagram replies and keeps the Instagram token fresh.
+ * there), sends queued Instagram replies slowly and keeps the Instagram token fresh.
  * You can also open /api/comment-bot/run while signed in to run it by hand.
  */
 async function run(request: Request) {
@@ -27,7 +27,8 @@ async function run(request: Request) {
   // On Netlify (10s per request) only a few replies per minute; on our own server many more.
   const stale = await settle(() => failStaleProcessing());
   const youtube = await settle(() => runYouTubePoll({ timeBudgetMs: COMMENT_RUN.timeBudgetMs, maxComments: COMMENT_RUN.maxComments }));
-  const instagramRetries = await settle(() => retryInstagramFailures(COMMENT_RUN.instagramRetries));
+  // Instagram replies waiting in the queue: a few a minute at most, none while Meta has us paused.
+  const instagramRetries = await settle(() => drainInstagramQueue({ timeBudgetMs: COMMENT_RUN.timeBudgetMs }));
   const instagramToken = await settle(() => refreshInstagramTokenIfNeeded());
   // Upload Packages that are mid-way carry on (VPS only: the steps need the video file on this server).
   const packages = onNetlify ? { skipped: "netlify" } : await settle(() => runDuePackages());

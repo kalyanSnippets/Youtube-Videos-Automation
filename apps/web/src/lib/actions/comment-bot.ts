@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
+import { clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, queueStoredComments, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
 import { requireAdmin } from "@/lib/admin";
 
 export interface TestReplyState {
@@ -53,6 +53,21 @@ export async function processCommentNow(id: string): Promise<ProcessNowResult> {
     return await processStoredComment(id);
   } catch (error) {
     return { outcome: "FAILED", error: (error as Error).message };
+  }
+}
+
+/**
+ * "Send all" for Instagram: the comments go in the queue on the server, and the minute tick sends them
+ * one at a time at a pace Meta allows (never a burst from the browser). Returns how many were queued.
+ */
+export async function queueCommentsNow(ids: string[]): Promise<{ queued: number; error?: string }> {
+  try {
+    await requireAdmin();
+    const queued = await queueStoredComments(ids.slice(0, 500));
+    revalidatePath("/comment-bot");
+    return { queued };
+  } catch (error) {
+    return { queued: 0, error: (error as Error).message };
   }
 }
 

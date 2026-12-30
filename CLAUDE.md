@@ -121,11 +121,19 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
-  - **Instagram spam limit:** "We limit how often you can post…" answers (`InstagramRateLimitError`) pause all
-    Instagram replies (30 min, doubling for repeat hits within a day, up to 6 h; kept in the Instagram connection's
-    `metadata.rateLimitedUntil`). The comment stays queued and those tries don't count against the 3 retries. The
-    minute tick sends at most 2 retries, 20 s apart; "Send all" waits 20 s between Instagram DMs and stops at the limit.
-    Comments older than 7 days (no DM allowed) are marked Skipped. Code `comment-bot/src/limits.ts`, `store.ts`, `runner.ts`.
+  - **Instagram request limit (Meta's #4 / 17 / 613 / 80002 and the spam message):** every Meta Graph call in the app goes
+    through `igFetch` (`comment-bot/src/ig-gate.ts`). It reads X-App-Usage / X-Business-Use-Case-Usage on every answer
+    (saved as `metadata.igUsage` on the Instagram connection) and, on a limit answer, pauses ALL Instagram calls (reads and
+    writes) until Meta's estimated_time_to_regain_access, or 60 min (doubling for repeat hits, up to 6 h)
+    (`metadata.rateLimitedUntil`). Replies go through a queue: status `QUEUED` ("Waiting"). Webhook comments are sent at
+    once only when the pace allows, else queued; the minute tick (`drainInstagramQueue`) sends 2 a minute 20 s apart
+    (1 a minute above 50% usage, 1 every 5 min above 75%, none above 95%), keyword comments first, oldest first.
+    A limit hit puts the comment back in the queue (no attempt counted; DM/public reply already sent are never resent).
+    Old limit failures are re-queued automatically; queued comments past 6.5 days fail ("Too old"). "Send all" queues
+    Instagram comments on the server. Video sync reads Instagram at most every 5 min and only the newest page once the
+    old posts are in; profile stats every 6 h; thumbnails cached 6 h; none of them while paused or above 75%.
+    Activity shows "Paused — Instagram limit, resuming at …" and Waiting / Sent / Failed counts. Code `ig-gate.ts`,
+    `store.ts`, `runner.ts`.
   - **Full ZIP downloads (built, waiting for Kalyan's feedback):** each post can also have a ZIP up to 500 MB
     (Channel → Videos → edit → Upload ZIP; sent in 8 MB pieces to `/api/videos/[id]/zip`). Drive reels pick up the
     `.zip` in their folder. Files live on the VPS disk (`MEDIA_DIR/downloads`), not the database; viewers get
