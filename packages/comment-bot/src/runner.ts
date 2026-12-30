@@ -1,13 +1,15 @@
 import { resolveLLM } from "./llm";
 import { loadPromptLibrary } from "./library";
 import { processComment, type ProcessDeps, type ProcessOutcome } from "./processor";
-import { dbStore, getCommentRow, getConnection, reopenComment, rowToComment, updateConnectionToken, type ConnectionRow } from "./store";
+import { dbStore, getCommentRow, getConnection, instagramPausedUntil, pauseInstagram, reopenComment, rowToComment, skipTooOld, updateConnectionToken, type ConnectionRow } from "./store";
+import { INSTAGRAM_GAP_MS } from "./limits";
 import {
   getInstagramMediaContext,
   instagramGraphBase,
   type InstagramMode,
   refreshInstagramToken,
   replyToInstagramComment,
+  InstagramRateLimitError,
   sendInstagramPrivateReply,
 } from "./instagram";
 import { getVideoContexts, listRecentThreads, refreshYouTubeToken, replyToYouTubeComment } from "./youtube";
@@ -89,15 +91,29 @@ export async function runYouTubePoll(options: { timeBudgetMs?: number; maxCommen
 function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "senders">): ProcessDeps {
   const token = conn.accessToken!;
   const graph = instagramGraphBase((conn.metadata as { mode?: InstagramMode } | null)?.mode);
+  // While Instagram's spam limit is on, don't even try (every try makes the block last longer).
+  const guard = async () => {
+    const until = await instagramPausedUntil();
+    if (until) throw new InstagramRateLimitError(`Instagram replies are paused until ${until.toISOString()}`);
+  };
   return {
     ...base,
     getMedia: async (c) => (c.mediaId ? getInstagramMediaContext(token, c.mediaId, graph) : undefined),
+    onRateLimit: () => pauseInstagram(),
     senders: {
-      publicReply: async (c, text) => void (await replyToInstagramComment(token, c.commentId, text, graph)),
-      privateReply: (c, text) => sendInstagramPrivateReply(token, conn.accountId, c.commentId, text, graph),
+      publicReply: async (c, text) => {
+        await guard();
+        await replyToInstagramComment(token, c.commentId, text, graph);
+      },
+      privateReply: async (c, text) => {
+        await guard();
+        await sendInstagramPrivateReply(token, conn.accountId, c.commentId, text, graph);
+      },
     },
   };
 }
+
+const TOO_OLD_MS = 6.5 * 24 * 3600_000;
 
 export async function handleInstagramComments(events: { accountId: string; comment: IncomingComment }[]) {
   if (botPaused() || !events.length) return { platform: "INSTAGRAM", skipped: botPaused() ? "paused" : "no comments" };
@@ -113,18 +129,32 @@ export async function handleInstagramComments(events: { accountId: string; comme
   return { platform: "INSTAGRAM", processed: tally(outcomes) };
 }
 
-/** Retry Instagram comments that failed (e.g. a timeout); webhooks are not re-sent once we answered 200. */
-export async function retryInstagramFailures(limit = 5) {
+/**
+ * Retry Instagram comments that failed (e.g. a timeout, or Instagram's spam limit); webhooks are not
+ * re-sent once we answered 200. Slow and steady: at most 2 per run (each minute), 20 seconds apart, and nothing while
+ * Instagram has us paused.
+ */
+export async function retryInstagramFailures(limit = 3, gapMs = INSTAGRAM_GAP_MS) {
   if (botPaused()) return { platform: "INSTAGRAM", skipped: "paused" };
   const conn = await getConnection("INSTAGRAM");
   if (!conn?.accessToken) return { platform: "INSTAGRAM", skipped: "not connected" };
-  const rows = await dbStore.retryable("INSTAGRAM", limit);
-  // Meta only accepts a private reply within 7 days of the comment.
-  const fresh = rows.filter((r) => Date.now() - (r.commentedAt ?? r.createdAt).getTime() < 6.5 * 24 * 3600_000);
+  const pausedUntil = await instagramPausedUntil();
+  if (pausedUntil) return { platform: "INSTAGRAM", skipped: `spam limit, paused until ${pausedUntil.toISOString()}` };
+  const rows = await dbStore.retryable("INSTAGRAM", limit + 20);
+  // Meta only accepts a private reply within 7 days of the comment: older ones stop showing as failed.
+  const fresh: typeof rows = [];
+  for (const r of rows) {
+    if (Date.now() - (r.commentedAt ?? r.createdAt).getTime() < TOO_OLD_MS) fresh.push(r);
+    else await skipTooOld("INSTAGRAM", r.commentId);
+  }
   if (!fresh.length) return { platform: "INSTAGRAM", retried: {} };
   const deps = instagramDeps(conn, await baseDeps());
   const outcomes: ProcessOutcome[] = [];
-  for (const row of fresh) outcomes.push(await processComment(deps, rowToComment(row)));
+  for (const [i, row] of fresh.slice(0, Math.min(limit, 2)).entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
+    outcomes.push(await processComment(deps, rowToComment(row)));
+    if (await instagramPausedUntil()) break; // hit the limit: stop here
+  }
   return { platform: "INSTAGRAM", retried: tally(outcomes) };
 }
 

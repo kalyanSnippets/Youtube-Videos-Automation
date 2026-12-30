@@ -121,6 +121,11 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
+  - **Instagram spam limit:** "We limit how often you can post…" answers (`InstagramRateLimitError`) pause all
+    Instagram replies (30 min, doubling for repeat hits within a day, up to 6 h; kept in the Instagram connection's
+    `metadata.rateLimitedUntil`). The comment stays queued and those tries don't count against the 3 retries. The
+    minute tick sends at most 2 retries, 20 s apart; "Send all" waits 20 s between Instagram DMs and stops at the limit.
+    Comments older than 7 days (no DM allowed) are marked Skipped. Code `comment-bot/src/limits.ts`, `store.ts`, `runner.ts`.
   - **Full ZIP downloads (built, waiting for Kalyan's feedback):** each post can also have a ZIP up to 500 MB
     (Channel → Videos → edit → Upload ZIP; sent in 8 MB pieces to `/api/videos/[id]/zip`). Drive reels pick up the
     `.zip` in their folder. Files live on the VPS disk (`MEDIA_DIR/downloads`), not the database; viewers get

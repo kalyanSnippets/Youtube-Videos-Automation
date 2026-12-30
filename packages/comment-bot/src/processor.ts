@@ -1,6 +1,7 @@
 import type { LLM } from "./llm";
 import { planReply } from "./responder";
 import type { BotStore, CommentRow } from "./store";
+import { RATE_LIMIT_NOTE } from "./limits";
 import type { IncomingComment, MediaContext, PromptLibrary } from "./types";
 
 /** Platform actions the processor needs. Real implementations wrap the API clients; tests pass fakes. */
@@ -18,6 +19,8 @@ export interface ProcessDeps {
   getMedia?(comment: IncomingComment): Promise<MediaContext | undefined>;
   /** Plan and log but post nothing (COMMENT_BOT_DRY_RUN=true). */
   dryRun?: boolean;
+  /** Called when the platform's spam limit stopped a reply; pauses replies and returns when they restart. */
+  onRateLimit?(): Promise<Date>;
 }
 
 export type ProcessOutcome = "REPLIED" | "SKIPPED" | "FAILED" | "DRY_RUN" | "ALREADY_HANDLED";
@@ -94,6 +97,13 @@ export async function processComment(deps: ProcessDeps, comment: IncomingComment
     await deps.store.update(platform, commentId, { status: "REPLIED", error: null, skipReason: null });
     return "REPLIED";
   } catch (error) {
+    // Instagram's spam limit: pause and keep the comment queued; this try doesn't count as a failure.
+    if ((error as Error)?.name === "InstagramRateLimitError" && deps.onRateLimit) {
+      const until = await deps.onRateLimit().catch(() => null);
+      const when = until ? ` Sending again automatically after ${until.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })} (India time).` : " It will be sent again automatically.";
+      await deps.store.update(platform, commentId, { status: "FAILED", error: `${RATE_LIMIT_NOTE}: Instagram asked us to slow down.${when}` }).catch(() => undefined);
+      return "FAILED";
+    }
     await deps.store.update(platform, commentId, { status: "FAILED", error: errorText(error) }).catch(() => undefined);
     return "FAILED";
   }

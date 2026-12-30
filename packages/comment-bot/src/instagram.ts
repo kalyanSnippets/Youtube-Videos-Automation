@@ -95,11 +95,40 @@ export function instagramAuthUrl(p: { appId: string; redirectUri: string; state:
   return `https://www.instagram.com/oauth/authorize?${q}`;
 }
 
+/**
+ * Instagram's anti-spam limit ("We limit how often you can post, comment or do other things…"). It is
+ * not a broken comment: the account has to slow down for a while, then the same reply goes through.
+ */
+export class InstagramRateLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InstagramRateLimitError";
+  }
+}
+
+/** Meta's rate and spam limit codes: 4, 17, 32, 613 (call limits), 368 (blocked for spam), and these subcodes. */
+const LIMIT_CODES = new Set([4, 17, 32, 613, 368]);
+const LIMIT_SUBCODES = new Set([2207051, 2207042, 2534022, 1390008]);
+
+export function isInstagramRateLimit(p: { status?: number; code?: number; subcode?: number; message?: string }): boolean {
+  if (p.status === 429) return true;
+  if (p.code !== undefined && LIMIT_CODES.has(p.code)) return true;
+  if (p.subcode !== undefined && LIMIT_SUBCODES.has(p.subcode)) return true;
+  return /limit how often|rate limit|too many (calls|requests)|temporarily blocked|try again later/i.test(p.message ?? "");
+}
+
 async function readJson<T>(response: Response, what: string): Promise<T> {
-  const json = (await response.json().catch(() => ({}))) as T & { error?: { message?: string } | string; error_message?: string };
+  const json = (await response.json().catch(() => ({}))) as T & {
+    error?: { message?: string; code?: number; error_subcode?: number } | string;
+    error_message?: string;
+  };
   if (!response.ok) {
     const msg = typeof json.error === "string" ? json.error : json.error?.message ?? json.error_message ?? "unknown error";
-    throw new Error(`Instagram ${what} failed (${response.status}): ${msg}`);
+    const code = typeof json.error === "object" ? json.error.code : undefined;
+    const subcode = typeof json.error === "object" ? json.error.error_subcode : undefined;
+    const text = `Instagram ${what} failed (${response.status}): ${msg}`;
+    if (isInstagramRateLimit({ status: response.status, code, subcode, message: msg })) throw new InstagramRateLimitError(text);
+    throw new Error(text);
   }
   return json;
 }

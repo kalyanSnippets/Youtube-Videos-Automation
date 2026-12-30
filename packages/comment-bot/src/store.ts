@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
 import type { IncomingComment, Platform } from "./types";
+import { RATE_LIMIT_NOTE } from "./limits";
 
 export const MAX_ATTEMPTS = 3;
 /** A PROCESSING row older than this is assumed to belong to a crashed run and may be retried. */
@@ -46,11 +47,13 @@ export function rowToComment(row: CommentRow): IncomingComment {
 
 const t = schema.commentReplies;
 
+
 function retryCondition() {
   const staleBefore = new Date(Date.now() - STALE_PROCESSING_MS);
-  return and(
-    lt(t.attempts, MAX_ATTEMPTS),
-    or(eq(t.status, "FAILED"), and(eq(t.status, "PROCESSING"), lt(t.updatedAt, staleBefore))),
+  const rateLimited = and(eq(t.status, "FAILED"), or(sql`${t.error} like ${RATE_LIMIT_NOTE + "%"}`, sql`${t.error} ilike ${"%limit how often%"}`));
+  return or(
+    rateLimited,
+    and(lt(t.attempts, MAX_ATTEMPTS), or(eq(t.status, "FAILED"), and(eq(t.status, "PROCESSING"), lt(t.updatedAt, staleBefore)))),
   );
 }
 
@@ -158,6 +161,43 @@ export async function updateConnectionToken(platform: Platform, accessToken: str
     .update(schema.socialConnections)
     .set({ accessToken, accessTokenExpiresAt: expiresAt, updatedAt: new Date() })
     .where(eq(schema.socialConnections.platform, platform));
+}
+
+/** How long to wait after Instagram's spam limit: 30 min, then doubling for repeat hits within a day, up to 6 hours. */
+export function cooldownMinutes(hitsToday: number): number {
+  return Math.min(30 * 2 ** Math.max(0, hitsToday - 1), 360);
+}
+
+/** Until when Instagram replies are paused because of its spam limit (null = not paused). */
+export async function instagramPausedUntil(): Promise<Date | null> {
+  const conn = await getConnection("INSTAGRAM");
+  const until = (conn?.metadata as { rateLimitedUntil?: string } | null)?.rateLimitedUntil;
+  const at = until ? new Date(until) : null;
+  return at && at.getTime() > Date.now() ? at : null;
+}
+
+/** Record a spam-limit hit and pause Instagram replies. Returns when they start again. */
+export async function pauseInstagram(now = Date.now()): Promise<Date> {
+  const conn = await getConnection("INSTAGRAM");
+  const meta = (conn?.metadata ?? {}) as { rateLimitedUntil?: string; rateLimitHits?: number; lastRateLimitAt?: string };
+  const current = meta.rateLimitedUntil ? new Date(meta.rateLimitedUntil) : null;
+  if (current && current.getTime() > now) return current; // already paused (several replies hit it at once)
+  const recent = meta.lastRateLimitAt && now - new Date(meta.lastRateLimitAt).getTime() < 24 * 3600_000;
+  const hits = (recent ? meta.rateLimitHits ?? 0 : 0) + 1;
+  const until = new Date(now + cooldownMinutes(hits) * 60_000);
+  await db
+    .update(schema.socialConnections)
+    .set({ metadata: { ...meta, rateLimitedUntil: until.toISOString(), rateLimitHits: hits, lastRateLimitAt: new Date(now).toISOString() }, updatedAt: new Date() })
+    .where(eq(schema.socialConnections.platform, "INSTAGRAM"));
+  return until;
+}
+
+/** Mark a comment the 7-day private reply window has closed on, so it stops showing as failed. */
+export async function skipTooOld(platform: Platform, commentId: string): Promise<void> {
+  await db
+    .update(t)
+    .set({ status: "SKIPPED", skipReason: "Too old: Instagram only allows a DM reply within 7 days of the comment", error: null, updatedAt: new Date() })
+    .where(and(eq(t.platform, platform), eq(t.commentId, commentId)));
 }
 
 export async function listConnections(): Promise<ConnectionRow[]> {

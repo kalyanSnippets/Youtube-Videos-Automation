@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { processCommentNow } from "@/lib/actions/comment-bot";
 import type { ProcessNowResult } from "@yaos/comment-bot";
+import { INSTAGRAM_GAP_MS, RATE_LIMIT_NOTE } from "@yaos/comment-bot/limits";
 
 export interface PendingComment {
   id: string;
@@ -13,13 +14,21 @@ export interface PendingComment {
   status: string;
 }
 
-type ItemState = "waiting" | "sending" | "replied" | "skipped" | "failed";
+type ItemState = "waiting" | "sending" | "replied" | "skipped" | "failed" | "queued";
+
+/** Instagram's spam limit: not a real failure, the site sends it again by itself once the pause is over. */
+function rateLimited(r: ProcessNowResult): boolean {
+  return Boolean(r.error?.startsWith(RATE_LIMIT_NOTE));
+}
 
 function stateOf(r: ProcessNowResult): ItemState {
   if (r.outcome === "REPLIED" || r.outcome === "DRY_RUN" || r.status === "REPLIED") return "replied";
   if (r.outcome === "SKIPPED") return "skipped";
+  if (rateLimited(r)) return "queued";
   return "failed";
 }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function explain(r: ProcessNowResult): string {
   switch (r.outcome) {
@@ -38,6 +47,7 @@ function explain(r: ProcessNowResult): string {
     case "NOT_FOUND":
       return "Comment not found";
     default:
+      if (rateLimited(r)) return `Waiting: ${r.error!.replace(/^Instagram's spam limit: /, "")}`;
       return r.error ?? "Failed";
   }
 }
@@ -48,6 +58,7 @@ const DOT: Record<ItemState, string> = {
   replied: "bg-status-success",
   skipped: "bg-status-warning",
   failed: "bg-status-danger",
+  queued: "bg-status-warning",
 };
 
 /** Sends replies one comment at a time and shows a live progress bar with each result. */
@@ -69,9 +80,25 @@ export function SendProgress({ items: liveItems, label }: { items: PendingCommen
     setRunItems(batch);
     setRunning(true);
     setStates(Object.fromEntries(batch.map((i) => [i.id, { state: "waiting" as ItemState }])));
+    let lastInstagram = 0;
+    let instagramPaused: string | null = null;
     for (const item of batch) {
+      const instagram = item.platform === "INSTAGRAM";
+      // Instagram blocked us for a while: leave the rest in the queue, the site sends them by itself later.
+      if (instagram && instagramPaused) {
+        setStates((prev) => ({ ...prev, [item.id]: { state: "queued", note: instagramPaused! } }));
+        continue;
+      }
+      // One Instagram DM every 20 seconds, so Instagram doesn't treat the batch as spam.
+      const wait = instagram && lastInstagram ? INSTAGRAM_GAP_MS - (Date.now() - lastInstagram) : 0;
+      if (wait > 0) {
+        setStates((prev) => ({ ...prev, [item.id]: { state: "sending", note: `Waiting ${Math.ceil(wait / 1000)} seconds between Instagram DMs so Instagram doesn't see it as spam…` } }));
+        await sleep(wait);
+      }
       setStates((prev) => ({ ...prev, [item.id]: { state: "sending" } }));
       const result = await processCommentNow(item.id).catch((e: Error) => ({ outcome: "FAILED", error: e.message }) as ProcessNowResult);
+      if (instagram) lastInstagram = Date.now();
+      if (instagram && rateLimited(result)) instagramPaused = explain(result);
       setStates((prev) => ({ ...prev, [item.id]: { state: stateOf(result), note: explain(result) } }));
     }
     setRunning(false);
@@ -90,7 +117,7 @@ export function SendProgress({ items: liveItems, label }: { items: PendingCommen
           {running ? "Sending…" : started ? "Run again" : label}
         </button>
         <span className="text-sm text-text-dim">
-          {started ? `${done} of ${total} done · ${tally("replied")} sent · ${tally("skipped")} skipped · ${tally("failed")} failed` : `${total} comment${total === 1 ? "" : "s"} waiting`}
+          {started ? `${done} of ${total} done · ${tally("replied")} sent · ${tally("skipped")} skipped${tally("queued") ? ` · ${tally("queued")} waiting for Instagram` : ""} · ${tally("failed")} failed` : `${total} comment${total === 1 ? "" : "s"} waiting`}
         </span>
       </div>
       {started && (
@@ -107,8 +134,8 @@ export function SendProgress({ items: liveItems, label }: { items: PendingCommen
               <span className="min-w-0">
                 <span className="text-text-dim">{item.platform === "YOUTUBE" ? "YouTube" : "Instagram"} · {item.author ?? "viewer"}: </span>
                 <span className="line-clamp-1 inline">{item.text}</span>
-                {s?.note && <span className={`block text-xs ${s.state === "failed" ? "text-status-danger" : s.state === "skipped" ? "text-status-warning" : "text-status-success"}`}>{s.note}</span>}
-                {s?.state === "sending" && <span className="block text-xs text-accent-cyan">Sending…</span>}
+                {s?.note && <span className={`block text-xs ${s.state === "failed" ? "text-status-danger" : s.state === "skipped" || s.state === "queued" || s.state === "sending" ? "text-status-warning" : "text-status-success"}`}>{s.note}</span>}
+                {s?.state === "sending" && !s.note && <span className="block text-xs text-accent-cyan">Sending…</span>}
               </span>
             </li>
           );
@@ -142,7 +169,7 @@ export function RowSend({ item }: { item: PendingComment }) {
           <div className="h-full w-1/2 animate-pulse rounded-full bg-accent-cyan" />
         </div>
       )}
-      {state?.note && <p className={`text-[11px] ${state.state === "failed" ? "text-status-danger" : state.state === "skipped" ? "text-status-warning" : "text-status-success"}`}>{state.note}</p>}
+      {state?.note && <p className={`text-[11px] ${state.state === "failed" ? "text-status-danger" : state.state === "skipped" || state.state === "queued" ? "text-status-warning" : "text-status-success"}`}>{state.note}</p>}
     </div>
   );
 }
