@@ -9,6 +9,7 @@ import {
   getConnection,
   instagramBusy,
   instagramPausedUntil,
+  instagramRepliesLeftThisHour,
   instagramUsage,
   pauseInstagram,
   queuedInstagram,
@@ -170,6 +171,7 @@ async function currentPace() {
 /** Can a reply go out right now, or must it wait in the queue? */
 async function mayReplyNow(): Promise<boolean> {
   if (await instagramPausedUntil()) return false;
+  if ((await instagramRepliesLeftThisHour()) <= 0) return false; // hourly cap reached: wait in the queue
   const pace = await currentPace();
   if (!pace.perRun) return false;
   const gap = Math.max(pace.gapMs, pace.everyMinutes > 1 ? pace.everyMinutes * 60_000 : 20_000);
@@ -221,6 +223,8 @@ export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {
   if (pausedUntil) return { platform: "INSTAGRAM", requeued, expired, paused: `Meta's limit, resuming at ${pausedUntil.toISOString()}` };
   const pace = await currentPace();
   if (!pace.perRun) return { platform: "INSTAGRAM", requeued, expired, waiting: "usage over 95%, waiting for it to drop" };
+  const left = await instagramRepliesLeftThisHour();
+  if (left <= 0) return { platform: "INSTAGRAM", requeued, expired, waiting: "hourly cap reached, the rest go out next hour" };
   if (pace.everyMinutes > 1 && Date.now() - lastInstagramSendAt < pace.everyMinutes * 60_000) return { platform: "INSTAGRAM", requeued, expired, waiting: "busy, one reply every 5 minutes" };
 
   const base = await baseDeps();
@@ -232,7 +236,7 @@ export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {
   const outcomes: ProcessOutcome[] = [];
   let sends = 0;
   for (const row of rows) {
-    if (sends >= pace.perRun || Date.now() - started > budget) break;
+    if (sends >= Math.min(pace.perRun, left) || Date.now() - started > budget) break;
     if (sends > 0 && pace.gapMs) {
       if (Date.now() - started + pace.gapMs > budget) break;
       await new Promise((r) => setTimeout(r, pace.gapMs));

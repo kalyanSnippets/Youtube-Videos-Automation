@@ -1,4 +1,4 @@
-import { instagramPausedUntil, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
+import { instagramHourlyCap, instagramPausedUntil, instagramRepliesLastHour, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
 import Image from "next/image";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
@@ -87,14 +87,16 @@ function toPending(c: CommentRow): PendingComment {
 }
 
 export default async function CommentBotActivityPage() {
-  const [connections, comments, stats, queue, pausedUntil, usage] = await Promise.all([
+  const [connections, comments, stats, queue, pausedUntil, usage, thisHour] = await Promise.all([
     listConnections().catch(() => []),
     recentComments(60).catch(() => [] as CommentRow[]),
     replyStats().catch(() => ({}) as Record<string, number>),
     queueCounts().catch(() => ({ waiting: 0, sent: 0, failed: 0 })),
     instagramPausedUntil().catch(() => null),
     instagramUsage().catch(() => null),
+    instagramRepliesLastHour().catch(() => 0),
   ]);
+  const cap = instagramHourlyCap();
   const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
   const llm = resolveLLM();
@@ -133,7 +135,11 @@ export default async function CommentBotActivityPage() {
         queue.waiting > 0 && (
           <div className="panel p-4 text-sm text-text-dim">
             <span className="font-medium text-text">{queue.waiting} Instagram repl{queue.waiting === 1 ? "y" : "ies"} in the queue.</span> The site sends them one at a time
-            {usagePct !== null && usagePct > 75 ? `, slowly for now (Instagram usage is at ${usagePct}% of its hourly limit)` : ", a few a minute"}. No button needed.
+            {thisHour >= cap
+              ? `. This hour's ${cap} are sent, so the rest go out next hour. No button needed.`
+              : usagePct !== null && usagePct > 75
+                ? `, slowly for now (Instagram usage is at ${usagePct}% of its hourly limit). No button needed.`
+                : `, a couple a minute and at most ${cap} an hour. No button needed.`}
           </div>
         )
       )}
@@ -141,6 +147,7 @@ export default async function CommentBotActivityPage() {
       <div className="flex flex-wrap gap-2 text-sm" aria-label="Reply queue">
         <span className="badge border bg-status-warning/10 text-status-warning border-status-warning/30">Waiting: {queue.waiting}</span>
         <span className="badge border bg-status-success/10 text-status-success border-status-success/30">Sent (24 h): {queue.sent}</span>
+        <span className={`badge border ${thisHour >= cap ? "bg-status-warning/10 text-status-warning border-status-warning/30" : "bg-bg-raised text-text-dim border-border"}`}>This hour: {thisHour} of {cap}</span>
         <span className={`badge border ${queue.failed ? "bg-status-danger/10 text-status-danger border-status-danger/30" : "bg-bg-raised text-text-dim border-border"}`}>Failed (24 h): {queue.failed}</span>
         {usagePct !== null && <span className="badge border bg-bg-raised text-text-dim border-border">Instagram usage: {usagePct}% of hourly limit</span>}
       </div>

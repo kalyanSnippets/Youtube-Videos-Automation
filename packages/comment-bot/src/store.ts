@@ -269,6 +269,38 @@ export function resetInstagramLimitCache(): void {
   usageSavedAt = 0;
 }
 
+// ---------------------------------------------------------------- Hourly reply cap
+
+/**
+ * At most this many Instagram replies in any hour (default 40), whatever the queue holds, so the bot
+ * stays well under Meta's app limit and never gets paused. INSTAGRAM_REPLIES_PER_HOUR changes it.
+ */
+export function instagramHourlyCap(): number {
+  const n = Number(process.env.INSTAGRAM_REPLIES_PER_HOUR);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 40;
+}
+
+/** Instagram replies actually sent (a DM or a public reply) in the last 60 minutes. */
+export async function instagramRepliesLastHour(now = Date.now()): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(t)
+    .where(
+      and(
+        eq(t.platform, "INSTAGRAM"),
+        eq(t.status, "REPLIED"),
+        gt(t.updatedAt, new Date(now - 3600_000)),
+        or(isNotNull(t.privateReply), isNotNull(t.publicReply)),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/** How many more replies may go out this hour (0 = the cap is reached, the rest wait). */
+export async function instagramRepliesLeftThisHour(): Promise<number> {
+  return Math.max(0, instagramHourlyCap() - (await instagramRepliesLastHour()));
+}
+
 // ---------------------------------------------------------------- Instagram reply queue
 
 /** Meta accepts a private reply only within 7 days of the comment; we stop a little before. */

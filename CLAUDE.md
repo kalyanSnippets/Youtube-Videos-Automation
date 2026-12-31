@@ -130,8 +130,13 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     (1 a minute above 50% usage, 1 every 5 min above 75%, none above 95%), keyword comments first, oldest first.
     A limit hit puts the comment back in the queue (no attempt counted; DM/public reply already sent are never resent).
     Old limit failures are re-queued automatically; queued comments past 6.5 days fail ("Too old"). "Send all" queues
-    Instagram comments on the server. Video sync reads Instagram at most every 5 min and only the newest page once the
-    old posts are in; profile stats every 6 h; thumbnails cached 6 h; none of them while paused or above 75%.
+    Instagram comments on the server. Hourly cap: at most 40 Instagram replies in any 60 minutes
+    (`INSTAGRAM_REPLIES_PER_HOUR`, `instagramRepliesLeftThisHour`), shown as "This hour: X of 40". Video sync reads
+    Instagram at most every 5 min and only the newest page once the old posts are in; profile stats every 6 h; none of
+    them while paused or above 75%. Thumbnails: saved once on the VPS disk (`MEDIA_DIR/thumbs/<video id>`,
+    `lib/thumb-cache.ts`) right after the sync, from Instagram's picture server (not the API); `/api/thumb/[id]` serves
+    that copy and never calls the Instagram API (expired link and no copy = placeholder until the next sync). The first
+    sync after this change re-reads every post once (`sync.igThumbsDone`) to copy all pictures.
     Activity shows "Paused — Instagram limit, resuming at …" and Waiting / Sent / Failed counts. Code `ig-gate.ts`,
     `store.ts`, `runner.ts`.
   - **Full ZIP downloads (built, waiting for Kalyan's feedback):** each post can also have a ZIP up to 500 MB

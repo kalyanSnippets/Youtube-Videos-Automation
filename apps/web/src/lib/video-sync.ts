@@ -11,6 +11,7 @@ import {
   type InstagramMode,
 } from "@yaos/comment-bot";
 import { slugify } from "@/lib/site";
+import { cacheInstagramThumbs } from "@/lib/thumb-cache";
 import { syncYouTubeAnalytics, type AnalyticsResult } from "@/lib/youtube-analytics";
 import { applyPlannedPosts } from "@/lib/upload-packages";
 import { heartbeat, pruneEvents, recordEvent } from "@/lib/events";
@@ -41,6 +42,8 @@ interface SyncState {
   igCursor?: string | null;
   /** Instagram: every older post has been read once; from then on only the newest page is read. */
   igBackfillDone?: boolean;
+  /** One full re-read of every post was done to save all thumbnails on the server (lib/thumb-cache.ts). */
+  igThumbsDone?: boolean;
   /** Instagram profile numbers (followers): read every 6 hours. */
   igStatsAt?: string;
   lastSyncAt?: string;
@@ -272,6 +275,11 @@ async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; up
   if (paused) return { skipped: `Instagram paused by Meta's limit until ${paused.toISOString()}` };
   if (await instagramBusy()) return { skipped: "Instagram is near Meta's hourly limit, replies come first" };
   if (state.lastSyncAt && Date.now() - new Date(state.lastSyncAt).getTime() < IG_MIN_SYNC_MS) return { skipped: "read less than 5 minutes ago" };
+  // Once: read every post again so each one has a fresh picture link to copy (old links have expired).
+  if (!state.igThumbsDone) {
+    state.igBackfillDone = false;
+    state.igCursor = null;
+  }
   const counts = { created: 0, updated: 0, more: false };
   const seen = new Set<string>();
 
@@ -315,7 +323,9 @@ async function syncInstagram(conn: ConnectionRow): Promise<{ created: number; up
     if (!next) break;
   }
   counts.more = Boolean(next);
-  await writeState("INSTAGRAM", { igCursor: next, igBackfillDone: state.igBackfillDone || !next, lastSyncAt: new Date().toISOString(), lastCounts: { created: counts.created, updated: counts.updated }, lastError: null });
+  // Copy the pictures now, while the links Instagram just gave us still work (picture server, no API calls).
+  await cacheInstagramThumbs().catch(() => undefined);
+  await writeState("INSTAGRAM", { igCursor: next, igBackfillDone: state.igBackfillDone || !next, igThumbsDone: state.igThumbsDone || !next, lastSyncAt: new Date().toISOString(), lastCounts: { created: counts.created, updated: counts.updated }, lastError: null });
   return counts;
 }
 
