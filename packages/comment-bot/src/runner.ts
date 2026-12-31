@@ -10,6 +10,8 @@ import {
   instagramBusy,
   instagramPausedUntil,
   instagramRepliesLeftThisHour,
+  mergeInstagramMeta,
+  sendsViaPage,
   instagramUsage,
   pauseInstagram,
   queuedInstagram,
@@ -31,6 +33,7 @@ import {
   type InstagramMode,
   refreshInstagramToken,
   replyToInstagramComment,
+  getUnifiedPageAccess,
   sendInstagramPrivateReply,
 } from "./instagram";
 import { getVideoContexts, listRecentThreads, refreshYouTubeToken, replyToYouTubeComment } from "./youtube";
@@ -138,16 +141,60 @@ async function mediaContext(token: string, graph: string, mediaId: string): Prom
   return ctx;
 }
 
-function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "senders">): ProcessDeps {
-  const token = conn.accessToken!;
-  const graph = instagramGraphBase((conn.metadata as { mode?: InstagramMode } | null)?.mode);
+type IgAuth = { token: string; senderId: string; viaPage: boolean; graph: string };
+
+/** Looked up again at most every 6 hours when it isn't there (e.g. the Page isn't shared with the app). */
+const PAGE_LOOKUP_EVERY_MS = 6 * 3600_000;
+
+/**
+ * Which token replies are sent with. Facebook-login ("unified") connections send as the linked Facebook
+ * Page with the Page's token when we have it: that uses the account's own allowance instead of the small
+ * app-wide one (see getUnifiedPageAccess). Found automatically, no reconnect needed.
+ */
+export async function instagramAuth(conn: ConnectionRow): Promise<IgAuth> {
+  const meta = (conn.metadata ?? {}) as { mode?: InstagramMode; pageId?: string; pageToken?: string; pageLookupAt?: string };
+  const graph = instagramGraphBase(meta.mode);
+  const personal: IgAuth = { token: conn.accessToken!, senderId: conn.accountId, viaPage: false, graph };
+  if (meta.mode !== "unified") return personal;
+  if (meta.pageId && meta.pageToken) return { token: meta.pageToken, senderId: meta.pageId, viaPage: true, graph };
+  if (meta.pageLookupAt && Date.now() - new Date(meta.pageLookupAt).getTime() < PAGE_LOOKUP_EVERY_MS) return personal;
+  if (await instagramPausedUntil()) return personal;
+  try {
+    const page = await getUnifiedPageAccess(conn.accessToken!, conn.accountId);
+    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), ...(page ? { ...page, pageError: null } : { pageError: "No Facebook Page linked to this Instagram account was shared with the app" }) });
+    if (page) return { token: page.pageToken, senderId: page.pageId, viaPage: true, graph };
+  } catch (error) {
+    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), pageError: (error as Error).message.slice(0, 300) }).catch(() => undefined);
+  }
+  return personal;
+}
+
+/** The Page token stopped working (Page removed, permission taken back): go back to the personal token. */
+function pageTokenRejected(error: unknown): boolean {
+  const e = error as Error;
+  return e?.name !== "InstagramRateLimitError" && /\((#10|#100|#190|#200|#230)\)|OAuthException|access token|permission/i.test(e?.message ?? "");
+}
+
+async function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "senders">): Promise<ProcessDeps> {
+  let auth = await instagramAuth(conn);
+  const personal: IgAuth = { token: conn.accessToken!, senderId: conn.accountId, viaPage: false, graph: auth.graph };
+  const send = async <T,>(fn: (a: IgAuth) => Promise<T>): Promise<T> => {
+    try {
+      return await fn(auth);
+    } catch (error) {
+      if (!auth.viaPage || !pageTokenRejected(error)) throw error;
+      await mergeInstagramMeta({ pageToken: null, pageId: null, pageLookupAt: new Date().toISOString(), pageError: (error as Error).message.slice(0, 300) }).catch(() => undefined);
+      auth = personal;
+      return fn(auth);
+    }
+  };
   return {
     ...base,
-    getMedia: async (c) => (c.mediaId ? mediaContext(token, graph, c.mediaId) : undefined),
+    getMedia: async (c) => (c.mediaId ? mediaContext(auth.token, auth.graph, c.mediaId) : undefined),
     onRateLimit: (minutes) => pauseInstagram(Date.now(), minutes),
     senders: {
-      publicReply: async (c, text) => void (await replyToInstagramComment(token, c.commentId, text, graph)),
-      privateReply: (c, text) => sendInstagramPrivateReply(token, conn.accountId, c.commentId, text, graph),
+      publicReply: (c, text) => send(async (a) => void (await replyToInstagramComment(a.token, c.commentId, text, a.graph))),
+      privateReply: (c, text) => send((a) => sendInstagramPrivateReply(a.token, a.senderId, c.commentId, text, a.graph)),
     },
   };
 }
@@ -171,7 +218,8 @@ async function currentPace() {
 /** Can a reply go out right now, or must it wait in the queue? */
 async function mayReplyNow(): Promise<boolean> {
   if (await instagramPausedUntil()) return false;
-  if ((await instagramRepliesLeftThisHour()) <= 0) return false; // hourly cap reached: wait in the queue
+  const conn = await getConnection("INSTAGRAM");
+  if ((await instagramRepliesLeftThisHour(sendsViaPage(conn))) <= 0) return false; // hourly cap reached: wait in the queue
   const pace = await currentPace();
   if (!pace.perRun) return false;
   const gap = Math.max(pace.gapMs, pace.everyMinutes > 1 ? pace.everyMinutes * 60_000 : 20_000);
@@ -185,7 +233,7 @@ export async function handleInstagramComments(events: { accountId: string; comme
   if (botPaused() || !events.length) return { platform: "INSTAGRAM", skipped: botPaused() ? "paused" : "no comments" };
   const conn = await getConnection("INSTAGRAM");
   if (!conn?.accessToken) return { platform: "INSTAGRAM", skipped: "not connected" };
-  const deps = instagramDeps(conn, await baseDeps());
+  const deps = await instagramDeps(conn, await baseDeps());
   const outcomes: ProcessOutcome[] = [];
   for (const { accountId, comment } of events) {
     if (accountId !== conn.accountId) continue; // event for some other account
@@ -215,7 +263,7 @@ function keywordFirst(rows: CommentRow[], entries: Awaited<ReturnType<typeof loa
  */
 export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {}) {
   if (botPaused()) return { platform: "INSTAGRAM", skipped: "paused" };
-  const conn = await getConnection("INSTAGRAM");
+  let conn = await getConnection("INSTAGRAM");
   if (!conn?.accessToken) return { platform: "INSTAGRAM", skipped: "not connected" };
   const requeued = await requeueRateLimited();
   const expired = await expireOldQueued();
@@ -223,14 +271,17 @@ export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {
   if (pausedUntil) return { platform: "INSTAGRAM", requeued, expired, paused: `Meta's limit, resuming at ${pausedUntil.toISOString()}` };
   const pace = await currentPace();
   if (!pace.perRun) return { platform: "INSTAGRAM", requeued, expired, waiting: "usage over 95%, waiting for it to drop" };
-  const left = await instagramRepliesLeftThisHour();
+  // Find the Page token first (once), so the bigger allowance and cap apply.
+  const viaPage = (await instagramAuth(conn)).viaPage;
+  conn = (await getConnection("INSTAGRAM")) ?? conn; // picks up a Page token found just now
+  const left = await instagramRepliesLeftThisHour(viaPage);
   if (left <= 0) return { platform: "INSTAGRAM", requeued, expired, waiting: "hourly cap reached, the rest go out next hour" };
   if (pace.everyMinutes > 1 && Date.now() - lastInstagramSendAt < pace.everyMinutes * 60_000) return { platform: "INSTAGRAM", requeued, expired, waiting: "busy, one reply every 5 minutes" };
 
   const base = await baseDeps();
   const rows = keywordFirst(await queuedInstagram(200), base.library.entries);
   if (!rows.length) return { platform: "INSTAGRAM", requeued, expired, sent: {} };
-  const deps = instagramDeps(conn, base);
+  const deps = await instagramDeps(conn, base);
   const started = Date.now();
   const budget = options.timeBudgetMs ?? 45_000;
   const outcomes: ProcessOutcome[] = [];
@@ -309,7 +360,7 @@ export async function processStoredComment(id: string): Promise<ProcessNowResult
   let deps: ProcessDeps;
   try {
     if (comment.platform === "INSTAGRAM") {
-      deps = instagramDeps(conn, await baseDeps());
+      deps = await instagramDeps(conn, await baseDeps());
     } else {
       const token = await youtubeAccessToken(conn);
       const videos = comment.mediaId ? await getVideoContexts(token, [comment.mediaId]).catch(() => new Map<string, MediaContext>()) : new Map<string, MediaContext>();
@@ -354,8 +405,8 @@ export async function replyWithText(id: string, text: string): Promise<{ platfor
     await replyToYouTubeComment(await youtubeAccessToken(conn), row.commentId, message);
   } else {
     if (!conn.accessToken) throw new Error("Instagram isn't connected.");
-    const graph = instagramGraphBase((conn.metadata as { mode?: InstagramMode } | null)?.mode);
-    await replyToInstagramComment(conn.accessToken, row.commentId, message, graph);
+    const auth = await instagramAuth(conn);
+    await replyToInstagramComment(auth.token, row.commentId, message, auth.graph);
   }
   await dbStore.update(row.platform as "YOUTUBE" | "INSTAGRAM", row.commentId, { status: "REPLIED", action: "AI_ANSWER", publicReply: message, error: null, skipReason: null });
   return { platform: row.platform, author: row.authorName };

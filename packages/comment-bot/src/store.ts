@@ -171,7 +171,7 @@ export async function updateConnectionToken(platform: Platform, accessToken: str
 const sc = schema.socialConnections;
 
 /** Merge keys into the Instagram connection's metadata in the database (never overwrites other keys). */
-async function mergeInstagramMeta(patch: Record<string, unknown>): Promise<void> {
+export async function mergeInstagramMeta(patch: Record<string, unknown>): Promise<void> {
   await db
     .update(sc)
     .set({ metadata: sql`coalesce(${sc.metadata}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`, updatedAt: new Date() })
@@ -275,9 +275,17 @@ export function resetInstagramLimitCache(): void {
  * At most this many Instagram replies in any hour (default 40), whatever the queue holds, so the bot
  * stays well under Meta's app limit and never gets paused. INSTAGRAM_REPLIES_PER_HOUR changes it.
  */
-export function instagramHourlyCap(): number {
+export function instagramHourlyCap(viaPage = false): number {
   const n = Number(process.env.INSTAGRAM_REPLIES_PER_HOUR);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 40;
+  if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  // Sending with the Facebook Page's token: the account's own (much bigger) allowance applies.
+  return viaPage ? 120 : 40;
+}
+
+/** Replies go out with the Facebook Page's token (see getUnifiedPageAccess). */
+export function sendsViaPage(conn: { metadata: unknown } | null | undefined): boolean {
+  const m = (conn?.metadata ?? {}) as { mode?: string; pageToken?: string; pageId?: string };
+  return m.mode === "unified" && Boolean(m.pageToken && m.pageId);
 }
 
 /** Instagram replies actually sent (a DM or a public reply) in the last 60 minutes. */
@@ -297,8 +305,8 @@ export async function instagramRepliesLastHour(now = Date.now()): Promise<number
 }
 
 /** How many more replies may go out this hour (0 = the cap is reached, the rest wait). */
-export async function instagramRepliesLeftThisHour(): Promise<number> {
-  return Math.max(0, instagramHourlyCap() - (await instagramRepliesLastHour()));
+export async function instagramRepliesLeftThisHour(viaPage = false): Promise<number> {
+  return Math.max(0, instagramHourlyCap(viaPage) - (await instagramRepliesLastHour()));
 }
 
 // ---------------------------------------------------------------- Instagram reply queue

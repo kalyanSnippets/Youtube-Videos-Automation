@@ -1,4 +1,4 @@
-import { instagramHourlyCap, instagramPausedUntil, instagramRepliesLastHour, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
+import { sendsViaPage, instagramHourlyCap, instagramPausedUntil, instagramRepliesLastHour, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
 import Image from "next/image";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
@@ -96,7 +96,9 @@ export default async function CommentBotActivityPage() {
     instagramUsage().catch(() => null),
     instagramRepliesLastHour().catch(() => 0),
   ]);
-  const cap = instagramHourlyCap();
+  const igMeta = (connections.find((c) => c.platform === "INSTAGRAM")?.metadata ?? {}) as { mode?: string; pageName?: string; pageError?: string | null };
+  const viaPage = sendsViaPage(connections.find((c) => c.platform === "INSTAGRAM"));
+  const cap = instagramHourlyCap(viaPage);
   const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
   const llm = resolveLLM();
@@ -118,11 +120,24 @@ export default async function CommentBotActivityPage() {
         {chip(Boolean(yt), yt ? `YouTube: ${yt.accountName}` : "YouTube not connected")}
         {chip(Boolean(ig), ig ? `Instagram: ${ig.accountName}` : "Instagram not connected")}
         {chip(Boolean(llm), llm ? "AI replies on" : "AI off (no key)")}
+        {ig && igMeta.mode === "unified" && chip(viaPage, viaPage ? `Sending as Page: ${igMeta.pageName ?? "Facebook Page"}` : "Sending without the Facebook Page (small limit)")}
         <span className="w-full sm:w-auto sm:ml-auto text-text-dim">
           Last 24 hours: <span className="text-text font-medium">{stats.REPLIED ?? 0}</span> replied · {stats.SKIPPED ?? 0} no reply ·{" "}
           <span className={stats.FAILED ? "text-status-danger" : ""}>{stats.FAILED ?? 0} failed</span>
         </span>
       </div>
+
+      {ig && igMeta.mode === "unified" && !viaPage && (
+        <div className="panel border border-status-warning/40 bg-status-warning/10 p-4 text-sm">
+          <p className="font-medium text-status-warning">Replies are using the small app limit</p>
+          <p className="mt-1 text-text-dim">
+            The site couldn&apos;t get your Facebook Page&apos;s access, so replies count against Meta&apos;s small app-wide limit (about 200 calls an hour).
+            To fix it: in Meta&apos;s app settings, Facebook Login for Business → Configurations → edit it, add the pages_show_list and pages_manage_metadata
+            permissions and select the Facebook Page linked to your Instagram, then click Connect Instagram again on Setup.
+            {igMeta.pageError ? ` (Meta said: ${igMeta.pageError})` : ""}
+          </p>
+        </div>
+      )}
 
       {pausedUntil ? (
         <div className="panel border border-status-warning/40 bg-status-warning/10 p-4 text-sm">

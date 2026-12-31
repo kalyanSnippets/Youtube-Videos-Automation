@@ -66,6 +66,21 @@ export async function getUnifiedInstagramAccounts(accessToken: string): Promise<
     .map((a) => ({ id: String(a.id), username: a.username ?? a.id }));
 }
 
+/**
+ * The Facebook Page linked to the Instagram account, with the Page's own token. Replies sent with a
+ * Page token count against the account's own allowance (Meta's "business use case" limit; private
+ * replies: 750 an hour), not against the app-wide limit that a personal login token uses
+ * ("200 calls an hour x the app's daily users", error #4). This is how big tools like ManyChat send.
+ */
+export async function getUnifiedPageAccess(accessToken: string, igAccountId: string): Promise<{ pageId: string; pageToken: string; pageName: string } | null> {
+  const json = await readJson<{ data?: { id: string; name?: string; access_token?: string; instagram_business_account?: { id: string } }[] }>(
+    await igFetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "id,name,access_token,instagram_business_account{id}", limit: "100", access_token: accessToken })}`),
+    "page lookup",
+  );
+  const page = (json.data ?? []).find((p) => p.instagram_business_account?.id === igAccountId && p.access_token);
+  return page ? { pageId: String(page.id), pageToken: page.access_token!, pageName: page.name ?? page.id } : null;
+}
+
 /** Best effort: subscribe the account's comment events to this app. Returns an error message instead of throwing. */
 export async function subscribeUnifiedWebhooks(accessToken: string, igAccountId: string): Promise<string | null> {
   try {

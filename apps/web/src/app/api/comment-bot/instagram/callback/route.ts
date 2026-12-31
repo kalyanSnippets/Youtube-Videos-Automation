@@ -1,6 +1,7 @@
 import {
   exchangeInstagramCode,
   exchangeUnifiedCode,
+  getUnifiedPageAccess,
   getInstagramProfile,
   getUnifiedInstagramAccounts,
   saveConnection,
@@ -42,6 +43,8 @@ export async function GET(request: Request) {
         );
       }
       const subscribeError = await subscribeUnifiedWebhooks(token.access_token, account.id);
+      // Send replies as the linked Facebook Page (its own, much bigger allowance than the app-wide limit).
+      const page = await getUnifiedPageAccess(token.access_token, account.id).catch(() => null);
       await saveConnection({
         platform: "INSTAGRAM",
         accountId: account.id,
@@ -49,7 +52,13 @@ export async function GET(request: Request) {
         accessToken: token.access_token,
         refreshToken: null,
         accessTokenExpiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : null,
-        metadata: { mode: "unified", subscribeError, otherAccounts: accounts.filter((a) => a.id !== account.id).map((a) => a.username) },
+        metadata: {
+          mode: "unified",
+          subscribeError,
+          ...(page ? { ...page, pageError: null } : { pageError: "No Facebook Page linked to this Instagram account was shared with the app" }),
+          pageLookupAt: new Date().toISOString(),
+          otherAccounts: accounts.filter((a) => a.id !== account.id).map((a) => a.username),
+        },
       });
       return resultPage(
         "Instagram connected ✅",
