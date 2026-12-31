@@ -51,13 +51,13 @@ export async function exchangeUnifiedCode(p: { code: string; appId: string; appS
 /** The Instagram professional account(s) the system user was given. */
 export async function getUnifiedInstagramAccounts(accessToken: string): Promise<{ id: string; username: string }[]> {
   const direct = await readJson<{ data?: { id: string; username?: string }[] }>(
-    await igFetch(`${FB_GRAPH}/me/assigned_instagram_accounts?${new URLSearchParams({ fields: "id,username", access_token: accessToken })}`),
+    await igFetch(`${FB_GRAPH}/me/assigned_instagram_accounts?${new URLSearchParams({ fields: "id,username", access_token: accessToken })}`, undefined, { ignorePause: true }),
     "account lookup",
   ).catch(() => ({ data: [] as { id: string; username?: string }[] }));
   if (direct.data?.length) return direct.data.map((a) => ({ id: String(a.id), username: a.username ?? a.id }));
   // Fallback for accounts reached through a Facebook Page.
   const pages = await readJson<{ data?: { instagram_business_account?: { id: string; username?: string } }[] }>(
-    await igFetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "instagram_business_account{id,username}", access_token: accessToken })}`),
+    await igFetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "instagram_business_account{id,username}", access_token: accessToken })}`, undefined, { ignorePause: true }),
     "page lookup",
   ).catch(() => ({ data: [] }));
   return (pages.data ?? [])
@@ -72,20 +72,47 @@ export async function getUnifiedInstagramAccounts(accessToken: string): Promise<
  * replies: 750 an hour), not against the app-wide limit that a personal login token uses
  * ("200 calls an hour x the app's daily users", error #4). This is how big tools like ManyChat send.
  */
-export async function getUnifiedPageAccess(accessToken: string, igAccountId: string): Promise<{ pageId: string; pageToken: string; pageName: string } | null> {
-  const json = await readJson<{ data?: { id: string; name?: string; access_token?: string; instagram_business_account?: { id: string } }[] }>(
-    await igFetch(`${FB_GRAPH}/me/accounts?${new URLSearchParams({ fields: "id,name,access_token,instagram_business_account{id}", limit: "100", access_token: accessToken })}`),
-    "page lookup",
-  );
-  const page = (json.data ?? []).find((p) => p.instagram_business_account?.id === igAccountId && p.access_token);
-  return page ? { pageId: String(page.id), pageToken: page.access_token!, pageName: page.name ?? page.id } : null;
+export async function getUnifiedPageAccess(accessToken: string, igAccountId: string): Promise<{ pageId: string; pageToken: string; pageName: string }> {
+  type FbPage = { id: string; name?: string; access_token?: string; instagram_business_account?: { id: string }; connected_instagram_account?: { id: string } };
+  const fields = "id,name,access_token,instagram_business_account{id},connected_instagram_account{id}";
+  const get = async <T,>(path: string, params: Record<string, string>): Promise<T> =>
+    readJson<T>(await igFetch(`${FB_GRAPH}/${path}?${new URLSearchParams({ ...params, access_token: accessToken })}`, undefined, { ignorePause: true }), "page lookup");
+  const pages = new Map<string, FbPage>();
+  const add = (list: FbPage[] | undefined) => list?.forEach((p) => pages.set(String(p.id), { ...pages.get(String(p.id)), ...p }));
+  const problems: string[] = [];
+
+  // 1. Pages the login can manage directly.
+  await get<{ data?: FbPage[] }>("me/accounts", { fields, limit: "100" }).then((r) => add(r.data), (e: Error) => problems.push(`me/accounts: ${e.message}`));
+  // 2. Pages owned by (or shared with) the business portfolios the login can see.
+  if (![...pages.values()].some((p) => linkedTo(p, igAccountId))) {
+    const businesses = await get<{ data?: { id: string }[] }>("me/businesses", { fields: "id", limit: "50" }).catch((e: Error) => (problems.push(`me/businesses: ${e.message}`), { data: [] }));
+    for (const b of businesses.data ?? []) {
+      for (const edge of ["owned_pages", "client_pages"]) {
+        await get<{ data?: FbPage[] }>(`${b.id}/${edge}`, { fields, limit: "100" }).then((r) => add(r.data), () => undefined);
+      }
+    }
+  }
+  const list = [...pages.values()];
+  // The Page linked to this Instagram account; if Facebook hides that link but shared exactly one Page, that one.
+  let page = list.find((p) => linkedTo(p, igAccountId)) ?? (list.length === 1 && !list[0].instagram_business_account && !list[0].connected_instagram_account ? list[0] : undefined);
+  if (page && !page.access_token) {
+    const more = await get<FbPage>(page.id, { fields: "id,name,access_token" }).catch(() => null);
+    if (more?.access_token) page = { ...page, ...more };
+  }
+  if (page?.access_token) return { pageId: String(page.id), pageToken: page.access_token, pageName: page.name ?? page.id };
+  const seen = list.length ? `Facebook shared ${list.length} Page(s): ${list.map((p) => `${p.name ?? p.id}${linkedTo(p, igAccountId) ? " (no Page token)" : p.instagram_business_account || p.connected_instagram_account ? " (linked to another Instagram)" : ""}`).join(", ")}` : "Facebook shared no Pages with the app";
+  throw new Error(`${seen}.${problems.length ? ` ${problems.join("; ")}` : ""}`.slice(0, 400));
+}
+
+function linkedTo(p: { instagram_business_account?: { id: string }; connected_instagram_account?: { id: string } }, igId: string): boolean {
+  return p.instagram_business_account?.id === igId || p.connected_instagram_account?.id === igId;
 }
 
 /** Best effort: subscribe the account's comment events to this app. Returns an error message instead of throwing. */
 export async function subscribeUnifiedWebhooks(accessToken: string, igAccountId: string): Promise<string | null> {
   try {
     await readJson(
-      await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
+      await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
       "webhook subscription",
     );
     return null;
@@ -162,7 +189,7 @@ export async function refreshInstagramToken(accessToken: string): Promise<{ acce
 
 export async function getInstagramProfile(accessToken: string): Promise<{ id: string; username: string }> {
   const json = await readJson<{ user_id?: string; id?: string; username: string }>(
-    await igFetch(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: accessToken })}`),
+    await igFetch(`${GRAPH}/me?${new URLSearchParams({ fields: "user_id,username", access_token: accessToken })}`, undefined, { ignorePause: true }),
     "profile lookup",
   );
   // user_id is the professional account id that webhooks send as entry.id.
@@ -172,7 +199,7 @@ export async function getInstagramProfile(accessToken: string): Promise<{ id: st
 /** Tell Meta to send this account's comment events to the app's webhook. */
 export async function subscribeInstagramWebhooks(accessToken: string): Promise<void> {
   await readJson(
-    await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }),
+    await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
     "webhook subscription",
   );
 }

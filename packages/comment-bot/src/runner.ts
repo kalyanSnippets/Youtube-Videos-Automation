@@ -151,18 +151,17 @@ const PAGE_LOOKUP_EVERY_MS = 6 * 3600_000;
  * Page with the Page's token when we have it: that uses the account's own allowance instead of the small
  * app-wide one (see getUnifiedPageAccess). Found automatically, no reconnect needed.
  */
-export async function instagramAuth(conn: ConnectionRow): Promise<IgAuth> {
+export async function instagramAuth(conn: ConnectionRow, force = false): Promise<IgAuth> {
   const meta = (conn.metadata ?? {}) as { mode?: InstagramMode; pageId?: string; pageToken?: string; pageLookupAt?: string };
   const graph = instagramGraphBase(meta.mode);
   const personal: IgAuth = { token: conn.accessToken!, senderId: conn.accountId, viaPage: false, graph };
   if (meta.mode !== "unified") return personal;
-  if (meta.pageId && meta.pageToken) return { token: meta.pageToken, senderId: meta.pageId, viaPage: true, graph };
-  if (meta.pageLookupAt && Date.now() - new Date(meta.pageLookupAt).getTime() < PAGE_LOOKUP_EVERY_MS) return personal;
-  if (await instagramPausedUntil()) return personal;
+  if (meta.pageId && meta.pageToken && !force) return { token: meta.pageToken, senderId: meta.pageId, viaPage: true, graph };
+  if (!force && meta.pageLookupAt && Date.now() - new Date(meta.pageLookupAt).getTime() < PAGE_LOOKUP_EVERY_MS) return personal;
   try {
     const page = await getUnifiedPageAccess(conn.accessToken!, conn.accountId);
-    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), ...(page ? { ...page, pageError: null } : { pageError: "No Facebook Page linked to this Instagram account was shared with the app" }) });
-    if (page) return { token: page.pageToken, senderId: page.pageId, viaPage: true, graph };
+    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), ...page, pageError: null });
+    return { token: page.pageToken, senderId: page.pageId, viaPage: true, graph };
   } catch (error) {
     await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), pageError: (error as Error).message.slice(0, 300) }).catch(() => undefined);
   }

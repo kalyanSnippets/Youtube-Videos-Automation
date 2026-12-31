@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, queueStoredComments, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
+import { clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, queueStoredComments, getConnection, instagramAuth, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
 import { requireAdmin } from "@/lib/admin";
 
 export interface TestReplyState {
@@ -69,6 +69,14 @@ export async function queueCommentsNow(ids: string[]): Promise<{ queued: number;
   } catch (error) {
     return { queued: 0, error: (error as Error).message };
   }
+}
+
+/** "Check again": look for the Facebook Page linked to Instagram right now (no reconnect needed). */
+export async function recheckInstagramPage(): Promise<void> {
+  await requireAdmin();
+  const conn = await getConnection("INSTAGRAM");
+  if (conn?.accessToken) await instagramAuth(conn, true);
+  revalidatePath("/comment-bot");
 }
 
 export interface TemplatesFormState {

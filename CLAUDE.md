@@ -134,7 +134,9 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     the personal login token, which counts against Meta's app-wide limit (200 calls an hour x the app's daily users =
     about 200 for a one-user app). Now replies (DM to `/{page-id}/messages`, public replies, post lookups) go out with
     the linked Facebook Page's token (`getUnifiedPageAccess` via `/me/accounts`, saved as `metadata.pageId/pageToken/
-    pageName`, looked up on connect or automatically, retried every 6 h if missing; `instagramAuth` in runner.ts), which
+    pageName`, looked up on connect or automatically, retried every 6 h if missing or by "Check again" on Activity; it tries
+    `/me/accounts`, then the business portfolios' `owned_pages` / `client_pages`; connect-time lookups pass
+    `ignorePause` so a Meta pause can't block them; `instagramAuth` in runner.ts), which
     uses the account's own allowance (private replies 750 an hour), like ManyChat. A rejected Page token falls back to
     the personal token. Activity shows "Sending as Page: …" or a warning with how to share the Page. Hourly cap: 120
     replies an hour when sending as the Page, 40 otherwise (`INSTAGRAM_REPLIES_PER_HOUR` overrides,

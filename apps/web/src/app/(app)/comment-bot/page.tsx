@@ -10,6 +10,7 @@ import { BotHeader } from "./bot-header";
 import { RowSend, SendProgress, type PendingComment } from "./send-progress";
 import { ConfirmForm } from "@/components/confirm-form";
 import { hideCommentAction } from "@/lib/actions/manage";
+import { recheckInstagramPage } from "@/lib/actions/comment-bot";
 
 export const dynamic = "force-dynamic";
 
@@ -134,8 +135,11 @@ export default async function CommentBotActivityPage() {
             The site couldn&apos;t get your Facebook Page&apos;s access, so replies count against Meta&apos;s small app-wide limit (about 200 calls an hour).
             To fix it: in Meta&apos;s app settings, Facebook Login for Business → Configurations → edit it, add the pages_show_list and pages_manage_metadata
             permissions and select the Facebook Page linked to your Instagram, then click Connect Instagram again on Setup.
-            {igMeta.pageError ? ` (Meta said: ${igMeta.pageError})` : ""}
+            {igMeta.pageError ? ` (What the site found: ${igMeta.pageError})` : ""}
           </p>
+          <form action={recheckInstagramPage} className="mt-3">
+            <button className="rounded-lg border border-status-warning/50 px-3 py-2 text-xs font-medium text-status-warning hover:bg-status-warning/10">Check again</button>
+          </form>
         </div>
       )}
 

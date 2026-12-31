@@ -96,8 +96,9 @@ export function configureInstagramGate(h: InstagramGateHooks | null): void {
  * fetch() for Meta's Graph API. Refuses to call while paused, reads the usage headers, and turns a
  * limit answer into a pause plus an InstagramRateLimitError. Other answers come back as they are.
  */
-export async function igFetch(url: string, init?: RequestInit): Promise<Response> {
-  const until = hooks ? await hooks.pausedUntil() : null;
+export async function igFetch(url: string, init?: RequestInit, opts: { ignorePause?: boolean } = {}): Promise<Response> {
+  // Connecting (login, account and Page lookups) is rare and started by Kalyan: it goes through even while paused.
+  const until = hooks && !opts.ignorePause ? await hooks.pausedUntil() : null;
   if (until) throw new InstagramRateLimitError(`Instagram is paused until ${until.toISOString()} (Meta's request limit)`, { alreadyPaused: true, pausedUntil: until });
   const res = await fetch(url, init);
   const usage = parseUsageHeaders(res.headers);

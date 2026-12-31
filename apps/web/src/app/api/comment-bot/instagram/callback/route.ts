@@ -44,7 +44,8 @@ export async function GET(request: Request) {
       }
       const subscribeError = await subscribeUnifiedWebhooks(token.access_token, account.id);
       // Send replies as the linked Facebook Page (its own, much bigger allowance than the app-wide limit).
-      const page = await getUnifiedPageAccess(token.access_token, account.id).catch(() => null);
+      let pageError: string | null = null;
+      const page = await getUnifiedPageAccess(token.access_token, account.id).catch((e: Error) => ((pageError = e.message), null));
       await saveConnection({
         platform: "INSTAGRAM",
         accountId: account.id,
@@ -55,14 +56,14 @@ export async function GET(request: Request) {
         metadata: {
           mode: "unified",
           subscribeError,
-          ...(page ? { ...page, pageError: null } : { pageError: "No Facebook Page linked to this Instagram account was shared with the app" }),
+          ...(page ? { ...page, pageError: null } : { pageError }),
           pageLookupAt: new Date().toISOString(),
           otherAccounts: accounts.filter((a) => a.id !== account.id).map((a) => a.username),
         },
       });
       return resultPage(
         "Instagram connected ✅",
-        `The bot will now reply to comments on @${account.username} and DM keyword prompts.${subscribeError ? ` (Note: automatic webhook subscription said "${subscribeError}". If comments don't arrive, check the comments field is subscribed in Meta's webhook settings.)` : ""}`,
+        `The bot will now reply to comments on @${account.username} and DM keyword prompts.${page ? ` Replies are sent as your Facebook Page "${page.pageName}" (Meta's bigger limit).` : ` Warning: the Facebook Page wasn't found, so replies use Meta's small app limit. ${pageError ?? ""}`}${subscribeError ? ` (Note: automatic webhook subscription said "${subscribeError}". If comments don't arrive, check the comments field is subscribed in Meta's webhook settings.)` : ""}`,
         true,
       );
     }
