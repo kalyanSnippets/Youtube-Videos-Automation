@@ -133,8 +133,9 @@ export default async function CommentBotActivityPage() {
           <p className="font-medium text-status-warning">Replies are using the small app limit</p>
           <p className="mt-1 text-text-dim">
             The site couldn&apos;t get your Facebook Page&apos;s access, so replies count against Meta&apos;s small app-wide limit (about 200 calls an hour).
-            To fix it: in Meta&apos;s app settings, Facebook Login for Business → Configurations → edit it, add the pages_show_list and pages_manage_metadata
-            permissions and select the Facebook Page linked to your Instagram, then click Connect Instagram again on Setup.
+            {igMeta.pageError && !/pages_show_list/.test(igMeta.pageError)
+              ? " Your saved login doesn't include the Page permissions yet. Go to Setup → Connect Instagram, finish the Facebook steps and tick your Facebook Page when asked."
+              : " To fix it: go to Setup → Connect Instagram and, in the Facebook window, tick the Facebook Page linked to your Instagram (choose \"Edit access\" or \"Opt in to all current and future Pages\" if offered)."}
             {igMeta.pageError ? ` (What the site found: ${igMeta.pageError})` : ""}
           </p>
           <form action={recheckInstagramPage} className="mt-3">

@@ -135,7 +135,8 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     about 200 for a one-user app). Now replies (DM to `/{page-id}/messages`, public replies, post lookups) go out with
     the linked Facebook Page's token (`getUnifiedPageAccess` via `/me/accounts`, saved as `metadata.pageId/pageToken/
     pageName`, looked up on connect or automatically, retried every 6 h if missing or by "Check again" on Activity; it tries
-    `/me/accounts`, then the business portfolios' `owned_pages` / `client_pages`; connect-time lookups pass
+    `/me/accounts`, then the business portfolios' `owned_pages` / `client_pages`, then the Pages listed in the login's
+    `debug_token` granular scopes (its type and permissions go into `pageError`); connect-time lookups pass
     `ignorePause` so a Meta pause can't block them; `instagramAuth` in runner.ts), which
     uses the account's own allowance (private replies 750 an hour), like ManyChat. A rejected Page token falls back to
     the personal token. Activity shows "Sending as Page: …" or a warning with how to share the Page. Hourly cap: 120

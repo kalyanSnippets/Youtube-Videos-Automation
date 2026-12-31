@@ -92,6 +92,17 @@ export async function getUnifiedPageAccess(accessToken: string, igAccountId: str
       }
     }
   }
+  // 3. Ask Meta which Pages this login was given (the Pages ticked in the Facebook window), then read each one.
+  let tokenInfo = "";
+  if (![...pages.values()].some((p) => linkedTo(p, igAccountId) && p.access_token)) {
+    const info = await debugToken(accessToken);
+    if (info) {
+      tokenInfo = ` The login is a ${info.type ?? "?"} login with: ${info.scopes.join(", ") || "no permissions"}.`;
+      for (const id of info.pageIds) {
+        await get<FbPage>(id, { fields }).then((p) => add([p]), (e: Error) => problems.push(`page ${id}: ${e.message}`));
+      }
+    }
+  }
   const list = [...pages.values()];
   // The Page linked to this Instagram account; if Facebook hides that link but shared exactly one Page, that one.
   let page = list.find((p) => linkedTo(p, igAccountId)) ?? (list.length === 1 && !list[0].instagram_business_account && !list[0].connected_instagram_account ? list[0] : undefined);
@@ -101,7 +112,26 @@ export async function getUnifiedPageAccess(accessToken: string, igAccountId: str
   }
   if (page?.access_token) return { pageId: String(page.id), pageToken: page.access_token, pageName: page.name ?? page.id };
   const seen = list.length ? `Facebook shared ${list.length} Page(s): ${list.map((p) => `${p.name ?? p.id}${linkedTo(p, igAccountId) ? " (no Page token)" : p.instagram_business_account || p.connected_instagram_account ? " (linked to another Instagram)" : ""}`).join(", ")}` : "Facebook shared no Pages with the app";
-  throw new Error(`${seen}.${problems.length ? ` ${problems.join("; ")}` : ""}`.slice(0, 400));
+  throw new Error(`${seen}.${tokenInfo}${problems.length ? ` ${problems.join("; ")}` : ""}`.slice(0, 600));
+}
+
+/** What Meta says about a login: its type, permissions and the Pages it was given (needs the app id and secret). */
+export async function debugToken(accessToken: string): Promise<{ type?: string; scopes: string[]; pageIds: string[] } | null> {
+  const appId = process.env.INSTAGRAM_APP_ID;
+  const secret = process.env.INSTAGRAM_APP_SECRET;
+  if (!appId || !secret) return null;
+  try {
+    const json = await readJson<{ data?: { type?: string; scopes?: string[]; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(
+      await igFetch(`${FB_GRAPH}/debug_token?${new URLSearchParams({ input_token: accessToken, access_token: `${appId}|${secret}` })}`, undefined, { ignorePause: true }),
+      "login check",
+    );
+    const d = json.data ?? {};
+    const pageIds = new Set<string>();
+    for (const g of d.granular_scopes ?? []) if (g.scope.startsWith("pages_")) for (const id of g.target_ids ?? []) pageIds.add(String(id));
+    return { type: d.type, scopes: d.scopes ?? [], pageIds: [...pageIds] };
+  } catch {
+    return null;
+  }
 }
 
 function linkedTo(p: { instagram_business_account?: { id: string }; connected_instagram_account?: { id: string } }, igId: string): boolean {
