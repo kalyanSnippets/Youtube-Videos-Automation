@@ -34,6 +34,59 @@ export interface ReplyTemplates {
   generalMode: GeneralMode;
   /** Thank-you lines for generalMode "fixed". */
   generalReplies: string[];
+  /** ManyChat-style DM: a hello with a button first, the link only after the tap (and the follow check). */
+  igButton: IgButtonFlow;
+}
+
+/**
+ * The button DM. Instagram's spam check mostly reacts to automatic DMs with links, so the first DM has
+ * no link: the person taps the button, and the link comes back as an answer to their tap.
+ */
+export interface IgButtonFlow {
+  /** Off = the old way: the link is in the first DM. */
+  enabled: boolean;
+  /** Only people who follow the account get the link. */
+  followGate: boolean;
+  /** The first DM (no link). {name}, {keyword}, {account}. */
+  opener: string;
+  /** The button under it (Instagram allows 20 characters). */
+  buttonLabel: string;
+  /** When the person doesn't follow yet. {name}, {account}. */
+  followAsk: string;
+  /** The button under followAsk. */
+  followedLabel: string;
+}
+
+export const DEFAULT_IG_BUTTON: IgButtonFlow = {
+  enabled: true,
+  followGate: true,
+  opener: "Hey {name}! 👋 Thanks for the comment. Tap the button below and I'll send it to you right away.",
+  buttonLabel: "Send me the access",
+  followAsk: "Almost there, {name}! 🙌 This one is for my followers. Follow {account} and then tap the button below.",
+  followedLabel: "I followed ✅",
+};
+
+/** Sent when they tap "I followed" but Instagram doesn't show the follow yet. */
+export const FOLLOW_NOT_SEEN = "Hmm, I can't see your follow yet 👀 Please follow {account} and tap the button again.";
+
+/** Fills {name}, {keyword} and {account} in the button DM texts. */
+export function fillButtonText(template: string, vars: { name?: string; keyword?: string; account?: string }): string {
+  const name = vars.name ? (vars.name.startsWith("@") ? vars.name : `@${vars.name}`) : "there";
+  const account = vars.account ? (vars.account.startsWith("@") ? vars.account : `@${vars.account}`) : "my account";
+  return template.replaceAll("{name}", name).replaceAll("{keyword}", vars.keyword ?? "").replaceAll("{account}", account).replace(/ {2,}/g, " ").trim();
+}
+
+function normaliseButton(raw: unknown): IgButtonFlow {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof IgButtonFlow, unknown>>;
+  const text = (v: unknown, d: string, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : d);
+  return {
+    enabled: typeof r.enabled === "boolean" ? r.enabled : DEFAULT_IG_BUTTON.enabled,
+    followGate: typeof r.followGate === "boolean" ? r.followGate : DEFAULT_IG_BUTTON.followGate,
+    opener: text(r.opener, DEFAULT_IG_BUTTON.opener, 600),
+    buttonLabel: text(r.buttonLabel, DEFAULT_IG_BUTTON.buttonLabel, 20),
+    followAsk: text(r.followAsk, DEFAULT_IG_BUTTON.followAsk, 600),
+    followedLabel: text(r.followedLabel, DEFAULT_IG_BUTTON.followedLabel, 20),
+  };
 }
 
 export type GeneralMode = "ai" | "fixed" | "off";
@@ -71,6 +124,7 @@ export const DEFAULT_TEMPLATES: ReplyTemplates = {
   aiStyle: "Warm, casual and helpful, like a friendly creator. 1-3 short sentences. At most one emoji.",
   generalMode: "fixed",
   generalReplies: DEFAULT_TEMPLATES_GENERAL,
+  igButton: DEFAULT_IG_BUTTON,
 };
 
 export const TEMPLATE_PRESETS: { id: string; label: string; description: string; templates: ReplyTemplates }[] = [
@@ -80,6 +134,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     label: "Short & sweet",
     description: "Minimal wording, link-first. Good for big comment volumes.",
     templates: {
+      igButton: DEFAULT_IG_BUTTON,
       igPublicReplies: ["Sent 📩", "Check your DMs ✅", "In your inbox, {name} 🙌"],
       igDm: "{title} 👇\n\n{link}\n\n{site}",
       youtubeKeywordReply: "{title} 👉 {link}",
@@ -93,6 +148,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     label: "Helpful teacher",
     description: "Explains how to use the prompt. Good for tutorials.",
     templates: {
+      igButton: DEFAULT_IG_BUTTON,
       igPublicReplies: ["Sent you the {title} 📩 Tip: swap the [brackets] for your own details!", "Check your DMs, {name}. It's all there with tips 👍"],
       igDm: "Hi {name}! Here's the {title} 👇\n\n{link}\n\nOpen it to read it, copy it or download it. Tip: replace anything in [brackets] with your own details.\n🌐 More free resources: {site}",
       youtubeKeywordReply: "Hi {name}! The {title} is here, with the full {kind} to copy:\n{link}\nTip: replace anything in [brackets] with your own details.",
@@ -106,6 +162,7 @@ export const TEMPLATE_PRESETS: { id: string; label: string; description: string;
     label: "High energy",
     description: "Excited, emoji-rich creator voice.",
     templates: {
+      igButton: DEFAULT_IG_BUTTON,
       igPublicReplies: ["🚀 Sent! Go check your DMs!", "Boom 💥 it's in your DMs, {name}!", "Done ✅🔥 Enjoy the {title}!"],
       igDm: "Yooo {name} 🔥 here's the {title}!\n\n👉 {link}\n\nOpen it to read and download it.\n🌐 More: {site}",
       youtubeKeywordReply: "🔥 {name}, grab the {title} here 👉 {link}",
@@ -199,6 +256,7 @@ export function normaliseTemplates(raw: unknown): ReplyTemplates {
     aiStyle: cleanString(r.aiStyle, DEFAULT_TEMPLATES.aiStyle).slice(0, 500),
     generalMode: mode,
     generalReplies: general.length ? general : DEFAULT_TEMPLATES.generalReplies,
+    igButton: normaliseButton(r.igButton),
   };
 }
 

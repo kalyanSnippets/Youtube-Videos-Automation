@@ -35,7 +35,16 @@ import {
   replyToInstagramComment,
   getUnifiedPageAccess,
   sendInstagramPrivateReply,
+  sendInstagramButtonMessage,
+  sendInstagramText,
+  subscribePageMessaging,
+  userFollowsAccount,
+  BUTTON_CHECK,
+  BUTTON_GET,
+  type ButtonFormat,
+  type ButtonTap,
 } from "./instagram";
+import { DEFAULT_IG_BUTTON, FOLLOW_NOT_SEEN, fillButtonText } from "./templates";
 import { getVideoContexts, listRecentThreads, refreshYouTubeToken, replyToYouTubeComment } from "./youtube";
 import type { IncomingComment, MediaContext } from "./types";
 
@@ -156,16 +165,32 @@ export async function instagramAuth(conn: ConnectionRow, force = false): Promise
   const graph = instagramGraphBase(meta.mode);
   const personal: IgAuth = { token: conn.accessToken!, senderId: conn.accountId, viaPage: false, graph };
   if (meta.mode !== "unified") return personal;
-  if (meta.pageId && meta.pageToken && !force) return { token: meta.pageToken, senderId: meta.pageId, viaPage: true, graph };
+  if (meta.pageId && meta.pageToken && !force) {
+    await ensureDmSubscription(meta.pageId, meta.pageToken, conn.metadata);
+    return { token: meta.pageToken, senderId: meta.pageId, viaPage: true, graph };
+  }
   if (!force && meta.pageLookupAt && Date.now() - new Date(meta.pageLookupAt).getTime() < PAGE_LOOKUP_EVERY_MS) return personal;
   try {
     const page = await getUnifiedPageAccess(conn.accessToken!, conn.accountId);
-    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), ...page, pageError: null });
+    await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), ...page, pageError: null, dmSubscribedAt: null });
+    await ensureDmSubscription(page.pageId, page.pageToken, {});
     return { token: page.pageToken, senderId: page.pageId, viaPage: true, graph };
   } catch (error) {
     await mergeInstagramMeta({ pageLookupAt: new Date().toISOString(), pageError: (error as Error).message.slice(0, 300) }).catch(() => undefined);
   }
   return personal;
+}
+
+/**
+ * Button taps arrive as DM events, which Meta only sends once the Page is subscribed to them.
+ * Done once per Page (tried again every 6 hours if it failed).
+ */
+async function ensureDmSubscription(pageId: string, pageToken: string, metadata: unknown): Promise<void> {
+  const m = (metadata ?? {}) as { dmSubscribedAt?: string | null; dmSubscribeTriedAt?: string };
+  if (m.dmSubscribedAt) return;
+  if (m.dmSubscribeTriedAt && Date.now() - new Date(m.dmSubscribeTriedAt).getTime() < PAGE_LOOKUP_EVERY_MS) return;
+  const error = await subscribePageMessaging(pageId, pageToken);
+  await mergeInstagramMeta(error ? { dmSubscribeTriedAt: new Date().toISOString(), dmSubscribeError: error.slice(0, 300) } : { dmSubscribedAt: new Date().toISOString(), dmSubscribeError: null }).catch(() => undefined);
 }
 
 /** The Page token stopped working (Page removed, permission taken back): go back to the personal token. */
@@ -198,7 +223,26 @@ async function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "sende
         if (off) throw new InstagramPublicReplyBlocked(`Public replies are off until ${off.toISOString()} (Instagram's spam check)`);
         await send(async (a) => void (await replyToInstagramComment(a.token, c.commentId, text, a.graph)));
       },
-      privateReply: (c, text) => send((a) => sendInstagramPrivateReply(a.token, a.senderId, c.commentId, text, a.graph)),
+      privateReply: async (c, text) => {
+        const flow = base.library.templates?.igButton;
+        if (flow?.enabled) {
+          // ManyChat style: a hello with a button, no link. The link goes out when they tap (handleInstagramButtonTaps).
+          const meta = (((await getConnection("INSTAGRAM")) ?? conn).metadata ?? {}) as { buttonFormat?: ButtonFormat };
+          try {
+            const format = await send((a) =>
+              sendInstagramButtonMessage(a.token, a.senderId, { comment_id: c.commentId }, fillButtonText(flow.opener, { name: c.authorName, keyword: undefined, account: conn.accountName ?? undefined }), { title: flow.buttonLabel, payload: `${BUTTON_GET}${c.commentId}` }, a.graph, meta.buttonFormat),
+            );
+            if (format !== meta.buttonFormat) await mergeInstagramMeta({ buttonFormat: format }).catch(() => undefined);
+            return;
+          } catch (error) {
+            const name = (error as Error).name;
+            if (name === "InstagramRateLimitError" || name === "InstagramPublicReplyBlocked") throw error;
+            // Instagram refused every button format: send the link the old way so nobody is left waiting.
+            console.warn("[comment-bot] button DM refused, sending the link directly:", (error as Error).message);
+          }
+        }
+        await send((a) => sendInstagramPrivateReply(a.token, a.senderId, c.commentId, text, a.graph));
+      },
     },
   };
 }
@@ -414,4 +458,42 @@ export async function replyWithText(id: string, text: string): Promise<{ platfor
   }
   await dbStore.update(row.platform as "YOUTUBE" | "INSTAGRAM", row.commentId, { status: "REPLIED", action: "AI_ANSWER", publicReply: message, error: null, skipReason: null });
   return { platform: row.platform, author: row.authorName };
+}
+
+
+/**
+ * Someone tapped a button in the DM. With the follow check on, people who don't follow get a
+ * "follow first" message with an "I followed" button; followers (or when Instagram doesn't say) get the link.
+ */
+export async function handleInstagramButtonTaps(taps: ButtonTap[]): Promise<{ sent: number; askedToFollow: number; failed: number }> {
+  const result = { sent: 0, askedToFollow: 0, failed: 0 };
+  const conn = await getConnection("INSTAGRAM");
+  if (!conn?.accessToken || !taps.length) return result;
+  const auth = await instagramAuth(conn);
+  const flow = (await loadPromptLibrary()).templates?.igButton ?? DEFAULT_IG_BUTTON;
+  for (const tap of taps) {
+    const recheck = tap.payload.startsWith(BUTTON_CHECK);
+    const commentId = tap.payload.slice((recheck ? BUTTON_CHECK : BUTTON_GET).length);
+    try {
+      const [row] = await db
+        .select()
+        .from(schema.commentReplies)
+        .where(and(eq(schema.commentReplies.platform, "INSTAGRAM"), eq(schema.commentReplies.commentId, commentId)))
+        .limit(1);
+      const vars = { name: row?.authorName ?? undefined, account: conn.accountName ?? undefined };
+      if (flow.followGate && (await userFollowsAccount(auth.token, tap.userId, auth.graph)) === false) {
+        await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat);
+        result.askedToFollow++;
+        continue;
+      }
+      const text = row?.privateReply || "Sorry, I couldn't find that one anymore 🙏 Please comment the keyword on the post again.";
+      await sendInstagramText(auth.token, auth.senderId, tap.userId, text, auth.graph);
+      if (row?.privateReply) await db.update(schema.commentReplies).set({ skipReason: "Link sent after the button tap", updatedAt: new Date() }).where(eq(schema.commentReplies.id, row.id));
+      result.sent++;
+    } catch (error) {
+      console.error("[comment-bot] button tap failed", commentId, (error as Error).message);
+      result.failed++;
+    }
+  }
+  return result;
 }

@@ -142,8 +142,13 @@ function linkedTo(p: { instagram_business_account?: { id: string }; connected_in
 export async function subscribeUnifiedWebhooks(accessToken: string, igAccountId: string): Promise<string | null> {
   try {
     await readJson(
-      await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
+      await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments,messages,messaging_postbacks", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
       "webhook subscription",
+    ).catch(async () =>
+      readJson(
+        await igFetch(`${FB_GRAPH}/${igAccountId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
+        "webhook subscription",
+      ),
     );
     return null;
   } catch (error) {
@@ -229,8 +234,13 @@ export async function getInstagramProfile(accessToken: string): Promise<{ id: st
 /** Tell Meta to send this account's comment events to the app's webhook. */
 export async function subscribeInstagramWebhooks(accessToken: string): Promise<void> {
   await readJson(
-    await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
+    await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments,messages,messaging_postbacks", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
     "webhook subscription",
+  ).catch(async () =>
+    readJson(
+      await igFetch(`${GRAPH}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "comments", access_token: accessToken })}`, { method: "POST" }, { ignorePause: true }),
+      "webhook subscription",
+    ),
   );
 }
 
@@ -267,6 +277,118 @@ export async function sendInstagramPrivateReply(accessToken: string, igAccountId
     }),
     "private reply",
   );
+}
+
+export type IgRecipient = { comment_id: string } | { id: string };
+export type ButtonFormat = "button" | "generic" | "quick";
+
+/** The three ways to put a tappable button under a DM, best first. */
+function buttonMessage(format: ButtonFormat, text: string, button: { title: string; payload: string }): Record<string, unknown> {
+  if (format === "quick") return { text, quick_replies: [{ content_type: "text", title: button.title, payload: button.payload }] };
+  const buttons = [{ type: "postback", title: button.title, payload: button.payload }];
+  if (format === "button") return { attachment: { type: "template", payload: { template_type: "button", text, buttons } } };
+  return { attachment: { type: "template", payload: { template_type: "generic", elements: [{ title: text.slice(0, 80), subtitle: text.length > 80 ? text.slice(80, 160) : undefined, buttons }] } } };
+}
+
+/**
+ * A DM with one button (ManyChat style). Tries a button template, then a generic card, then a quick reply,
+ * starting with the format that worked last. Limit errors are thrown straight away (no second try).
+ * Returns the format that worked.
+ */
+export async function sendInstagramButtonMessage(
+  accessToken: string,
+  senderId: string,
+  recipient: IgRecipient,
+  text: string,
+  button: { title: string; payload: string },
+  base = GRAPH,
+  prefer?: ButtonFormat,
+): Promise<ButtonFormat> {
+  const order: ButtonFormat[] = ["button", "generic", "quick"];
+  if (prefer) order.sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : 0));
+  let last: Error | null = null;
+  for (const format of order) {
+    try {
+      await readJson(
+        await igFetch(`${base}/${senderId}/messages`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+          body: JSON.stringify({ recipient, message: buttonMessage(format, text, button) }),
+        }),
+        "button message",
+      );
+      return format;
+    } catch (error) {
+      if ((error as Error).name === "InstagramRateLimitError") throw error;
+      last = error as Error;
+    }
+  }
+  throw last ?? new Error("button message failed");
+}
+
+/** A plain DM to someone who is already talking to the account (after a button tap). */
+export async function sendInstagramText(accessToken: string, senderId: string, recipientId: string, text: string, base = GRAPH): Promise<void> {
+  await readJson(
+    await igFetch(`${base}/${senderId}/messages`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
+    }, { ignorePause: true }),
+    "message",
+  );
+}
+
+/** Does this person follow the account? null = Instagram didn't say (then nobody is blocked). */
+export async function userFollowsAccount(accessToken: string, userId: string, base = GRAPH): Promise<boolean | null> {
+  try {
+    const json = await readJson<{ is_user_follow_business?: boolean }>(
+      await igFetch(`${base}/${userId}?${new URLSearchParams({ fields: "is_user_follow_business", access_token: accessToken })}`, undefined, { ignorePause: true }),
+      "follow check",
+    );
+    return typeof json.is_user_follow_business === "boolean" ? json.is_user_follow_business : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Button payloads the bot sends: GET = the first button, CHECK = "I followed". */
+export const BUTTON_GET = "YAOS_GET:";
+export const BUTTON_CHECK = "YAOS_CHECK:";
+
+export interface ButtonTap {
+  accountId: string;
+  /** The person who tapped (Instagram-scoped id). */
+  userId: string;
+  payload: string;
+}
+
+/** Button taps (postbacks and quick replies) from a webhook payload. Other DMs and the account's own echoes are ignored. */
+export function parseInstagramButtonTaps(body: unknown): ButtonTap[] {
+  const parsed = body as { object?: string; entry?: { id?: string; messaging?: { sender?: { id?: string }; postback?: { payload?: string }; message?: { is_echo?: boolean; quick_reply?: { payload?: string } } }[] }[] };
+  if (parsed?.object !== "instagram" && parsed?.object !== "page") return [];
+  const out: ButtonTap[] = [];
+  for (const entry of parsed.entry ?? []) {
+    for (const m of entry.messaging ?? []) {
+      if (m.message?.is_echo) continue;
+      const payload = m.postback?.payload ?? m.message?.quick_reply?.payload;
+      if (!payload || !m.sender?.id || !(payload.startsWith(BUTTON_GET) || payload.startsWith(BUTTON_CHECK))) continue;
+      out.push({ accountId: String(entry.id ?? ""), userId: String(m.sender.id), payload });
+    }
+  }
+  return out;
+}
+
+/** Best effort: send the Page's DM events (button taps) to the app. Returns an error message instead of throwing. */
+export async function subscribePageMessaging(pageId: string, pageToken: string): Promise<string | null> {
+  try {
+    await readJson(
+      await igFetch(`${FB_GRAPH}/${pageId}/subscribed_apps?${new URLSearchParams({ subscribed_fields: "messages,messaging_postbacks", access_token: pageToken })}`, { method: "POST" }, { ignorePause: true }),
+      "DM subscription",
+    );
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
 }
 
 /** Meta signs every webhook body with the app secret: X-Hub-Signature-256: sha256=<hex>. */

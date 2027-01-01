@@ -147,3 +147,15 @@ describe("every ready-made template", () => {
     }
   });
 });
+
+describe("button DM settings", () => {
+  it("fills in defaults and keeps button labels within 20 characters", async () => {
+    const { normaliseTemplates, fillButtonText, DEFAULT_IG_BUTTON } = await import("./templates");
+    expect(normaliseTemplates({}).igButton).toEqual(DEFAULT_IG_BUTTON);
+    const t = normaliseTemplates({ igButton: { enabled: false, buttonLabel: "A very long button label here" } });
+    expect(t.igButton.enabled).toBe(false);
+    expect(t.igButton.followGate).toBe(true);
+    expect(t.igButton.buttonLabel.length).toBeLessThanOrEqual(20);
+    expect(fillButtonText("Hi {name}, follow {account}", { name: "ravi", account: "ai_with_kalyan" })).toBe("Hi @ravi, follow @ai_with_kalyan");
+  });
+});

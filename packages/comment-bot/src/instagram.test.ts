@@ -61,3 +61,23 @@ describe("Unified login", () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({ client_id: "123", config_id: "cfg9", redirect_uri: "https://s/cb", state: "st", response_type: "code" });
   });
 });
+
+describe("parseInstagramButtonTaps", () => {
+  it("reads postbacks and quick replies, ignores echoes and other DMs", async () => {
+    const { parseInstagramButtonTaps } = await import("./instagram");
+    const taps = parseInstagramButtonTaps({
+      object: "instagram",
+      entry: [{ id: "acct", messaging: [
+        { sender: { id: "u1" }, postback: { payload: "YAOS_GET:c1" } },
+        { sender: { id: "u2" }, message: { quick_reply: { payload: "YAOS_CHECK:c2" } } },
+        { sender: { id: "acct" }, message: { is_echo: true, quick_reply: { payload: "YAOS_GET:c3" } } },
+        { sender: { id: "u3" }, message: { text: "hello" } },
+        { sender: { id: "u4" }, postback: { payload: "SOMETHING_ELSE" } },
+      ] }],
+    });
+    expect(taps).toEqual([
+      { accountId: "acct", userId: "u1", payload: "YAOS_GET:c1" },
+      { accountId: "acct", userId: "u2", payload: "YAOS_CHECK:c2" },
+    ]);
+  });
+});

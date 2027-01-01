@@ -213,6 +213,7 @@ export default async function CommentBotActivityPage() {
                 {c.privateReply && <p className="mt-1 line-clamp-2"><span className="text-text">DM:</span> {c.privateReply}</p>}
                 {c.publicReply && <p className="mt-1 line-clamp-3"><span className="text-text">Reply:</span> {c.publicReply}</p>}
                 {c.status === "SKIPPED" && c.skipReason && <p className="mt-1 text-xs">Why no reply: {c.skipReason}</p>}
+                {c.status === "REPLIED" && c.skipReason === "Link sent after the button tap" && <p className="mt-1 text-xs text-status-success">✓ They tapped the button and got the link</p>}
                 {c.status === "QUEUED" && (
                   <p className="mt-1 text-xs text-status-warning">{pausedUntil ? `Waiting for Instagram's limit to clear (about ${indiaTime(pausedUntil)} India time)` : "Waiting its turn in the queue"}</p>
                 )}

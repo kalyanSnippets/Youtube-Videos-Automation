@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { handleInstagramComments, parseInstagramWebhook, safeEqual, verifyMetaSignature } from "@yaos/comment-bot";
+import { handleInstagramButtonTaps, handleInstagramComments, parseInstagramButtonTaps, parseInstagramWebhook, safeEqual, verifyMetaSignature } from "@yaos/comment-bot";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +27,17 @@ export async function POST(request: Request) {
     return new Response("Bad JSON", { status: 400 });
   }
   const events = parseInstagramWebhook(body);
+  // Button taps in the DM (ManyChat-style flow): check the follow, then send the link.
+  const taps = parseInstagramButtonTaps(body);
+  if (taps.length) {
+    after(async () => {
+      try {
+        console.log("[comment-bot] instagram taps", JSON.stringify(await handleInstagramButtonTaps(taps)));
+      } catch (error) {
+        console.error("[comment-bot] instagram button taps failed", error);
+      }
+    });
+  }
   if (events.length) {
     after(async () => {
       try {
@@ -37,5 +48,5 @@ export async function POST(request: Request) {
       }
     });
   }
-  return NextResponse.json({ received: events.length });
+  return NextResponse.json({ received: events.length, taps: taps.length });
 }

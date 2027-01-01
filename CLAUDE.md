@@ -121,6 +121,15 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
 - **Comment bot:** the DM says hello and links to the post's page on the site (view and download there; pasted
   text gets a PDF at `/v/<slug>/pdf`). Per post, "Who gets the resource" = keyword only, emoji-only comments, or
   every comment (`videos.send_to`). Package items can carry the file people download (migration 0023).
+  - **Button DM (ManyChat style, built, waiting for Kalyan's feedback):** with "Send a button first" on (Reply messages →
+    `templates.igButton`, default on), the private reply is a hello with a button ("Send me the access", payload
+    `YAOS_GET:<commentId>`) and no link. The tap comes to the same webhook as a DM event (`parseInstagramButtonTaps`,
+    `handleInstagramButtonTaps` in runner.ts). With "Only followers" on, `userFollowsAccount` (`is_user_follow_business`)
+    decides: non-followers get the follow ask with "I followed ✅" (`YAOS_CHECK:`), followers (or when Instagram doesn't
+    say) get the row's `privateReply` (the normal link DM). Buttons try a button template, then a generic card, then a
+    quick reply (the one that worked is saved as `metadata.buttonFormat`); if all are refused the link DM goes out the old
+    way. DM events need the Page subscribed (`subscribePageMessaging`, once, `metadata.dmSubscribedAt`) and the app's
+    Instagram webhook fields `messages` + `messaging_postbacks` ticked in Meta's dashboard.
   - **Instagram request limit (Meta's #4 / 17 / 613 / 80002 and the spam message):** every Meta Graph call in the app goes
     through `igFetch` (`comment-bot/src/ig-gate.ts`). It reads X-App-Usage / X-Business-Use-Case-Usage on every answer
     (saved as `metadata.igUsage` on the Instagram connection) and, on a limit answer, pauses ALL Instagram calls (reads and

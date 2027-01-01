@@ -95,6 +95,14 @@ export async function saveTemplates(_prev: TemplatesFormState, form: FormData): 
       aiStyle: String(form.get("aiStyle") ?? ""),
       generalMode: String(form.get("generalMode") ?? "ai"),
       generalReplies: String(form.get("generalReplies") ?? "").split("\n"),
+      igButton: {
+        enabled: form.get("igButtonEnabled") === "on",
+        followGate: form.get("igFollowGate") === "on",
+        opener: String(form.get("igOpener") ?? ""),
+        buttonLabel: String(form.get("igButtonLabel") ?? ""),
+        followAsk: String(form.get("igFollowAsk") ?? ""),
+        followedLabel: String(form.get("igFollowedLabel") ?? ""),
+      },
     });
     if (!templates.igDm.includes("{prompt}")) {
       return { error: "The Instagram DM must contain {prompt}, or viewers won't get the prompt." };
