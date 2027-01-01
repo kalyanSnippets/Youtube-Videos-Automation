@@ -21,6 +21,7 @@ steps, before/after, money ways, a story), whether there is real UI to show, and
 | "N ways to earn / N workflows" with a section per way, many apps and logos | `ref-blue-glass` (variant B: chapters) | Section chip "01 / Name" per way, app-icon tiles, cursor tags, toggles |
 | Design quality, websites, "AI slop vs premium", before/after, showcasing outputs | `ref-dark-showcase` | Pure black lets real screens and visuals glow; numbered skill list |
 | A step-by-step creative workflow (3D, video generation, design pipeline), calm and credible | `ref-editorial-steps` | Serif step titles over the face, cream grid paper cutaways, callout labels |
+| "N skills/tools you need", with vs without, video editing or creative tools; high energy, few real screens to show | `ref-amber-viewfinder` | Viewfinder hook with a giant word behind the head; every claim is acted out in a glowing amber panel |
 | A business story or idea with little UI (agents doing work, leads, automation for owners) | `ref-illustrated-story` | Illustrated cream band on top tells the story where there are no screens |
 | One open-source repo / GitHub tool | `cream-popout`, `canvas-board` or `feature-demo` (house styles) | Still approved, still fine for repos |
 
