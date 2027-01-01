@@ -238,71 +238,165 @@ const Section: React.FC<BP & { n: number; word: string; prompt?: string; pAt?: n
     </>
   );
 };
+/* ---------- skills 1-3: one visual idea per spoken phrase ---------- */
+const MW = { x: 40, y: 120, w: 1000, h: 600 }; // main window frame, same everywhere
+const Chip: React.FC<{ at: number; x: number; y: number; children: React.ReactNode; hot?: boolean }> = ({ at, x, y, children, hot }) => {
+  const frame = useCurrentFrame(); const p = rise(frame, at, 12);
+  if (frame < at) return null;
+  return <div style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${0.7 + 0.3 * p})`, opacity: p, fontFamily: INTER, fontWeight: 600, fontSize: 30, color: hot ? "#14110E" : "#EAE2D4", background: hot ? "#C19A5B" : "rgba(30,26,22,0.92)", border: `1px solid ${hot ? "#C19A5B" : "#3a332b"}`, borderRadius: 999, padding: "12px 26px", whiteSpace: "nowrap", boxShadow: "0 12px 30px rgba(0,0,0,0.5)" }}>{children}</div>;
+};
+/* Claude tile that "becomes" a role: chips fly in around it */
+const Becomes: React.FC<{ n: number; name: string; role: string; nameAt: number; roleAt: number; chips: [string, number][]; emoji: string }> = ({ n, name, role, nameAt, roleAt, chips, emoji }) => {
+  const frame = useCurrentFrame();
+  const p = rise(frame, roleAt, 16);
+  const pos = [[250, 600], [830, 600], [230, 820], [850, 820], [540, 930]];
+  return (
+    <>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 70, textAlign: "center", opacity: fade(frame, 0) }}>
+        <span style={{ fontFamily: MONO, fontSize: 28, color: "#C19A5B", border: "1px solid #5a4a33", borderRadius: 999, padding: "8px 22px" }}>SKILL {n}</span>
+      </div>
+      <Big at={nameAt} y={150} size={128}>{name}</Big>
+      <div style={{ position: "absolute", left: 540 - 120, top: 590, width: 240, height: 240, borderRadius: 56, background: "linear-gradient(160deg,#221d18,#15120f)", border: "1px solid #3a332b", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 0 ${60 + 60 * p}px rgba(193,154,91,${0.15 + 0.25 * p})`, opacity: fade(frame, 4) }}>
+        <Img src={B("claude.svg")} style={{ width: 120, height: 120, opacity: 1 - 0.75 * p }} />
+        <span style={{ position: "absolute", fontSize: 120, opacity: p, transform: `scale(${0.6 + 0.4 * p})` }}>{emoji}</span>
+      </div>
+      {chips.map(([c, at], i) => <Chip key={c} at={at} x={pos[i][0]} y={pos[i][1] - 160}>{c}</Chip>)}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 880, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 52, color: "#fff", opacity: p, transform: `translateY(${(1 - p) * 20}px)` }}>
+        Claude → <span style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, color: "#C19A5B", fontSize: 64 }}>{role}</span>
+      </div>
+    </>
+  );
+};
+const Skill1Intro: React.FC<BP> = ({ a }) => { const T = T0(a); return <Becomes n={1} name="Claude Design" role="a designer" nameAt={T(33.4)} roleAt={T(35.3)} emoji="🎨" chips={[["typography", T(34.2)], ["colour", T(34.45)], ["layout", T(34.7)], ["spacing", T(34.95)]]} />; };
+const Skill2Intro: React.FC<BP> = ({ a }) => { const T = T0(a); return <Becomes n={2} name="Animator" role="an animator" nameAt={T(51.5)} roleAt={T(53.5)} emoji="🎬" chips={[["scroll effects", T(52.4)], ["easing", T(52.65)], ["parallax", T(52.9)], ["3D motion", T(53.15)]]} />; };
+const Skill3Intro: React.FC<BP> = ({ a }) => {
+  const frame = useCurrentFrame(); const T = T0(a);
+  const tiles = ["Blur text", "Marquee", "Split text", "Parallax", "Tilt card", "Counter", "Magnet", "Fade up", "Shiny text"];
+  return (
+    <>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 70, textAlign: "center", opacity: fade(frame, 0) }}><span style={{ fontFamily: MONO, fontSize: 28, color: "#C19A5B", border: "1px solid #5a4a33", borderRadius: 999, padding: "8px 22px" }}>SKILL 3</span></div>
+      <Big at={T(65.3)} y={150} size={128}>Library</Big>
+      <div style={{ position: "absolute", left: 120, top: 360, width: 840, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+        {tiles.map((t, i) => {
+          const at = T(66.2) + i * 2; const p = rise(frame, at, 10); const k = (frame - at) / 30;
+          return (
+            <div key={t} style={{ height: 150, borderRadius: 22, background: PANEL, border: `1px solid ${LINE}`, opacity: frame < at ? 0 : p, transform: `translateY(${(1 - p) * 30}px)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" }}>
+              <div style={{ height: 50, display: "flex", alignItems: "center" }}>
+                {i % 3 === 0 && <span style={{ fontFamily: SERIF, fontSize: 44, color: "#fff", filter: `blur(${Math.max(0, 6 - ((k * 6) % 9))}px)` }}>Aa</span>}
+                {i % 3 === 1 && <span style={{ width: 80, height: 14, borderRadius: 7, background: "#C19A5B", transform: `translateX(${Math.sin(k * 3) * 30}px)` }} />}
+                {i % 3 === 2 && <span style={{ width: 46, height: 46, borderRadius: 10, background: "#EAE2D4", transform: `perspective(200px) rotateY(${Math.sin(k * 2.5) * 40}deg)` }} />}
+              </div>
+              <span style={{ fontFamily: INTER, fontWeight: 600, fontSize: 26, color: "#ddd" }}>{t}</span>
+            </div>
+          );
+        })}
+      </div>
+      <Small at={T(66.9)} y={900} size={40}>ready-made animations</Small>
+    </>
+  );
+};
+/* 35.9-40.6: same prompt -> it picks fonts, colours, for your brand */
 const Fonts: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
+  const site = interpolate(frame, [T(37.5), T(38.1)], [0, 1], { ...clamp, easing: ease });
+  const brand = frame >= T(40.0);
   const cols: [string, string][] = [["#14110E", "ink"], ["#EAE2D4", "marble"], ["#C19A5B", "bronze"], ["#9C9284", "stone"]];
   return (
     <>
-      <Small at={0} y={30} size={34}>same request · same prompt</Small>
-      <Win x={40} y={100} w={1000} h={620} at={0} url={URL_} zoom={[[T(38.4), 1], [T(39.1), 1.4], [T(39.8), 1.4], [T(40.5), 1.2]]} origin="0% 100%" glow="rgba(193,154,91,0.2)"><Still src="mstatic.jpg" /></Win>
-      <Tag at={0} x={60} y={740} text="skill 1 · Designer" />
-      {frame >= T(38.6) && <div style={{ position: "absolute", left: 600, top: 150, padding: "14px 26px", borderRadius: 18, background: "rgba(0,0,0,0.82)", border: `1px solid ${LINE}`, opacity: fade(frame, T(38.6)), transform: `scale(${0.8 + 0.2 * rise(frame, T(38.6), 10)})` }}>
-        <span style={{ fontFamily: SERIF, fontSize: 70, color: "#EAE2D4" }}>Aa</span><span style={{ fontFamily: INTER, fontSize: 24, color: GREY, marginLeft: 14 }}>Instrument Serif + Inter</span>
+      <Prompt at={0} y={40} text="Build a website for a marble museum" tAt={4} press={T(36.9)} w={900} />
+      <Small at={T(36.0)} y={170} size={30}>same request · same prompt</Small>
+      {site < 1 && <div style={{ position: "absolute", left: MW.x + 150, top: 250, width: 700, height: 430, opacity: 1 - site, filter: "grayscale(1) brightness(0.5)" }}>
+        <Win x={0} y={0} w={700} h={430} at={T(36.2)} url={URL_}><Rec src="mslop.mp4" from={0.1} /></Win>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 190, textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 40, color: "#fff" }}>without the skill</div>
       </div>}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 34 }}>
+      {frame >= T(37.5) && <div style={{ position: "absolute", inset: 0, opacity: site, transform: `scale(${0.94 + 0.06 * site})` }}>
+        <Win x={MW.x} y={230} w={MW.w} h={560} at={T(37.5)} url={URL_} zoom={[[T(38.5), 1], [T(38.9), 1.45], [T(39.2), 1.45], [T(39.6), 1]]} origin="0% 100%" glow="rgba(193,154,91,0.22)"><Still src="mstatic.jpg" /></Win>
+      </div>}
+      {frame >= T(38.6) && !brand && <div style={{ position: "absolute", left: 610, top: 260, width: 400, padding: "18px 24px", borderRadius: 20, background: "rgba(10,9,8,0.9)", border: "1px solid #3a332b", opacity: fade(frame, T(38.6), 6), transform: `translateY(${(1 - rise(frame, T(38.6), 10)) * 20}px)` }}>
+        <div style={{ fontFamily: MONO, fontSize: 18, color: "#C19A5B", letterSpacing: 2 }}>FONTS</div>
+        <div style={{ fontFamily: SERIF, fontSize: 56, color: "#EAE2D4", lineHeight: 1.1 }}>Instrument Serif</div>
+        <div style={{ fontFamily: INTER, fontSize: 28, color: "#9C9284" }}>Inter · for body text</div>
+      </div>}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 830, display: "flex", justifyContent: "center", gap: 30 }}>
         {cols.map(([c, l], i) => {
-          const at = T(39.3 + i * 0.12); const p = rise(frame, at, 10);
-          return <div key={c} style={{ textAlign: "center", opacity: frame < at ? 0 : p, transform: `scale(${0.6 + 0.4 * p})` }}><div style={{ width: 110, height: 110, borderRadius: "50%", background: c, border: "2px solid #444" }} /><div style={{ fontFamily: MONO, fontSize: 22, color: GREY, marginTop: 8 }}>{l}</div></div>;
+          const at = T(39.3 + i * 0.1); const p = rise(frame, at, 10);
+          return <div key={c} style={{ textAlign: "center", opacity: frame < at ? 0 : p, transform: `translateY(${(1 - p) * -60}px) scale(${0.6 + 0.4 * p})` }}><div style={{ width: 100, height: 100, borderRadius: "50%", background: c, border: "2px solid #4a4038", boxShadow: "0 10px 30px rgba(0,0,0,0.6)" }} /><div style={{ fontFamily: MONO, fontSize: 20, color: GREY, marginTop: 8 }}>{l}</div></div>;
         })}
       </div>
+      {brand && <div style={{ position: "absolute", left: 610, top: 250, width: 410, padding: 24, borderRadius: 22, background: "#EAE2D4", color: "#14110E", opacity: fade(frame, T(40.0), 6), transform: `scale(${0.85 + 0.15 * rise(frame, T(40.0), 10)})`, boxShadow: "0 30px 60px rgba(0,0,0,0.6)" }}>
+        <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: 2, color: "#8a6d3e" }}>BRAND KIT</div>
+        <div style={{ fontFamily: SERIF, fontSize: 54, lineHeight: 1.05, marginTop: 6 }}>Atelier Marbre</div>
+        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>{cols.map(([c]) => <span key={c} style={{ width: 44, height: 44, borderRadius: 10, background: c, border: "1px solid #bbb" }} />)}</div>
+      </div>}
     </>
   );
 };
+/* 40.6-45.75: the best part -> before the output, it checks its own work on desktop and phone */
 const Check: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
+  const scan = interpolate(frame, [T(41.5), T(43.0)], [0, 1], clamp);
+  const phoneP = rise(frame, T(45.2), 14);
+  const deskW = interpolate(phoneP, [0, 1], [1000, 720]);
+  const items: [string, number][] = [["fonts load", 43.3], ["text is readable", 43.6], ["nothing overlaps", 43.9]];
   return (
     <>
-      <Small at={0} y={60} size={32}>checks its own work before you see it</Small>
-      <Win x={30} y={150} w={740} h={480} at={0} url={URL_} zoom={[[T(43.8), 1], [T(44.6), 1.06]]}><Still src="mstatic.jpg" /></Win>
-      <div style={{ position: "absolute", left: 790, top: 120, width: 260, height: 560, borderRadius: 44, background: "#111", border: "10px solid #2a2a2a", overflow: "hidden", opacity: fade(frame, T(44.0)), transform: `translateY(${(1 - rise(frame, T(44.0))) * 60}px)`, boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}>
-        <Rec src="premium_m.mp4" from={6} />
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 60, fontFamily: INTER, fontWeight: 700, fontSize: 50, color: "#fff" }}>
-        <span style={{ opacity: fade(frame, T(44.5)) }}><span style={{ color: "#28C840" }}>✓</span> Desktop</span>
-        <span style={{ opacity: fade(frame, T(45.4)) }}><span style={{ color: "#28C840" }}>✓</span> Phone</span>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 40, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 44, color: "#fff", opacity: fade(frame, T(40.8)) * (1 - fade(frame, T(42.2), 8)) }}>the best part 👇</div>
+      <Win x={40} y={140} w={deskW} h={deskW * 0.6} at={0} url={URL_}><Still src="mstatic.jpg" />
+        {frame < T(43.2) && frame >= T(41.5) && <div style={{ position: "absolute", left: 0, right: 0, top: `${scan * 100}%`, height: 6, background: "#C19A5B", boxShadow: "0 0 30px 10px rgba(193,154,91,0.6)" }} />}
+      </Win>
+      {frame >= T(41.5) && frame < T(43.2) && <div style={{ position: "absolute", left: 0, right: 0, top: 790, textAlign: "center", fontFamily: INTER, fontWeight: 600, fontSize: 36, color: "#C19A5B" }}>{["◐", "◓", "◑", "◒"][Math.floor(frame / 4) % 4]} reviewing before you see it…</div>}
+      {frame >= T(43.2) && frame < T(44.4) && <div style={{ position: "absolute", left: 250, top: 770 }}>{items.map(([t, at]) => <div key={t} style={{ fontFamily: INTER, fontWeight: 600, fontSize: 34, color: "#eee", opacity: fade(frame, T(at), 5), marginBottom: 8 }}><span style={{ color: "#28C840" }}>✓</span> {t}</div>)}</div>}
+      {frame >= T(44.9) && <div style={{ position: "absolute", left: 800, top: 120, width: 240, height: 500, borderRadius: 42, background: "#111", border: "9px solid #2a2a2a", overflow: "hidden", opacity: phoneP, transform: `translateX(${(1 - phoneP) * 200}px)`, boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}><Rec src="premium_m.mp4" from={6} /></div>}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 880, display: "flex", justifyContent: "center", gap: 70, fontFamily: INTER, fontWeight: 700, fontSize: 50, color: "#fff" }}>
+        <span style={{ opacity: fade(frame, T(44.45)) }}><span style={{ color: "#28C840" }}>✓</span> Desktop</span>
+        <span style={{ opacity: fade(frame, T(45.35)) }}><span style={{ color: "#28C840" }}>✓</span> Phone</span>
       </div>
     </>
   );
 };
+/* 45.75-49.8: just a beautiful site -> no wow factor yet */
 const NoWow: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
-  const flat = interpolate(frame, [T(48.3), T(48.9)], [0, 1], clamp);
-  return (
+  const flat = interpolate(frame, [T(48.4), T(49.0)], [0, 1], clamp);
+  const need = interpolate(frame, [T(48.7), T(49.3)], [0, 0.08], { ...clamp, easing: out });
+    return (
     <>
-      <Win x={90} y={110} w={900} h={580} at={0} url={URL_} style={{ filter: `saturate(${1 - 0.6 * flat}) brightness(${1 - 0.25 * flat})` }}><Still src="mstatic.jpg" /></Win>
-      <Tag at={0} x={110} y={710} text="skill 1 only · nothing moves yet" real={false} />
-      <Small at={T(46.8)} y={800} size={44}>beautiful… but it doesn't move</Small>
-      <Small at={T(48.6)} y={870} size={44}>no wow factor yet 😐</Small>
+      <Win x={MW.x} y={MW.y} w={MW.w} h={MW.h} at={0} url={URL_} zoom={[[0, 1.04], [f(4), 1]]} style={{ filter: `saturate(${1 - 0.7 * flat}) brightness(${1 - 0.35 * flat})` }}><Still src="mstatic.jpg" /></Win>
+      <Chip at={T(47.3)} x={540} y={170} hot>beautiful ✨</Chip>
+      {frame >= T(48.4) && (() => { const th = Math.PI * (1 - need); return <div style={{ position: "absolute", left: 540 - 200, top: 740, width: 400, padding: "14px 0 10px", borderRadius: 24, background: "rgba(20,17,14,0.95)", border: "1px solid #3a332b", opacity: fade(frame, T(48.4), 6), textAlign: "center" }}>
+        <svg width={300} height={120} viewBox="0 0 340 190"><path d="M30 170 A140 140 0 0 1 310 170" fill="none" stroke="#333" strokeWidth={24} strokeLinecap="round" /><path d="M30 170 A140 140 0 0 1 310 170" fill="none" stroke="#C19A5B" strokeWidth={24} strokeLinecap="round" strokeDasharray={`${440 * need} 440`} />
+          <line x1={170} y1={170} x2={170 + 115 * Math.cos(th)} y2={170 - 115 * Math.sin(th)} stroke="#fff" strokeWidth={7} strokeLinecap="round" /><circle cx={170} cy={170} r={12} fill="#fff" /></svg>
+        <div style={{ fontFamily: MONO, fontSize: 22, color: "#fff", letterSpacing: 3 }}>WOW METER · 😐 LOW</div>
+      </div>; })()}
+      <Small at={T(47.0)} y={760} size={28}>{frame < T(48.4) ? "skill 1 only · nothing moves" : ""}</Small>
     </>
   );
 };
+/* 54.0-60.5: as you scroll -> words appear -> photos at different speeds -> statue turns to you */
 const Scroll: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
-  /* voice: words appear (55.7), photos move at different speeds (57.1), the statue turns towards you (59.2) */
-  const part = frame >= T(59.0) ? 2 : frame >= T(57.0) ? 1 : 0;
-  const start = [T(54.5), T(57.0), T(59.0)][part];
-  const from = [0.0, 7.9, 1.6][part];
-  const rate = [0.8, 0.8, 1.1][part];
-  const labels = ["words appear one by one", "photos move at different speeds", "the statue turns towards you"];
-  const zoom: [number, number][] = [[[start, 1.35], [start + 60, 1.45]], [[start, 1.05], [start + 60, 1.12]], [[start, 1.25], [start + 60, 1.4]]][part] as [number, number][];
-  const origin = ["0% 85%", "50% 50%", "62% 30%"][part];
+  const part = frame >= T(58.8) ? 3 : frame >= T(56.9) ? 2 : frame >= T(55.5) ? 1 : 0;
+  const starts = [0, T(55.5), T(56.9), T(58.8)];
+  const src: [number, number, string, [number, number][]][] = [
+    [5.0, 1.0, "50% 40%", [[0, 1], [f(1.5), 1]]],
+    [0.25, 0.8, "10% 90%", [[T(55.5), 1.2], [T(56.9), 1.28]]],
+    [7.9, 0.8, "50% 50%", [[T(56.9), 1.02], [T(58.8), 1.08]]],
+    [1.7, 1.15, "66% 40%", [[T(58.8), 1.3], [T(60.5), 1.45]]],
+  ];
+  const [from, rate, origin, zoom] = src[part]; const start = starts[part];
+  const label = ["as you scroll…", "words appear one by one", "photos move at different speeds", "the statue turns towards you"][part];
+  const wheel = (frame % 30) / 30;
   return (
     <>
-      <Win key={part} x={40} y={110} w={1000} h={660} at={part === 0 ? 0 : start} url={URL_} zoom={zoom} origin={origin} glow="rgba(193,154,91,0.2)">
+      <Win key={part} x={MW.x} y={MW.y} w={MW.w} h={MW.h} at={part === 0 ? 0 : start - 2} url={URL_} zoom={zoom} origin={origin} glow="rgba(193,154,91,0.22)">
         <Sequence from={start} layout="none"><Rec src="premium.mp4" from={from} rate={rate} /></Sequence>
       </Win>
-      <Tag key={`t${part}`} at={start} x={60} y={790} text="skill 2 · Animator" />
-      <div key={`l${part}`} style={{ position: "absolute", left: 0, right: 0, top: 870, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 46, color: "#fff", opacity: fade(frame, start, 6) }}>{labels[part]}</div>
+      {part === 0 && <div style={{ position: "absolute", left: 540 - 34, top: 360, width: 68, height: 110, borderRadius: 34, border: "4px solid #fff", opacity: fade(frame, 4) }}><div style={{ position: "absolute", left: 28, top: 18 + 30 * wheel, width: 8, height: 18, borderRadius: 4, background: "#fff", opacity: 1 - wheel }} /></div>}
+      {part === 2 && <div style={{ position: "absolute", left: MW.x, width: MW.w, top: 740, display: "flex", justifyContent: "center", gap: 50 }}>
+        {[["slow", 0.4], ["medium", 0.8], ["fast", 1.4]].map(([l, s]) => <div key={l as string} style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: MONO, fontSize: 24, color: "#ccc" }}><div style={{ width: 22, height: 60, borderRadius: 6, border: "1px solid #555", overflow: "hidden", position: "relative" }}><div style={{ position: "absolute", left: 3, width: 14, height: 14, borderRadius: 3, background: "#C19A5B", top: `${((frame - start) * (s as number) * 2) % 60 - 10}px` }} /></div>{l}</div>)}
+      </div>}
+      {part === 3 && <svg style={{ position: "absolute", left: 560, top: 180 }} width={420} height={200} viewBox="0 0 420 200"><path d="M40 150 Q210 20 380 150" fill="none" stroke="#C19A5B" strokeWidth={5} strokeDasharray="12 10" strokeDashoffset={-frame * 2} opacity={fade(frame, start, 8)} /><path d="M370 128 L384 152 L358 156 Z" fill="#C19A5B" opacity={fade(frame, start, 8)} /></svg>}
+      <div key={`l${part}`} style={{ position: "absolute", left: 0, right: 0, top: part === 2 ? 830 : 790, textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 52, color: "#fff", opacity: fade(frame, start, 6), transform: `translateY(${(1 - rise(frame, start, 10)) * 16}px)` }}>{label}</div>
     </>
   );
 };
@@ -404,14 +498,14 @@ const SEGS: Seg[] = [
   { a: 12.2, b: 20.35, C: Same },
   { a: 20.35, b: 25.9, C: NotTool },
   { a: 25.9, b: 32.4, C: Tree },
-  { a: 32.4, b: 35.9, C: (p) => <Section {...p} n={1} word="Designer" prompt="Build a website for a marble museum" pAt={34.0} bg="premium.mp4" bgFrom={2} /> },
+  { a: 32.4, b: 35.9, C: Skill1Intro },
   { a: 35.9, b: 40.6, C: Fonts },
   { a: 40.6, b: 45.75, C: Check },
   { a: 45.75, b: 49.8, C: NoWow },
-  { a: 49.8, b: 54.0, C: (p) => <Section {...p} n={2} word="Animator" bg="premium.mp4" bgFrom={6} /> },
+  { a: 49.8, b: 54.0, C: Skill2Intro },
   { a: 54.0, b: 60.5, C: Scroll },
   { a: 60.5, b: 64.4, C: Time },
-  { a: 64.4, b: 67.5, C: (p) => <Section {...p} n={3} word="Library" bg="reactbits.mp4" bgFrom={1} /> },
+  { a: 64.4, b: 67.5, C: Skill3Intro },
   { a: 67.5, b: 72.95, C: Library },
   { a: 72.95, b: 76.3, C: (p) => <ListBeat {...p} at={[0, 4, 8]} title="next time, use these three" tAt={0} /> },
   { a: 76.3, b: 80.2, C: CTA },
