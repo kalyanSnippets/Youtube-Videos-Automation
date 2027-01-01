@@ -158,8 +158,8 @@ export default async function CommentBotActivityPage() {
         <div className="panel p-4 text-xs text-text-dim space-y-1">
           <p className="text-sm font-medium text-text">Button DM check</p>
           <p>
-            DM events for your Page:{" "}
-            {dmMeta.dmSubscribedAt ? "connected ✓" : dmMeta.dmSubscribeError ? `not connected (${dmMeta.dmSubscribeError})` : "not checked yet (happens with the next reply)"}
+            Button taps reaching the site:{" "}
+            {dmMeta.lastDmWebhook || dmMeta.dmSubscribedAt ? "yes ✓" : dmMeta.dmSubscribeError ? `not yet (${dmMeta.dmSubscribeError})` : "not seen yet"}
           </p>
           <p>
             Last DM event from Instagram:{" "}

@@ -188,8 +188,9 @@ export async function instagramAuth(conn: ConnectionRow, force = false): Promise
  * Done once per Page (tried again every 6 hours if it failed).
  */
 async function ensureDmSubscription(pageId: string, pageToken: string, metadata: unknown): Promise<void> {
-  const m = (metadata ?? {}) as { dmSubscribedAt?: string | null; dmSubscribeTriedAt?: string };
-  if (m.dmSubscribedAt) return;
+  const m = (metadata ?? {}) as { dmSubscribedAt?: string | null; dmSubscribeTriedAt?: string; lastDmWebhook?: unknown };
+  // Taps already arrive through the Instagram webhook: the Page subscription isn't needed.
+  if (m.dmSubscribedAt || m.lastDmWebhook) return;
   if (m.dmSubscribeTriedAt && Date.now() - new Date(m.dmSubscribeTriedAt).getTime() < PAGE_LOOKUP_EVERY_MS) return;
   const error = await subscribePageMessaging(pageId, pageToken);
   await mergeInstagramMeta(error ? { dmSubscribeTriedAt: new Date().toISOString(), dmSubscribeError: error.slice(0, 300) } : { dmSubscribedAt: new Date().toISOString(), dmSubscribeError: null }).catch(() => undefined);
@@ -503,7 +504,7 @@ export async function handleInstagramButtonTaps(taps: ButtonTap[]): Promise<{ se
       }
       const vars = { name: row?.authorName ?? undefined, account: conn.accountName ?? undefined };
       if (flow.followGate && (await userFollowsAccount(auth.token, tap.userId, auth.graph)) === false) {
-        await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat);
+        await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat, true);
         result.askedToFollow++;
         await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: "asked to follow first" } }).catch(() => undefined);
         continue;

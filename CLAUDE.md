@@ -133,7 +133,9 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     read from `entry.messaging` or `changes` (field messages / messaging_postbacks); a short typed DM that matches a button's
     words ("Send me the access") counts as that tap, matched to the person's latest comment by username. Activity has a
     "Button DM check" box: Page DM subscription, last DM event Meta sent (`metadata.lastDmWebhook`), last tap outcome
-    (`metadata.lastTap`). First live test (1 Jan): the button DM arrived; the tap got no answer.
+    (`metadata.lastTap`). Live test (1 Jan): taps DO arrive through the Instagram webhook (the Page subscription fails for
+    want of pages_messaging and isn't needed; it stops trying once a DM event has been seen). Answers to a tap (follow ask,
+    link) pass `ignorePause`: the person asked, so they go out even while the bot is paused.
   - **Instagram request limit (Meta's #4 / 17 / 613 / 80002 and the spam message):** every Meta Graph call in the app goes
     through `igFetch` (`comment-bot/src/ig-gate.ts`). It reads X-App-Usage / X-Business-Use-Case-Usage on every answer
     (saved as `metadata.igUsage` on the Instagram connection) and, on a limit answer, pauses ALL Instagram calls (reads and

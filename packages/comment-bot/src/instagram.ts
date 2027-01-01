@@ -303,6 +303,8 @@ export async function sendInstagramButtonMessage(
   button: { title: string; payload: string },
   base = GRAPH,
   prefer?: ButtonFormat,
+  /** Answers to a person's own tap go out even while the bot is paused: they asked, it isn't spam. */
+  ignorePause = false,
 ): Promise<ButtonFormat> {
   const order: ButtonFormat[] = ["button", "generic", "quick"];
   if (prefer) order.sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : 0));
@@ -314,7 +316,7 @@ export async function sendInstagramButtonMessage(
           method: "POST",
           headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
           body: JSON.stringify({ recipient, message: buttonMessage(format, text, button) }),
-        }),
+        }, { ignorePause }),
         "button message",
       );
       return format;
