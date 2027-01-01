@@ -10,6 +10,7 @@ import {
   instagramBusy,
   instagramPausedUntil,
   instagramRepliesLeftThisHour,
+  publicRepliesOffUntil,
   mergeInstagramMeta,
   instagramUsage,
   pauseInstagram,
@@ -22,7 +23,7 @@ import {
   type CommentRow,
   type ConnectionRow,
 } from "./store";
-import { BUSY_PERCENT, usagePercent } from "./ig-gate";
+import { BUSY_PERCENT, InstagramPublicReplyBlocked, usagePercent } from "./ig-gate";
 import { matchKeyword } from "./matcher";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
@@ -170,7 +171,7 @@ export async function instagramAuth(conn: ConnectionRow, force = false): Promise
 /** The Page token stopped working (Page removed, permission taken back): go back to the personal token. */
 function pageTokenRejected(error: unknown): boolean {
   const e = error as Error;
-  return e?.name !== "InstagramRateLimitError" && /\((#10|#100|#190|#200|#230)\)|OAuthException|access token|permission/i.test(e?.message ?? "");
+  return e?.name !== "InstagramRateLimitError" && e?.name !== "InstagramPublicReplyBlocked" && /\((#10|#100|#190|#200|#230)\)|OAuthException|access token|permission/i.test(e?.message ?? "");
 }
 
 async function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "senders">): Promise<ProcessDeps> {
@@ -191,7 +192,12 @@ async function instagramDeps(conn: ConnectionRow, base: Omit<ProcessDeps, "sende
     getMedia: async (c) => (c.mediaId ? mediaContext(auth.token, auth.graph, c.mediaId) : undefined),
     onRateLimit: (minutes) => pauseInstagram(Date.now(), minutes),
     senders: {
-      publicReply: (c, text) => send(async (a) => void (await replyToInstagramComment(a.token, c.commentId, text, a.graph))),
+      publicReply: async (c, text) => {
+        // After Instagram's spam check, public comments stay off for a day; the DM still goes.
+        const off = publicRepliesOffUntil((await getConnection("INSTAGRAM")) ?? conn);
+        if (off) throw new InstagramPublicReplyBlocked(`Public replies are off until ${off.toISOString()} (Instagram's spam check)`);
+        await send(async (a) => void (await replyToInstagramComment(a.token, c.commentId, text, a.graph)));
+      },
       privateReply: (c, text) => send((a) => sendInstagramPrivateReply(a.token, a.senderId, c.commentId, text, a.graph)),
     },
   };

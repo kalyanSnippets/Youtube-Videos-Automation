@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-
 import { db, schema } from "@yaos/database";
 import type { IncomingComment, Platform } from "./types";
 import { RATE_LIMIT_NOTE } from "./limits";
-import { BUSY_PERCENT, configureInstagramGate, usagePercent, type InstagramUsage, type LimitDetail } from "./ig-gate";
+import { BUSY_PERCENT, PUBLIC_REPLY_BLOCK_HOURS, configureInstagramGate, usagePercent, type InstagramUsage, type LimitDetail } from "./ig-gate";
 
 export const MAX_ATTEMPTS = 3;
 /** A PROCESSING row older than this is assumed to belong to a crashed run and may be retried. */
@@ -219,6 +219,8 @@ export async function pauseInstagram(now = Date.now(), regainMinutes?: number, d
   // Meta's own estimate plus a minute of margin; our own guess when it gives none.
   const minutes = regainMinutes && regainMinutes > 0 ? Math.min(regainMinutes + 1, 24 * 60) : cooldownMinutes(hits);
   const until = new Date(now + minutes * 60_000);
+  // Instagram's spam check (368): identical-looking public comments are its main trigger, so they stop for a day.
+  const publicOff = detail?.code === 368 ? { publicRepliesOffUntil: new Date(now + PUBLIC_REPLY_BLOCK_HOURS * 3600_000).toISOString() } : {};
   // Learn the safe speed: next time, stay at 3/4 of what was sent in the hour before Meta said stop.
   const sentLastHour = await instagramRepliesLastHour(now).catch(() => 0);
   const learnedCap = Math.max(10, Math.floor(sentLastHour * 0.75));
@@ -229,9 +231,24 @@ export async function pauseInstagram(now = Date.now(), regainMinutes?: number, d
     lastLimit: { ...(detail ?? { message: "Instagram request limit", during: "unknown", status: 0 }), at: new Date(now).toISOString(), sentLastHour, pauseMinutes: minutes, metaSaidMinutes: regainMinutes ?? null },
     learnedCap,
     learnedCapAt: new Date(now).toISOString(),
+    ...publicOff,
   });
   pauseCache = { until, at: now };
   return until;
+}
+
+/** Instagram refused a public reply as spam: public replies stop for a day, DMs keep going (no pause). */
+export async function blockPublicReplies(now = Date.now(), detail?: LimitDetail): Promise<void> {
+  await mergeInstagramMeta({
+    publicRepliesOffUntil: new Date(now + PUBLIC_REPLY_BLOCK_HOURS * 3600_000).toISOString(),
+    lastPublicBlock: { ...(detail ?? {}), at: new Date(now).toISOString() },
+  });
+}
+
+/** Until when public replies are off (Instagram's spam check), or null. */
+export function publicRepliesOffUntil(conn?: { metadata: unknown } | null, now = Date.now()): Date | null {
+  const v = (conn?.metadata as { publicRepliesOffUntil?: string } | undefined)?.publicRepliesOffUntil;
+  return v && new Date(v).getTime() > now ? new Date(v) : null;
 }
 
 /** Usage headers from an answer: kept in memory, saved at most once a minute (or when it crosses 75%). */
@@ -269,6 +286,7 @@ export async function instagramBusy(): Promise<boolean> {
 configureInstagramGate({
   pausedUntil: () => instagramPausedUntil(),
   onLimit: (minutes, detail) => pauseInstagram(Date.now(), minutes, detail),
+  onPublicReplyBlock: (detail) => blockPublicReplies(Date.now(), detail),
   onUsage: (u) => recordInstagramUsage(u),
 });
 

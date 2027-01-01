@@ -144,7 +144,9 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     `instagramRepliesLeftThisHour`), shown as "This hour: X of N". Self-tuning: on a limit hit the cap drops to 3/4 of the
     replies sent in the hour before (at least 10, `metadata.learnedCap`), then rises by 5 per clean hour back to the
     normal cap. The hit's reason (message, code, which call, replies that hour) is saved as `metadata.lastLimit` and shown
-    in the Paused box. Video sync reads
+    in the Paused box. Code 368 (Instagram's spam check): on a public reply it is NOT a pause — public replies switch off
+    for 24 h (`metadata.publicRepliesOffUntil`, `InstagramPublicReplyBlocked`) and the DM alone counts as replied; on a DM
+    it pauses as usual and also switches public replies off for 24 h. Video sync reads
     Instagram at most every 5 min and only the newest page once the old posts are in; profile stats every 6 h; none of
     them while paused or above 75%. Thumbnails: saved once on the VPS disk (`MEDIA_DIR/thumbs/<video id>`,
     `lib/thumb-cache.ts`) right after the sync, from Instagram's picture server (not the API); `/api/thumb/[id]` serves

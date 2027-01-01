@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingComment, MediaContext } from "./types";
 import { igFetch, InstagramRateLimitError, isInstagramRateLimit } from "./ig-gate";
-export { igFetch, InstagramRateLimitError, isInstagramRateLimit, parseUsageHeaders, configureInstagramGate, usagePercent, BUSY_PERCENT, LIMIT_CODES, type InstagramUsage } from "./ig-gate";
+export { igFetch, InstagramRateLimitError, InstagramPublicReplyBlocked, isInstagramRateLimit, parseUsageHeaders, configureInstagramGate, usagePercent, BUSY_PERCENT, LIMIT_CODES, type InstagramUsage } from "./ig-gate";
 
 /**
  * Instagram API with Instagram Login (graph.instagram.com). Works with a Business or Creator

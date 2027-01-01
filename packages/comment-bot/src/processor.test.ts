@@ -1,3 +1,4 @@
+import { InstagramPublicReplyBlocked } from "./ig-gate";
 import { describe, expect, it } from "vitest";
 import { processComment, type ProcessDeps } from "./processor";
 import type { BotStore, CommentPatch, CommentRow } from "./store";
@@ -85,6 +86,14 @@ describe("processComment", () => {
     expect(await processComment(deps, comment)).toBe("FAILED");
     expect(await processComment(deps, comment)).toBe("REPLIED");
     expect(sent).toEqual(["DM:true", "PUBLIC"]);
+  });
+
+  it("counts the reply as sent when Instagram's spam check refuses only the public comment", async () => {
+    const { store, sent, deps } = setup();
+    deps.senders.publicReply = async () => { throw new InstagramPublicReplyBlocked("spam check"); };
+    expect(await processComment(deps, comment)).toBe("REPLIED");
+    expect(sent).toEqual(["DM:true"]);
+    expect(store.rows.get("c1")).toMatchObject({ status: "REPLIED", publicReply: null });
   });
 
   it("skips a repeat keyword from the same person on the same post", async () => {

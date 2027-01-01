@@ -89,8 +89,13 @@ export async function processComment(deps: ProcessDeps, comment: IncomingComment
       await deps.store.update(platform, commentId, { privateReply: plan.privateReply });
     }
     if (plan.publicReply && !row.publicReply) {
-      await deps.senders.publicReply(comment, plan.publicReply);
-      await deps.store.update(platform, commentId, { publicReply: plan.publicReply });
+      try {
+        await deps.senders.publicReply(comment, plan.publicReply);
+        await deps.store.update(platform, commentId, { publicReply: plan.publicReply });
+      } catch (error) {
+        // Instagram's spam check refused the public comment. The DM (the resource) already went: done.
+        if ((error as Error)?.name !== "InstagramPublicReplyBlocked" || !plan.privateReply) throw error;
+      }
     }
 
     await deps.store.update(platform, commentId, { status: "REPLIED", error: null, skipReason: null });

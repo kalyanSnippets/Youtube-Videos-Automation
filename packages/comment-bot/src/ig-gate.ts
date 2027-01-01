@@ -76,6 +76,20 @@ export class InstagramRateLimitError extends Error {
   }
 }
 
+/**
+ * Instagram's spam check (code 368) refused a PUBLIC reply. Only public replies stop (for a day);
+ * DMs, the part that delivers the resource, keep going.
+ */
+export class InstagramPublicReplyBlocked extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InstagramPublicReplyBlocked";
+  }
+}
+
+/** Public replies are switched off for this long after Instagram's spam check (368). */
+export const PUBLIC_REPLY_BLOCK_HOURS = 24;
+
 /** What Meta said when it stopped us, kept so the Activity page can show the reason. */
 export interface LimitDetail {
   message: string;
@@ -101,6 +115,8 @@ export interface InstagramGateHooks {
   pausedUntil(): Promise<Date | null>;
   /** A limit answer came back: pause everything. Returns when calls start again. */
   onLimit(regainMinutes: number | undefined, detail: LimitDetail): Promise<Date>;
+  /** Instagram's spam check refused a public reply: switch public replies off for a while. */
+  onPublicReplyBlock?(detail: LimitDetail): Promise<void>;
   /** Usage headers from any answer. */
   onUsage(usage: InstagramUsage): void;
 }
@@ -129,6 +145,10 @@ export async function igFetch(url: string, init?: RequestInit, opts: { ignorePau
     const message = typeof json.error === "string" ? json.error : err?.message;
     if (isInstagramRateLimit({ status: res.status, code: err?.code, subcode: err?.error_subcode, message })) {
       const detail: LimitDetail = { message: message ?? "request limit reached", code: err?.code, subcode: err?.error_subcode, during: callName(url), status: res.status };
+      if (err?.code === 368 && detail.during === "public reply") {
+        await hooks?.onPublicReplyBlock?.(detail).catch(() => undefined);
+        throw new InstagramPublicReplyBlocked(`Instagram refused the public reply (spam check): ${detail.message}`);
+      }
       const pausedUntil = hooks ? await hooks.onLimit(usage?.regainMinutes, detail).catch(() => undefined) : undefined;
       throw new InstagramRateLimitError(`Instagram request failed (${res.status}): ${message ?? "request limit reached"}`, { retryAfterMinutes: usage?.regainMinutes, pausedUntil });
     }

@@ -1,4 +1,4 @@
-import { sendsViaPage, instagramHourlyCap, instagramPausedUntil, instagramRepliesLastHour, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
+import { publicRepliesOffUntil, sendsViaPage, instagramHourlyCap, instagramPausedUntil, instagramRepliesLastHour, instagramUsage, listConnections, queueCounts, recentComments, replyStats, resolveLLM, usagePercent, type CommentRow } from "@yaos/comment-bot";
 import Image from "next/image";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
@@ -102,6 +102,7 @@ export default async function CommentBotActivityPage() {
   const cap = instagramHourlyCap(connections.find((c) => c.platform === "INSTAGRAM"));
   const lastLimit = (igMeta as { lastLimit?: { message: string; code?: number; during: string; at: string; sentLastHour?: number; metaSaidMinutes?: number | null } }).lastLimit;
   const learned = (igMeta as { learnedCap?: number }).learnedCap;
+  const publicOff = publicRepliesOffUntil(connections.find((c) => c.platform === "INSTAGRAM"));
   const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
   const llm = resolveLLM();
@@ -143,6 +144,13 @@ export default async function CommentBotActivityPage() {
           <form action={recheckInstagramPage} className="mt-3">
             <button className="rounded-lg border border-status-warning/50 px-3 py-2 text-xs font-medium text-status-warning hover:bg-status-warning/10">Check again</button>
           </form>
+        </div>
+      )}
+
+      {publicOff && (
+        <div className="panel p-4 text-sm text-text-dim">
+          <span className="font-medium text-text">Public comment replies are off until {indiaTime(publicOff.toISOString())} (India time).</span>{" "}
+          Instagram&apos;s spam check mostly reacts to many similar public comments, so the bot only sends the DMs with the resource for now.
         </div>
       )}
 
