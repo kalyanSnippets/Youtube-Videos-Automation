@@ -244,7 +244,7 @@ const Fonts: React.FC<BP> = ({ a }) => {
   return (
     <>
       <Small at={0} y={30} size={34}>same request · same prompt</Small>
-      <Win x={40} y={100} w={1000} h={620} at={0} url={URL_} zoom={[[T(38.4), 1], [T(39.1), 1.5], [T(39.8), 1.5], [T(40.5), 1.25]]} origin="2% 62%" glow="rgba(193,154,91,0.2)"><Still src="mstatic.jpg" /></Win>
+      <Win x={40} y={100} w={1000} h={620} at={0} url={URL_} zoom={[[T(38.4), 1], [T(39.1), 1.4], [T(39.8), 1.4], [T(40.5), 1.2]]} origin="2% 48%" glow="rgba(193,154,91,0.2)"><Still src="mstatic.jpg" /></Win>
       <Tag at={0} x={60} y={740} text="skill 1 · Designer" />
       {frame >= T(38.6) && <div style={{ position: "absolute", left: 600, top: 150, padding: "14px 26px", borderRadius: 18, background: "rgba(0,0,0,0.82)", border: `1px solid ${LINE}`, opacity: fade(frame, T(38.6)), transform: `scale(${0.8 + 0.2 * rise(frame, T(38.6), 10)})` }}>
         <span style={{ fontFamily: SERIF, fontSize: 70, color: "#EAE2D4" }}>Aa</span><span style={{ fontFamily: INTER, fontSize: 24, color: GREY, marginLeft: 14 }}>Instrument Serif + Inter</span>
@@ -292,7 +292,7 @@ const Scroll: React.FC<BP> = ({ a }) => {
   /* voice: words appear (55.7), photos move at different speeds (57.1), the statue turns towards you (59.2) */
   const part = frame >= T(59.0) ? 2 : frame >= T(57.0) ? 1 : 0;
   const start = [T(54.5), T(57.0), T(59.0)][part];
-  const from = [0.0, 7.2, 1.6][part];
+  const from = [0.0, 8.6, 1.6][part];
   const rate = [0.8, 0.9, 1.1][part];
   const labels = ["words appear one by one", "photos move at different speeds", "the statue turns towards you"];
   const zoom: [number, number][] = [[[start, 1.35], [start + 60, 1.45]], [[start, 1.05], [start + 60, 1.12]], [[start, 1.25], [start + 60, 1.4]]][part] as [number, number][];
