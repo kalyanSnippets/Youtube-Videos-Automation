@@ -11,7 +11,6 @@ import {
   instagramPausedUntil,
   instagramRepliesLeftThisHour,
   mergeInstagramMeta,
-  sendsViaPage,
   instagramUsage,
   pauseInstagram,
   queuedInstagram,
@@ -218,7 +217,7 @@ async function currentPace() {
 async function mayReplyNow(): Promise<boolean> {
   if (await instagramPausedUntil()) return false;
   const conn = await getConnection("INSTAGRAM");
-  if ((await instagramRepliesLeftThisHour(sendsViaPage(conn))) <= 0) return false; // hourly cap reached: wait in the queue
+  if ((await instagramRepliesLeftThisHour(conn)) <= 0) return false; // hourly cap reached: wait in the queue
   const pace = await currentPace();
   if (!pace.perRun) return false;
   const gap = Math.max(pace.gapMs, pace.everyMinutes > 1 ? pace.everyMinutes * 60_000 : 20_000);
@@ -271,9 +270,9 @@ export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {
   const pace = await currentPace();
   if (!pace.perRun) return { platform: "INSTAGRAM", requeued, expired, waiting: "usage over 95%, waiting for it to drop" };
   // Find the Page token first (once), so the bigger allowance and cap apply.
-  const viaPage = (await instagramAuth(conn)).viaPage;
+  await instagramAuth(conn);
   conn = (await getConnection("INSTAGRAM")) ?? conn; // picks up a Page token found just now
-  const left = await instagramRepliesLeftThisHour(viaPage);
+  const left = await instagramRepliesLeftThisHour(conn);
   if (left <= 0) return { platform: "INSTAGRAM", requeued, expired, waiting: "hourly cap reached, the rest go out next hour" };
   if (pace.everyMinutes > 1 && Date.now() - lastInstagramSendAt < pace.everyMinutes * 60_000) return { platform: "INSTAGRAM", requeued, expired, waiting: "busy, one reply every 5 minutes" };
 

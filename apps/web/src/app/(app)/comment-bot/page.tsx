@@ -99,7 +99,9 @@ export default async function CommentBotActivityPage() {
   ]);
   const igMeta = (connections.find((c) => c.platform === "INSTAGRAM")?.metadata ?? {}) as { mode?: string; pageName?: string; pageError?: string | null };
   const viaPage = sendsViaPage(connections.find((c) => c.platform === "INSTAGRAM"));
-  const cap = instagramHourlyCap(viaPage);
+  const cap = instagramHourlyCap(connections.find((c) => c.platform === "INSTAGRAM"));
+  const lastLimit = (igMeta as { lastLimit?: { message: string; code?: number; during: string; at: string; sentLastHour?: number; metaSaidMinutes?: number | null } }).lastLimit;
+  const learned = (igMeta as { learnedCap?: number }).learnedCap;
   const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
   const llm = resolveLLM();
@@ -150,6 +152,15 @@ export default async function CommentBotActivityPage() {
           <p className="mt-1 text-text-dim">
             Instagram asked the site to stop for a while. Nothing has failed: {queue.waiting} repl{queue.waiting === 1 ? "y is" : "ies are"} waiting in the queue and go out one at a time after that, oldest first, keyword comments first. No button needed.
           </p>
+          {lastLimit && (
+            <p className="mt-2 text-xs text-text-dim">
+              What Instagram said ({indiaTime(lastLimit.at)}, while sending a {lastLimit.during}
+              {lastLimit.sentLastHour !== undefined ? `, after ${lastLimit.sentLastHour} replies that hour` : ""}): “{lastLimit.message}”
+              {lastLimit.code !== undefined ? ` (code ${lastLimit.code})` : ""}
+              {lastLimit.metaSaidMinutes ? `. Instagram said to wait ${lastLimit.metaSaidMinutes} minutes.` : "."}
+              {learned ? ` The bot now sends at most ${cap} an hour and goes up by 5 every hour without a problem.` : ""}
+            </p>
+          )}
         </div>
       ) : (
         queue.waiting > 0 && (

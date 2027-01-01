@@ -76,11 +76,31 @@ export class InstagramRateLimitError extends Error {
   }
 }
 
+/** What Meta said when it stopped us, kept so the Activity page can show the reason. */
+export interface LimitDetail {
+  message: string;
+  code?: number;
+  subcode?: number;
+  /** What the bot was doing: "private reply (DM)", "public reply", "post list"… */
+  during: string;
+  status: number;
+}
+
+/** A friendly name for the call, from its address. */
+export function callName(url: string): string {
+  const path = url.split("?")[0];
+  if (/\/messages$/.test(path)) return "private reply (DM)";
+  if (/\/replies$/.test(path)) return "public reply";
+  if (/\/media(_publish)?$/.test(path)) return "posts / Reel publishing";
+  if (/\/(me\/accounts|debug_token|businesses)/.test(path)) return "connecting";
+  return "reading a post";
+}
+
 export interface InstagramGateHooks {
   /** When Instagram calls may start again (null = not paused). */
   pausedUntil(): Promise<Date | null>;
   /** A limit answer came back: pause everything. Returns when calls start again. */
-  onLimit(regainMinutes: number | undefined): Promise<Date>;
+  onLimit(regainMinutes: number | undefined, detail: LimitDetail): Promise<Date>;
   /** Usage headers from any answer. */
   onUsage(usage: InstagramUsage): void;
 }
@@ -108,7 +128,8 @@ export async function igFetch(url: string, init?: RequestInit, opts: { ignorePau
     const err = typeof json.error === "object" ? json.error : undefined;
     const message = typeof json.error === "string" ? json.error : err?.message;
     if (isInstagramRateLimit({ status: res.status, code: err?.code, subcode: err?.error_subcode, message })) {
-      const pausedUntil = hooks ? await hooks.onLimit(usage?.regainMinutes).catch(() => undefined) : undefined;
+      const detail: LimitDetail = { message: message ?? "request limit reached", code: err?.code, subcode: err?.error_subcode, during: callName(url), status: res.status };
+      const pausedUntil = hooks ? await hooks.onLimit(usage?.regainMinutes, detail).catch(() => undefined) : undefined;
       throw new InstagramRateLimitError(`Instagram request failed (${res.status}): ${message ?? "request limit reached"}`, { retryAfterMinutes: usage?.regainMinutes, pausedUntil });
     }
   }

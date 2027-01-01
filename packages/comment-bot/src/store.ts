@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-
 import { db, schema } from "@yaos/database";
 import type { IncomingComment, Platform } from "./types";
 import { RATE_LIMIT_NOTE } from "./limits";
-import { BUSY_PERCENT, configureInstagramGate, usagePercent, type InstagramUsage } from "./ig-gate";
+import { BUSY_PERCENT, configureInstagramGate, usagePercent, type InstagramUsage, type LimitDetail } from "./ig-gate";
 
 export const MAX_ATTEMPTS = 3;
 /** A PROCESSING row older than this is assumed to belong to a crashed run and may be retried. */
@@ -206,7 +206,7 @@ export async function instagramPausedUntil(): Promise<Date | null> {
  * Meta said stop: pause every Instagram call until it says access is back (its
  * estimated_time_to_regain_access), or cooldownMinutes() when it doesn't say. Returns when calls restart.
  */
-export async function pauseInstagram(now = Date.now(), regainMinutes?: number): Promise<Date> {
+export async function pauseInstagram(now = Date.now(), regainMinutes?: number, detail?: LimitDetail): Promise<Date> {
   const conn = await getConnection("INSTAGRAM");
   const meta = (conn?.metadata ?? {}) as LimitMeta;
   const current = meta.rateLimitedUntil ? new Date(meta.rateLimitedUntil) : null;
@@ -219,7 +219,17 @@ export async function pauseInstagram(now = Date.now(), regainMinutes?: number): 
   // Meta's own estimate plus a minute of margin; our own guess when it gives none.
   const minutes = regainMinutes && regainMinutes > 0 ? Math.min(regainMinutes + 1, 24 * 60) : cooldownMinutes(hits);
   const until = new Date(now + minutes * 60_000);
-  await mergeInstagramMeta({ rateLimitedUntil: until.toISOString(), rateLimitHits: hits, lastRateLimitAt: new Date(now).toISOString() });
+  // Learn the safe speed: next time, stay at 3/4 of what was sent in the hour before Meta said stop.
+  const sentLastHour = await instagramRepliesLastHour(now).catch(() => 0);
+  const learnedCap = Math.max(10, Math.floor(sentLastHour * 0.75));
+  await mergeInstagramMeta({
+    rateLimitedUntil: until.toISOString(),
+    rateLimitHits: hits,
+    lastRateLimitAt: new Date(now).toISOString(),
+    lastLimit: { ...(detail ?? { message: "Instagram request limit", during: "unknown", status: 0 }), at: new Date(now).toISOString(), sentLastHour, pauseMinutes: minutes, metaSaidMinutes: regainMinutes ?? null },
+    learnedCap,
+    learnedCapAt: new Date(now).toISOString(),
+  });
   pauseCache = { until, at: now };
   return until;
 }
@@ -258,7 +268,7 @@ export async function instagramBusy(): Promise<boolean> {
 // Every Instagram call in the app goes through igFetch; this is where it finds the pause and saves usage.
 configureInstagramGate({
   pausedUntil: () => instagramPausedUntil(),
-  onLimit: (minutes) => pauseInstagram(Date.now(), minutes),
+  onLimit: (minutes, detail) => pauseInstagram(Date.now(), minutes, detail),
   onUsage: (u) => recordInstagramUsage(u),
 });
 
@@ -275,11 +285,15 @@ export function resetInstagramLimitCache(): void {
  * At most this many Instagram replies in any hour (default 40), whatever the queue holds, so the bot
  * stays well under Meta's app limit and never gets paused. INSTAGRAM_REPLIES_PER_HOUR changes it.
  */
-export function instagramHourlyCap(viaPage = false): number {
-  const n = Number(process.env.INSTAGRAM_REPLIES_PER_HOUR);
-  if (Number.isFinite(n) && n > 0) return Math.floor(n);
+export function instagramHourlyCap(conn?: { metadata: unknown } | null, now = Date.now()): number {
+  const env = Number(process.env.INSTAGRAM_REPLIES_PER_HOUR);
   // Sending with the Facebook Page's token: the account's own (much bigger) allowance applies.
-  return viaPage ? 120 : 40;
+  const base = Number.isFinite(env) && env > 0 ? Math.floor(env) : sendsViaPage(conn) ? 120 : 40;
+  const m = (conn?.metadata ?? {}) as { learnedCap?: number; learnedCapAt?: string };
+  if (!m.learnedCap || !m.learnedCapAt) return base;
+  // After a limit hit the cap drops to the learned safe speed, then goes up by 5 for every hour without a problem.
+  const cleanHours = Math.max(0, Math.floor((now - new Date(m.learnedCapAt).getTime()) / 3600_000));
+  return Math.min(base, m.learnedCap + 5 * cleanHours);
 }
 
 /** Replies go out with the Facebook Page's token (see getUnifiedPageAccess). */
@@ -305,8 +319,8 @@ export async function instagramRepliesLastHour(now = Date.now()): Promise<number
 }
 
 /** How many more replies may go out this hour (0 = the cap is reached, the rest wait). */
-export async function instagramRepliesLeftThisHour(viaPage = false): Promise<number> {
-  return Math.max(0, instagramHourlyCap(viaPage) - (await instagramRepliesLastHour()));
+export async function instagramRepliesLeftThisHour(conn?: { metadata: unknown } | null): Promise<number> {
+  return Math.max(0, instagramHourlyCap(conn) - (await instagramRepliesLastHour()));
 }
 
 // ---------------------------------------------------------------- Instagram reply queue
