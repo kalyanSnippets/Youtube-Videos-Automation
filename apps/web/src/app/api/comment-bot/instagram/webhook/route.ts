@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { handleInstagramButtonTaps, handleInstagramComments, parseInstagramButtonTaps, parseInstagramWebhook, safeEqual, verifyMetaSignature } from "@yaos/comment-bot";
+import { mergeInstagramMeta, summariseDmWebhook, handleInstagramButtonTaps, handleInstagramComments, parseInstagramButtonTaps, parseInstagramWebhook, safeEqual, verifyMetaSignature } from "@yaos/comment-bot";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +29,11 @@ export async function POST(request: Request) {
   const events = parseInstagramWebhook(body);
   // Button taps in the DM (ManyChat-style flow): check the follow, then send the link.
   const taps = parseInstagramButtonTaps(body);
+  const dmSummary = summariseDmWebhook(body);
+  if (dmSummary) {
+    // Shown on Activity ("Last DM event from Instagram") so a missing tap is easy to spot.
+    after(() => mergeInstagramMeta({ lastDmWebhook: { at: new Date().toISOString(), summary: dmSummary.slice(0, 200) } }).catch(() => undefined));
+  }
   if (taps.length) {
     after(async () => {
       try {

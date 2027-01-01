@@ -102,6 +102,13 @@ export default async function CommentBotActivityPage() {
   const cap = instagramHourlyCap(connections.find((c) => c.platform === "INSTAGRAM"));
   const lastLimit = (igMeta as { lastLimit?: { message: string; code?: number; during: string; at: string; sentLastHour?: number; metaSaidMinutes?: number | null } }).lastLimit;
   const learned = (igMeta as { learnedCap?: number }).learnedCap;
+  const igConnected = connections.some((c) => c.platform === "INSTAGRAM");
+  const dmMeta = igMeta as {
+    dmSubscribedAt?: string | null;
+    dmSubscribeError?: string | null;
+    lastDmWebhook?: { at: string; summary: string };
+    lastTap?: { at: string; outcome: string };
+  };
   const publicOff = publicRepliesOffUntil(connections.find((c) => c.platform === "INSTAGRAM"));
   const usagePct = usage ? usagePercent(usage) : null;
   const videos = await videosFor(comments);
@@ -144,6 +151,21 @@ export default async function CommentBotActivityPage() {
           <form action={recheckInstagramPage} className="mt-3">
             <button className="rounded-lg border border-status-warning/50 px-3 py-2 text-xs font-medium text-status-warning hover:bg-status-warning/10">Check again</button>
           </form>
+        </div>
+      )}
+
+      {igConnected && (
+        <div className="panel p-4 text-xs text-text-dim space-y-1">
+          <p className="text-sm font-medium text-text">Button DM check</p>
+          <p>
+            DM events for your Page:{" "}
+            {dmMeta.dmSubscribedAt ? "connected ✓" : dmMeta.dmSubscribeError ? `not connected (${dmMeta.dmSubscribeError})` : "not checked yet (happens with the next reply)"}
+          </p>
+          <p>
+            Last DM event from Instagram:{" "}
+            {dmMeta.lastDmWebhook ? `${indiaTime(dmMeta.lastDmWebhook.at)} (India time): ${dmMeta.lastDmWebhook.summary}` : "none yet. If someone tapped the button, Meta isn't sending DM events to the site."}
+          </p>
+          <p>Last button tap: {dmMeta.lastTap ? `${indiaTime(dmMeta.lastTap.at)} (India time): ${dmMeta.lastTap.outcome}` : "none yet"}</p>
         </div>
       )}
 

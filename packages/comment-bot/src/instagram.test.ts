@@ -63,7 +63,7 @@ describe("Unified login", () => {
 });
 
 describe("parseInstagramButtonTaps", () => {
-  it("reads postbacks and quick replies, ignores echoes and other DMs", async () => {
+  it("reads postbacks and quick replies, passes short words on, ignores echoes and other payloads", async () => {
     const { parseInstagramButtonTaps } = await import("./instagram");
     const taps = parseInstagramButtonTaps({
       object: "instagram",
@@ -78,6 +78,23 @@ describe("parseInstagramButtonTaps", () => {
     expect(taps).toEqual([
       { accountId: "acct", userId: "u1", payload: "YAOS_GET:c1" },
       { accountId: "acct", userId: "u2", payload: "YAOS_CHECK:c2" },
+      { accountId: "acct", userId: "u3", payload: "YAOS_TEXT:hello" },
     ]);
+  });
+});
+
+describe("button taps in other shapes", () => {
+  it("reads taps sent as changes, and typed button words", async () => {
+    const { parseInstagramButtonTaps, summariseDmWebhook } = await import("./instagram");
+    const body = {
+      object: "instagram",
+      entry: [{ id: "acct", changes: [{ field: "messaging_postbacks", value: { sender: { id: "u1" }, postback: { payload: "YAOS_GET:c1" } } }], messaging: [{ sender: { id: "u2" }, message: { text: "Send me the access" } }] }],
+    };
+    expect(parseInstagramButtonTaps(body)).toEqual([
+      { accountId: "acct", userId: "u2", payload: "YAOS_TEXT:Send me the access" },
+      { accountId: "acct", userId: "u1", payload: "YAOS_GET:c1" },
+    ]);
+    expect(summariseDmWebhook(body)).toBe('instagram: message "Send me the access", button tap');
+    expect(summariseDmWebhook({ object: "instagram", entry: [{ id: "acct", changes: [{ field: "comments", value: {} }] }] })).toBeNull();
   });
 });

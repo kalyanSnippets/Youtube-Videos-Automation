@@ -25,7 +25,7 @@ import {
 } from "./store";
 import { BUSY_PERCENT, InstagramPublicReplyBlocked, usagePercent } from "./ig-gate";
 import { matchKeyword } from "./matcher";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@yaos/database";
 import {
   getInstagramMediaContext,
@@ -41,6 +41,8 @@ import {
   userFollowsAccount,
   BUTTON_CHECK,
   BUTTON_GET,
+  BUTTON_TEXT,
+  instagramUsername,
   type ButtonFormat,
   type ButtonTap,
 } from "./instagram";
@@ -471,28 +473,50 @@ export async function handleInstagramButtonTaps(taps: ButtonTap[]): Promise<{ se
   if (!conn?.accessToken || !taps.length) return result;
   const auth = await instagramAuth(conn);
   const flow = (await loadPromptLibrary()).templates?.igButton ?? DEFAULT_IG_BUTTON;
+  const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "") === b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   for (const tap of taps) {
-    const recheck = tap.payload.startsWith(BUTTON_CHECK);
-    const commentId = tap.payload.slice((recheck ? BUTTON_CHECK : BUTTON_GET).length);
+    let recheck = tap.payload.startsWith(BUTTON_CHECK);
+    let commentId = "";
     try {
-      const [row] = await db
-        .select()
-        .from(schema.commentReplies)
-        .where(and(eq(schema.commentReplies.platform, "INSTAGRAM"), eq(schema.commentReplies.commentId, commentId)))
-        .limit(1);
+      let row: typeof schema.commentReplies.$inferSelect | undefined;
+      if (tap.payload.startsWith(BUTTON_TEXT)) {
+        // The tap came as plain words: only the button's own words count, matched to their latest comment.
+        const words = tap.payload.slice(BUTTON_TEXT.length);
+        recheck = same(words, flow.followedLabel);
+        if (!recheck && !same(words, flow.buttonLabel)) continue;
+        const username = await instagramUsername(auth.token, tap.userId, auth.graph);
+        if (!username) throw new Error("couldn't read the username for a typed tap");
+        [row] = await db
+          .select()
+          .from(schema.commentReplies)
+          .where(and(eq(schema.commentReplies.platform, "INSTAGRAM"), eq(schema.commentReplies.authorName, username)))
+          .orderBy(desc(schema.commentReplies.createdAt))
+          .limit(1);
+        commentId = row?.commentId ?? "";
+      } else {
+        commentId = tap.payload.slice((recheck ? BUTTON_CHECK : BUTTON_GET).length);
+        [row] = await db
+          .select()
+          .from(schema.commentReplies)
+          .where(and(eq(schema.commentReplies.platform, "INSTAGRAM"), eq(schema.commentReplies.commentId, commentId)))
+          .limit(1);
+      }
       const vars = { name: row?.authorName ?? undefined, account: conn.accountName ?? undefined };
       if (flow.followGate && (await userFollowsAccount(auth.token, tap.userId, auth.graph)) === false) {
         await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat);
         result.askedToFollow++;
+        await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: "asked to follow first" } }).catch(() => undefined);
         continue;
       }
       const text = row?.privateReply || "Sorry, I couldn't find that one anymore 🙏 Please comment the keyword on the post again.";
       await sendInstagramText(auth.token, auth.senderId, tap.userId, text, auth.graph);
       if (row?.privateReply) await db.update(schema.commentReplies).set({ skipReason: "Link sent after the button tap", updatedAt: new Date() }).where(eq(schema.commentReplies.id, row.id));
       result.sent++;
+      await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: "link sent" } }).catch(() => undefined);
     } catch (error) {
       console.error("[comment-bot] button tap failed", commentId, (error as Error).message);
       result.failed++;
+      await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: `failed: ${(error as Error).message.slice(0, 200)}` } }).catch(() => undefined);
     }
   }
   return result;

@@ -354,6 +354,8 @@ export async function userFollowsAccount(accessToken: string, userId: string, ba
 /** Button payloads the bot sends: GET = the first button, CHECK = "I followed". */
 export const BUTTON_GET = "YAOS_GET:";
 export const BUTTON_CHECK = "YAOS_CHECK:";
+/** A short DM with no button payload; only used when its words match a button. */
+export const BUTTON_TEXT = "YAOS_TEXT:";
 
 export interface ButtonTap {
   accountId: string;
@@ -364,18 +366,51 @@ export interface ButtonTap {
 
 /** Button taps (postbacks and quick replies) from a webhook payload. Other DMs and the account's own echoes are ignored. */
 export function parseInstagramButtonTaps(body: unknown): ButtonTap[] {
-  const parsed = body as { object?: string; entry?: { id?: string; messaging?: { sender?: { id?: string }; postback?: { payload?: string }; message?: { is_echo?: boolean; quick_reply?: { payload?: string } } }[] }[] };
+  const parsed = body as { object?: string; entry?: { id?: string; messaging?: { sender?: { id?: string }; postback?: { payload?: string }; message?: { is_echo?: boolean; text?: string; quick_reply?: { payload?: string } } }[] }[] };
   if (parsed?.object !== "instagram" && parsed?.object !== "page") return [];
   const out: ButtonTap[] = [];
   for (const entry of parsed.entry ?? []) {
-    for (const m of entry.messaging ?? []) {
+    // DM events come as entry.messaging, or (some app setups) as changes with field "messages" / "messaging_postbacks".
+    const changes = ((entry as { changes?: { field?: string; value?: unknown }[] }).changes ?? [])
+      .filter((c) => c.field === "messages" || c.field === "messaging_postbacks")
+      .map((c) => c.value as NonNullable<typeof entry.messaging>[number]);
+    for (const m of [...(entry.messaging ?? []), ...changes]) {
       if (m.message?.is_echo) continue;
+      if (!m.sender?.id || m.sender.id === entry.id) continue;
       const payload = m.postback?.payload ?? m.message?.quick_reply?.payload;
-      if (!payload || !m.sender?.id || !(payload.startsWith(BUTTON_GET) || payload.startsWith(BUTTON_CHECK))) continue;
-      out.push({ accountId: String(entry.id ?? ""), userId: String(m.sender.id), payload });
+      if (payload && (payload.startsWith(BUTTON_GET) || payload.startsWith(BUTTON_CHECK))) {
+        out.push({ accountId: String(entry.id ?? ""), userId: String(m.sender.id), payload });
+      } else if (!payload && typeof m.message?.text === "string" && m.message.text.trim().length <= 40) {
+        // Some taps arrive as the button's words typed in the chat ("Send me the access"): the runner matches them.
+        out.push({ accountId: String(entry.id ?? ""), userId: String(m.sender.id), payload: `${BUTTON_TEXT}${m.message.text.trim()}` });
+      }
     }
   }
   return out;
+}
+
+/** The person's Instagram username, from their Instagram-scoped id (works once they message the account). */
+export async function instagramUsername(accessToken: string, userId: string, base = GRAPH): Promise<string | null> {
+  try {
+    const json = await readJson<{ username?: string }>(
+      await igFetch(`${base}/${userId}?${new URLSearchParams({ fields: "username", access_token: accessToken })}`, undefined, { ignorePause: true }),
+      "username lookup",
+    );
+    return json.username ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A short summary of a webhook's DM events, saved so the Activity page can show what Meta sent. */
+export function summariseDmWebhook(body: unknown): string | null {
+  const parsed = body as { object?: string; entry?: { messaging?: Record<string, unknown>[]; changes?: { field?: string; value?: Record<string, unknown> }[] }[] };
+  const kinds: string[] = [];
+  for (const entry of parsed?.entry ?? []) for (const m of [...(entry.messaging ?? []), ...(entry.changes ?? []).filter((c) => c.field === "messages" || c.field === "messaging_postbacks").map((c) => c.value ?? {})]) {
+    const msg = m.message as { is_echo?: boolean; text?: string; quick_reply?: unknown } | undefined;
+    kinds.push(m.postback ? "button tap" : msg?.quick_reply ? "quick reply tap" : msg?.is_echo ? "own message" : msg ? `message "${String(msg.text ?? "").slice(0, 30)}"` : Object.keys(m).filter((k) => !["sender", "recipient", "timestamp"].includes(k)).join("/") || "other");
+  }
+  return kinds.length ? `${parsed.object}: ${kinds.join(", ")}` : null;
 }
 
 /** Best effort: send the Page's DM events (button taps) to the app. Returns an error message instead of throwing. */

@@ -129,7 +129,11 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     say) get the row's `privateReply` (the normal link DM). Buttons try a button template, then a generic card, then a
     quick reply (the one that worked is saved as `metadata.buttonFormat`); if all are refused the link DM goes out the old
     way. DM events need the Page subscribed (`subscribePageMessaging`, once, `metadata.dmSubscribedAt`) and the app's
-    Instagram webhook fields `messages` + `messaging_postbacks` ticked in Meta's dashboard.
+    Instagram webhook fields `messages` + `messaging_postbacks` ticked in Meta's dashboard (Kalyan ticked both). Taps are
+    read from `entry.messaging` or `changes` (field messages / messaging_postbacks); a short typed DM that matches a button's
+    words ("Send me the access") counts as that tap, matched to the person's latest comment by username. Activity has a
+    "Button DM check" box: Page DM subscription, last DM event Meta sent (`metadata.lastDmWebhook`), last tap outcome
+    (`metadata.lastTap`). First live test (1 Jan): the button DM arrived; the tap got no answer.
   - **Instagram request limit (Meta's #4 / 17 / 613 / 80002 and the spam message):** every Meta Graph call in the app goes
     through `igFetch` (`comment-bot/src/ig-gate.ts`). It reads X-App-Usage / X-Business-Use-Case-Usage on every answer
     (saved as `metadata.igUsage` on the Instagram connection) and, on a limit answer, pauses ALL Instagram calls (reads and
