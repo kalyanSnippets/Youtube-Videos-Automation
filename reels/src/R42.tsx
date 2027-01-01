@@ -39,8 +39,8 @@ const Hook: React.FC = () => { const t = useT(); return (
   <Face a={0} b={5.95} cam={[[0, 1.55], [0.45, 1], [2.5, 1.04], [3.45, 1.07], [3.72, 1.14], [5.9, 1.2]]} label={() => "30 fps"}
     behind={<><Giant w="MUSE" at={-0.4} out={1.68} y={255} width={860} /><Giant w="FUNNY" at={1.9} out={3.4} y={255} width={930} /><Giant w="MONEY" at={5.0} out={9} y={255} width={930} /></>}
     front={<>
-      <Arc words={[["right", 0.8], ["now", 0.95]]} y={1285} size={120} bend={0.1} out={1.3} />
-      <Arc words={[["everyone", 1.1], ["is", 1.4], ["making", 1.6]]} y={1235} size={104} bend={0.1} out={2.5} />
+      <Arc words={[["right", 0.72], ["now", 0.84]]} y={1285} size={120} bend={0.1} out={1.04} />
+      <Arc words={[["everyone", 1.2], ["is", 1.4], ["making", 1.6]]} y={1235} size={104} bend={0.1} out={2.5} />
       <Arc words={[["videos", 2.25]]} y={1395} size={170} bend={0.12} out={2.62} />
       <Arc words={[["with", 2.62]]} y={1235} size={100} bend={0.1} out={3.5} />
       <Arc words={[["Meta", 2.9, "box"], ["Muse", 3.1, "box"]]} y={1395} size={190} bend={0.12} out={3.5} />
