@@ -318,6 +318,8 @@ export async function drainInstagramQueue(options: { timeBudgetMs?: number } = {
   if (!conn?.accessToken) return { platform: "INSTAGRAM", skipped: "not connected" };
   const requeued = await requeueRateLimited();
   const expired = await expireOldQueued();
+  // Answers to button taps that didn't go through: tried again every minute, even while paused.
+  await retryPendingTaps().catch((e) => console.error("[comment-bot] tap retry failed", e));
   const pausedUntil = await instagramPausedUntil();
   if (pausedUntil) return { platform: "INSTAGRAM", requeued, expired, paused: `Meta's limit, resuming at ${pausedUntil.toISOString()}` };
   const pace = await currentPace();
@@ -506,19 +508,55 @@ export async function handleInstagramButtonTaps(taps: ButtonTap[]): Promise<{ se
       if (flow.followGate && (await userFollowsAccount(auth.token, tap.userId, auth.graph)) === false) {
         await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat, true);
         result.askedToFollow++;
-        await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: "asked to follow first" } }).catch(() => undefined);
+        await noteTap(tap, row?.authorName, recheck ? "tapped I followed, but no follow yet: asked again" : "asked to follow first");
         continue;
       }
       const text = row?.privateReply || "Sorry, I couldn't find that one anymore 🙏 Please comment the keyword on the post again.";
       await sendInstagramText(auth.token, auth.senderId, tap.userId, text, auth.graph);
       if (row?.privateReply) await db.update(schema.commentReplies).set({ skipReason: "Link sent after the button tap", updatedAt: new Date() }).where(eq(schema.commentReplies.id, row.id));
       result.sent++;
-      await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: "link sent" } }).catch(() => undefined);
+      await noteTap(tap, row?.authorName, "link sent");
     } catch (error) {
       console.error("[comment-bot] button tap failed", commentId, (error as Error).message);
       result.failed++;
-      await mergeInstagramMeta({ lastTap: { at: new Date().toISOString(), outcome: `failed: ${(error as Error).message.slice(0, 200)}` } }).catch(() => undefined);
+      await noteTap(tap, undefined, `failed, trying again every minute: ${(error as Error).message.slice(0, 160)}`, true);
     }
   }
   return result;
+}
+
+type PendingTap = ButtonTap & { firstAt: string; tries: number };
+const TAP_RETRY_HOURS = 24;
+
+/** Keeps the last 10 taps (shown on Activity) and, for a failed answer, puts the tap on the retry list. */
+async function noteTap(tap: ButtonTap & { firstAt?: string; tries?: number }, who: string | null | undefined, outcome: string, failed = false): Promise<void> {
+  try {
+    const conn = await getConnection("INSTAGRAM");
+    const m = (conn?.metadata ?? {}) as { tapLog?: { at: string; who?: string; outcome: string }[]; pendingTaps?: PendingTap[] };
+    const at = new Date().toISOString();
+    const tapLog = [{ at, who: who ?? undefined, outcome }, ...(m.tapLog ?? [])].slice(0, 10);
+    let pending = (m.pendingTaps ?? []).filter((p) => !(p.userId === tap.userId && p.payload === tap.payload));
+    if (failed) {
+      const firstAt = tap.firstAt ?? at;
+      if (Date.now() - new Date(firstAt).getTime() < TAP_RETRY_HOURS * 3600_000) {
+        pending = [...pending, { accountId: tap.accountId, userId: tap.userId, payload: tap.payload, firstAt, tries: (tap.tries ?? 0) + 1 }].slice(-50);
+      }
+    }
+    await mergeInstagramMeta({ lastTap: { at, outcome }, tapLog, pendingTaps: pending });
+  } catch {
+    /* only a log */
+  }
+}
+
+/** Tries the answers to failed taps again (called every minute). */
+export async function retryPendingTaps(): Promise<number> {
+  const conn = await getConnection("INSTAGRAM");
+  const pending = (((conn?.metadata ?? {}) as { pendingTaps?: PendingTap[] }).pendingTaps ?? []);
+  if (!pending.length) return 0;
+  await mergeInstagramMeta({ pendingTaps: [] });
+  for (const tap of pending) {
+    // Each one goes back on the list by itself if it fails again (until 24 hours after the tap).
+    await handleInstagramButtonTaps([tap]);
+  }
+  return pending.length;
 }

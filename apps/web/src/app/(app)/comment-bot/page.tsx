@@ -108,6 +108,8 @@ export default async function CommentBotActivityPage() {
     dmSubscribeError?: string | null;
     lastDmWebhook?: { at: string; summary: string };
     lastTap?: { at: string; outcome: string };
+    tapLog?: { at: string; who?: string; outcome: string }[];
+    pendingTaps?: unknown[];
   };
   const publicOff = publicRepliesOffUntil(connections.find((c) => c.platform === "INSTAGRAM"));
   const usagePct = usage ? usagePercent(usage) : null;
@@ -165,7 +167,21 @@ export default async function CommentBotActivityPage() {
             Last DM event from Instagram:{" "}
             {dmMeta.lastDmWebhook ? `${indiaTime(dmMeta.lastDmWebhook.at)} (India time): ${dmMeta.lastDmWebhook.summary}` : "none yet. If someone tapped the button, Meta isn't sending DM events to the site."}
           </p>
-          <p>Last button tap: {dmMeta.lastTap ? `${indiaTime(dmMeta.lastTap.at)} (India time): ${dmMeta.lastTap.outcome}` : "none yet"}</p>
+          {dmMeta.tapLog?.length ? (
+            <div>
+              <p>Last button taps (India time):</p>
+              <ul className="mt-1 space-y-0.5">
+                {dmMeta.tapLog.map((t, i) => (
+                  <li key={i}>
+                    {indiaTime(t.at)} · {t.who ? `@${t.who}` : "someone"} · {t.outcome}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p>Last button tap: {dmMeta.lastTap ? `${indiaTime(dmMeta.lastTap.at)} (India time): ${dmMeta.lastTap.outcome}` : "none yet"}</p>
+          )}
+          {dmMeta.pendingTaps?.length ? <p>{dmMeta.pendingTaps.length} tap answer(s) didn&apos;t go through yet. The bot tries again every minute.</p> : null}
         </div>
       )}
 
