@@ -5,7 +5,7 @@
 :root{--bg:#14110E;--stone:#EAE2D4;--mute:#9C9284;--bronze:#C19A5B;--line:#2B251F}
 *{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--stone);font-family:In,sans-serif}
 #page{position:absolute;left:0;top:0;width:100%;will-change:transform}
-nav{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:28px 56px;font-size:14px;letter-spacing:.18em;text-transform:uppercase}
+nav{position:fixed;left:0;right:0;top:0;z-index:5;background:linear-gradient(var(--bg) 55%,rgba(20,17,14,0));display:flex;align-items:center;justify-content:space-between;padding:28px 56px;font-size:14px;letter-spacing:.18em;text-transform:uppercase}
 nav .logo{font-family:IS;font-size:26px;letter-spacing:.02em;text-transform:none}nav .links span{margin-left:40px;color:var(--mute)}nav .cta{border:1px solid var(--stone);padding:12px 22px;border-radius:999px}
 .hero{position:relative;height:100vh;overflow:hidden}
 #gl{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -19,8 +19,9 @@ nav .logo{font-family:IS;font-size:26px;letter-spacing:.02em;text-transform:none
 .kick{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--bronze)}
 .big{font-family:IS;font-size:92px;line-height:1;margin-top:20px;max-width:1100px}
 .big .w{opacity:.14}
-.gal{position:relative;height:900px;margin-top:70px}
-.ph{position:absolute;overflow:hidden;border-radius:4px}.ph img{width:100%;height:118%;object-fit:cover;display:block}
+.gal{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:44px;margin-top:80px;align-items:start;padding-bottom:60px}
+.ph{margin:0;will-change:transform}.ph .im{overflow:hidden;border-radius:6px;background:#1c1814;box-shadow:0 30px 60px rgba(0,0,0,.45)}.ph img{width:100%;height:116%;object-fit:cover;display:block}
+.ph figcaption{margin-top:18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}.ph figcaption span{color:var(--bronze);font-family:IS;font-size:18px;letter-spacing:0;margin-right:8px}
 .cap{position:absolute;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 .stats{display:flex;gap:120px;padding:40px 56px 80px;border-top:1px solid var(--line);margin:0 56px}
 .stats div{font-family:IS;font-size:110px}.stats span{display:block;font-family:In;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
@@ -29,7 +30,7 @@ footer{padding:80px 56px 120px;display:flex;justify-content:space-between;align-
 footer .btn{background:var(--stone);color:var(--bg);padding:22px 40px;border-radius:999px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:14px}
 @media (max-width:600px){nav{padding:20px 22px}nav .links{display:none}nav .cta{padding:9px 14px;font-size:11px}nav .logo{font-size:22px}
 .h1{left:22px;bottom:150px;font-size:76px}.side{left:22px;right:22px;top:auto;bottom:40px;width:auto;font-size:14px}.idx{left:22px;top:90px}
-.sec{padding:90px 22px 40px}.big{font-size:48px}.gal{height:760px}.stats{gap:40px;margin:0 22px;padding:30px 0}.stats div{font-size:56px}.marq{font-size:70px}footer{flex-direction:column;align-items:start;gap:30px;padding:60px 22px}footer .big{font-size:64px}}
+.sec{padding:90px 22px 40px}.big{font-size:48px}.gal{grid-template-columns:1fr 1fr;gap:16px}.ph:nth-child(3){display:none}.stats{gap:40px;margin:0 22px;padding:30px 0}.stats div{font-size:56px}.marq{font-size:70px}footer{flex-direction:column;align-items:start;gap:30px;padding:60px 22px}footer .big{font-size:64px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
 </head><body>
@@ -43,10 +44,9 @@ footer .btn{background:var(--stone);color:var(--bg);padding:22px 40px;border-rad
   <section class="sec"><div class="kick">The collection</div>
     <div class="big" id="big"></div>
     <div class="gal">
-      <div class="ph" data-s="0.25" style="left:0;top:40px;width:38%;height:560px"><img src="img/g1.jpg"></div>
-      <div class="ph" data-s="-0.15" style="left:42%;top:220px;width:24%;height:380px"><img src="img/g2.jpg"></div>
-      <div class="ph" data-s="0.45" style="left:70%;top:0;width:30%;height:470px"><img src="img/g3.jpg"></div>
-      <div class="cap" style="left:0;top:620px">Bust of a young man · c. 1520</div><div class="cap" style="left:70%;top:500px">Detail · Carrara veining</div>
+      <figure class="ph" data-s="0.10"><div class="im" style="height:560px"><img src="img/g1.jpg"></div><figcaption><span>I.</span> Bust of a young man · c. 1520</figcaption></figure>
+      <figure class="ph" data-s="-0.06" style="margin-top:90px"><div class="im" style="height:470px"><img src="img/g2.jpg"></div><figcaption><span>II.</span> Study in profile · 1534</figcaption></figure>
+      <figure class="ph" data-s="0.18" style="margin-top:30px"><div class="im" style="height:520px"><img src="img/g3.jpg"></div><figcaption><span>III.</span> Detail · Carrara veining</figcaption></figure>
     </div>
   </section>
   <div class="stats"><div id="c1">0<span>works in marble</span></div><div id="c2">0<span>centuries</span></div><div id="c3">0<span>rooms</span></div></div>
@@ -97,7 +97,7 @@ function draw(t) {
   // collection: words light up as you scroll
   const bp = clamp01((sy - vh * 0.35) / (vh * 0.6)); BW.forEach((w, i) => { w.style.opacity = STATIC ? 1 : 0.14 + 0.86 * clamp01(bp * BW.length - i); });
   // photos move at different speeds
-  PH.forEach(p => { const s = +p.dataset.s; const rel = sy - vh; p.style.transform = STATIC ? '' : `translateY(${-rel * s}px)`; p.querySelector('img').style.transform = STATIC ? '' : `translateY(${-8 + rel * 0.04}%) scale(1.06)`; });
+  if (window.GALY === undefined) window.GALY = document.querySelector('.gal').getBoundingClientRect().top + sy; PH.forEach(p => { const s = +p.dataset.s; const rel = sy - (window.GALY - vh * 0.3); p.style.transform = STATIC ? '' : `translateY(${-rel * s}px)`; p.querySelector('img').style.transform = STATIC ? '' : `translateY(${-7 + rel * 0.012}%) scale(1.04)`; });
   // counters + marquee
   const cp = STATIC ? 1 : ease(clamp01((sy - vh * 1.7) / (vh * 0.5)));
   [['c1', 212], ['c2', 4], ['c3', 40]].forEach(([id, v]) => { const e = document.getElementById(id); e.firstChild.nodeValue = Math.round(v * cp); });
