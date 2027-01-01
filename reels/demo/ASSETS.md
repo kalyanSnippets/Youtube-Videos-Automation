@@ -230,7 +230,7 @@ Notes: Wikimedia rate-limited the author lookup; put the author names from the t
 Screen recordings of public pages, captured 26 Dec 2026 with Playwright, shown in browser windows with the URL and date on screen as examples of premium design (not presented as made by us): igloo.inc, lusion.co, stripe.com (colour swatches sampled from the capture), apple.com/airpods-pro (desktop + iPhone view), gsap.com, obys.agency, reactbits.dev (home + Blur Text demo), magicui.design, ui.aceternity.com.
 The "AI slop" page (demo/r39_site/slop2.html, "ArtVerse AI") is our own illustration, labelled on screen. Recordings stay out of git (reels/public/b/).
 
-## R39 v3 (3 Jan 2027 UTC): Atelier Marbre sculpture demo
+## R39 v3 (1 Jan 2027 UTC): Atelier Marbre sculpture demo
 Replaces the real-site examples (kept only for skill 3: reactbits.dev, magicui.design, ui.aceternity.com, captured 26 Dec 2026).
 Both versions of the sculpture museum site are our own demos (demo/r39_site/marbre). 3D statue: "Marble Bust 01" by Rico Cilliers,
 Poly Haven, CC0 (https://polyhaven.com/a/marble_bust_01).
