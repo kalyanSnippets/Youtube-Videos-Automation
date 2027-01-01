@@ -195,7 +195,7 @@ const NotTool: React.FC<BP> = ({ a }) => {
   return (
     <>
       <Small at={0} y={100} size={34}>the problem is not…</Small>
-      <Tile at={T(21.6)} x={390} label="Claude"><Img src={B("claude.svg")} style={{ width: 100, height: 100 }} /></Tile>
+      <Tile at={T(21.1)} x={390} label="Claude"><Img src={B("claude.svg")} style={{ width: 100, height: 100 }} /></Tile>
       {skills && <Big at={T(23.4)} y={600} size={110} serif>the right skills</Big>}
     </>
   );
@@ -379,7 +379,7 @@ const Scroll: React.FC<BP> = ({ a }) => {
   const src: [number, number, string, [number, number][]][] = [
     [5.0, 1.0, "50% 40%", [[0, 1], [f(1.5), 1]]],
     [0.25, 0.8, "10% 90%", [[T(55.5), 1.2], [T(56.9), 1.28]]],
-    [8.85, 0.5, "50% 60%", [[T(56.9), 1.0], [T(58.8), 1.05]]],
+    [8.8, 0.28, "50% 60%", [[T(56.9), 1.0], [T(58.8), 1.05]]],
     [1.7, 1.15, "66% 40%", [[T(58.8), 1.3], [T(60.5), 1.45]]],
   ];
   const [from, rate, origin, zoom] = src[part]; const start = starts[part];
