@@ -195,8 +195,7 @@ const NotTool: React.FC<BP> = ({ a }) => {
   return (
     <>
       <Small at={0} y={100} size={34}>the problem is not…</Small>
-      <Tile at={T(21.6)} x={170} label="Claude"><Img src={B("claude.svg")} style={{ width: 100, height: 100 }} /></Tile>
-      <Tile at={T(22.5)} x={610} label="ChatGPT"><span style={{ fontSize: 90 }}>💬</span></Tile>
+      <Tile at={T(21.6)} x={390} label="Claude"><Img src={B("claude.svg")} style={{ width: 100, height: 100 }} /></Tile>
       {skills && <Big at={T(23.4)} y={600} size={110} serif>the right skills</Big>}
     </>
   );
@@ -336,17 +335,17 @@ const Check: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
   const scan = interpolate(frame, [T(41.5), T(43.0)], [0, 1], clamp);
   const phoneP = rise(frame, T(45.2), 14);
-  const deskW = interpolate(phoneP, [0, 1], [1000, 720]);
+  const deskW = interpolate(phoneP, [0, 1], [1000, 670]); const deskY = interpolate(phoneP, [0, 1], [140, 205]);
   const items: [string, number][] = [["fonts load", 43.3], ["text is readable", 43.6], ["nothing overlaps", 43.9]];
   return (
     <>
       <div style={{ position: "absolute", left: 0, right: 0, top: 40, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 44, color: "#fff", opacity: fade(frame, T(40.8)) * (1 - fade(frame, T(42.2), 8)) }}>the best part 👇</div>
-      <Win x={40} y={140} w={deskW} h={deskW * 0.6} at={0} url={URL_}><Still src="mstatic.jpg" />
+      <Win x={40} y={deskY} w={deskW} h={deskW * 0.625} at={0} url={URL_}><Still src="mstatic.jpg" />
         {frame < T(43.2) && frame >= T(41.5) && <div style={{ position: "absolute", left: 0, right: 0, top: `${scan * 100}%`, height: 6, background: "#C19A5B", boxShadow: "0 0 30px 10px rgba(193,154,91,0.6)" }} />}
       </Win>
       {frame >= T(41.5) && frame < T(43.2) && <div style={{ position: "absolute", left: 0, right: 0, top: 790, textAlign: "center", fontFamily: INTER, fontWeight: 600, fontSize: 36, color: "#C19A5B" }}>{["◐", "◓", "◑", "◒"][Math.floor(frame / 4) % 4]} reviewing before you see it…</div>}
       {frame >= T(43.2) && frame < T(44.4) && <div style={{ position: "absolute", left: 250, top: 770 }}>{items.map(([t, at]) => <div key={t} style={{ fontFamily: INTER, fontWeight: 600, fontSize: 34, color: "#eee", opacity: fade(frame, T(at), 5), marginBottom: 8 }}><span style={{ color: "#28C840" }}>✓</span> {t}</div>)}</div>}
-      {frame >= T(44.9) && <div style={{ position: "absolute", left: 800, top: 120, width: 240, height: 500, borderRadius: 42, background: "#111", border: "9px solid #2a2a2a", overflow: "hidden", opacity: phoneP, transform: `translateX(${(1 - phoneP) * 200}px)`, boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}><Rec src="premium_m.mp4" from={6} /></div>}
+      {frame >= T(44.9) && <div style={{ position: "absolute", left: 735, top: 150, width: 310, height: 515, borderRadius: 40, background: "#111", border: "9px solid #2a2a2a", overflow: "hidden", opacity: phoneP, transform: `translateX(${(1 - phoneP) * 200}px)`, boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}><Rec src="premium_m.mp4" from={6} /></div>}
       <div style={{ position: "absolute", left: 0, right: 0, top: 880, display: "flex", justifyContent: "center", gap: 70, fontFamily: INTER, fontWeight: 700, fontSize: 50, color: "#fff" }}>
         <span style={{ opacity: fade(frame, T(44.45)) }}><span style={{ color: "#28C840" }}>✓</span> Desktop</span>
         <span style={{ opacity: fade(frame, T(45.35)) }}><span style={{ color: "#28C840" }}>✓</span> Phone</span>
@@ -380,7 +379,7 @@ const Scroll: React.FC<BP> = ({ a }) => {
   const src: [number, number, string, [number, number][]][] = [
     [5.0, 1.0, "50% 40%", [[0, 1], [f(1.5), 1]]],
     [0.25, 0.8, "10% 90%", [[T(55.5), 1.2], [T(56.9), 1.28]]],
-    [7.9, 0.8, "50% 50%", [[T(56.9), 1.02], [T(58.8), 1.08]]],
+    [8.85, 0.5, "50% 60%", [[T(56.9), 1.0], [T(58.8), 1.05]]],
     [1.7, 1.15, "66% 40%", [[T(58.8), 1.3], [T(60.5), 1.45]]],
   ];
   const [from, rate, origin, zoom] = src[part]; const start = starts[part];
@@ -541,7 +540,7 @@ const Shot: React.FC<{ s: Seg }> = ({ s }) => {
   );
 };
 
-const chunks = chunkWords(D.words, 5, 30);
+const chunks = chunkWords(D.words.filter((w) => !(w.s >= 21.9 && w.s < 23.2)), 5, 30);
 const Captions: React.FC = () => {
   const t = useCurrentFrame() / FPS;
   if (t >= 76.3) return null;
