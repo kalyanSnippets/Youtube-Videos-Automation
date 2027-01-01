@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atelier Marbre</title>
+<style>
+@font-face{font-family:IS;src:url(fonts/InstrumentSerif-400-normal.ttf)}@font-face{font-family:IS;font-style:italic;src:url(fonts/InstrumentSerif-400-italic.ttf)}
+@font-face{font-family:In;src:url(fonts/Inter-400-normal.woff2)}@font-face{font-family:In;font-weight:500;src:url(fonts/Inter-500-normal.woff2)}@font-face{font-family:In;font-weight:600;src:url(fonts/Inter-600-normal.woff2)}
+:root{--bg:#14110E;--stone:#EAE2D4;--mute:#9C9284;--bronze:#C19A5B;--line:#2B251F}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--stone);font-family:In,sans-serif}
+#page{position:absolute;left:0;top:0;width:100%;will-change:transform}
+nav{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:28px 56px;font-size:14px;letter-spacing:.18em;text-transform:uppercase}
+nav .logo{font-family:IS;font-size:26px;letter-spacing:.02em;text-transform:none}nav .links span{margin-left:40px;color:var(--mute)}nav .cta{border:1px solid var(--stone);padding:12px 22px;border-radius:999px}
+.hero{position:relative;height:100vh;overflow:hidden}
+#gl{position:absolute;left:0;top:0;width:100%;height:100%}
+.h1{position:absolute;left:56px;bottom:90px;font-family:IS;font-size:168px;line-height:.9;letter-spacing:-.02em;z-index:2}
+.h1 i{color:var(--bronze)}
+.w{display:inline-block;margin-right:.18em}
+.side{position:absolute;right:56px;top:130px;width:300px;font-size:16px;line-height:1.6;color:var(--mute);z-index:2}
+.side b{display:block;color:var(--stone);font-weight:500;letter-spacing:.18em;text-transform:uppercase;font-size:12px;margin-bottom:12px}
+.idx{position:absolute;left:56px;top:130px;font-size:12px;letter-spacing:.24em;color:var(--mute);z-index:2}
+.sec{padding:140px 56px 60px;position:relative}
+.kick{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--bronze)}
+.big{font-family:IS;font-size:92px;line-height:1;margin-top:20px;max-width:1100px}
+.big .w{opacity:.14}
+.gal{position:relative;height:900px;margin-top:70px}
+.ph{position:absolute;overflow:hidden;border-radius:4px}.ph img{width:100%;height:118%;object-fit:cover;display:block}
+.cap{position:absolute;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.stats{display:flex;gap:120px;padding:40px 56px 80px;border-top:1px solid var(--line);margin:0 56px}
+.stats div{font-family:IS;font-size:110px}.stats span{display:block;font-family:In;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.marq{white-space:nowrap;font-family:IS;font-style:italic;font-size:120px;color:transparent;-webkit-text-stroke:1px #6b5f50;padding:30px 0}
+footer{padding:80px 56px 120px;display:flex;justify-content:space-between;align-items:end}footer .big{font-size:120px}
+footer .btn{background:var(--stone);color:var(--bg);padding:22px 40px;border-radius:999px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:14px}
+@media (max-width:600px){nav{padding:20px 22px}nav .links{display:none}nav .cta{padding:9px 14px;font-size:11px}nav .logo{font-size:22px}
+.h1{left:22px;bottom:150px;font-size:76px}.side{left:22px;right:22px;top:auto;bottom:40px;width:auto;font-size:14px}.idx{left:22px;top:90px}
+.sec{padding:90px 22px 40px}.big{font-size:48px}.gal{height:760px}.stats{gap:40px;margin:0 22px;padding:30px 0}.stats div{font-size:56px}.marq{font-size:70px}footer{flex-direction:column;align-items:start;gap:30px;padding:60px 22px}footer .big{font-size:64px}}
+</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+</head><body>
+<nav><div class="logo">Atelier Marbre</div><div class="links"><span>Collection</span><span>Exhibitions</span><span>Visit</span></div><div class="cta">Book a visit</div></nav>
+<div id="page">
+  <section class="hero"><canvas id="gl"></canvas>
+    <div class="idx">N° 01 — MARBLE, FLORENCE</div>
+    <div class="h1" id="h1"><span class="w">The</span><span class="w">art</span><span class="w">of</span><br><span class="w"><i>stillness.</i></span></div>
+    <div class="side" id="side"><b>Est. 1902</b>A private museum of Renaissance marble. Forty rooms, one quiet light, and the hands that carved them.</div>
+  </section>
+  <section class="sec"><div class="kick">The collection</div>
+    <div class="big" id="big"></div>
+    <div class="gal">
+      <div class="ph" data-s="0.25" style="left:0;top:40px;width:38%;height:560px"><img src="img/g1.jpg"></div>
+      <div class="ph" data-s="-0.15" style="left:42%;top:220px;width:24%;height:380px"><img src="img/g2.jpg"></div>
+      <div class="ph" data-s="0.45" style="left:70%;top:0;width:30%;height:470px"><img src="img/g3.jpg"></div>
+      <div class="cap" style="left:0;top:620px">Bust of a young man · c. 1520</div><div class="cap" style="left:70%;top:500px">Detail · Carrara veining</div>
+    </div>
+  </section>
+  <div class="stats"><div id="c1">0<span>works in marble</span></div><div id="c2">0<span>centuries</span></div><div id="c3">0<span>rooms</span></div></div>
+  <div class="marq" id="marq">Carrara · Pietrasanta · Florence · Rome · Carrara · Pietrasanta · Florence · Rome ·</div>
+  <footer><div class="big">Come see it <i style="color:var(--bronze)">in person.</i></div><div class="btn">Book a visit</div></footer>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const Q = new URLSearchParams(location.search); const STATIC = Q.has('static'); const MOBILE = document.documentElement.clientWidth < 600;
+const big = document.getElementById('big');
+'Every piece here was cut by hand, from one block, with no second chance.'.split(' ').forEach(w => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; big.appendChild(s); });
+const cv = document.getElementById('gl');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(innerWidth, innerHeight, false);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = null;
+const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.25;
+const cam = new THREE.PerspectiveCamera(MOBILE ? 38 : 30, innerWidth / innerHeight, 0.01, 10);
+const key = new THREE.SpotLight(0xffe2b8, 14, 0, 0.5, 0.6); key.position.set(1.0, 1.4, 1.2); scene.add(key); scene.add(key.target);
+const rim = new THREE.DirectionalLight(0x9fb4ff, 1.4); rim.position.set(-1.2, 0.8, -1.0); scene.add(rim);
+const fill = new THREE.HemisphereLight(0x3a3026, 0x0a0806, 0.6); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64), new THREE.MeshStandardMaterial({ color: 0x1c1814, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.03;
+let bust = null; const pivot = new THREE.Group(); scene.add(pivot);
+new GLTFLoader().load('bust/marble_bust_01_2k.gltf', g => { bust = g.scene; bust.traverse(o => { if (o.isMesh) { o.material.envMapIntensity = 0.45; o.material.roughness = 1.0; } }); pivot.add(bust); window.READY = true; draw(window.__t || 0); });
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const H1 = [...document.querySelectorAll('#h1 .w')]; const BW = [...document.querySelectorAll('#big .w')]; const PH = [...document.querySelectorAll('.ph')];
+function draw(t) {
+  window.__t = t;
+  const A = STATIC ? 99 : t;
+  // hero: words appear one by one
+  H1.forEach((w, i) => { const p = ease(clamp01((A - 0.3 - i * 0.28) / 0.7)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 60}px)`; w.style.filter = `blur(${(1 - p) * 12}px)`; });
+  const sp = ease(clamp01((A - 1.6) / 0.8)); document.getElementById('side').style.opacity = sp;
+  // statue: rises, then turns towards you, follows a soft cursor
+  const rise = STATIC ? 1 : ease(clamp01((t - 0.1) / 1.6));
+  const turn = STATIC ? 0.55 : ease(clamp01((t - 1.8) / 2.6));
+  const ang = THREE.MathUtils.degToRad(-75 + 75 * turn + (STATIC ? 0 : Math.sin(t * 0.9) * 3 * turn));
+  pivot.rotation.y = ang; pivot.position.y = -0.08 * (1 - rise);
+  key.intensity = 14 * (0.15 + 0.85 * rise);
+  // scroll (virtual), starts at 5 s
+  const vh = innerHeight; const maxY = document.getElementById('page').scrollHeight - vh;
+  const sy = STATIC ? 0 : Math.min(maxY, maxY * ease(clamp01((t - 5.2) / 7.5)));
+  document.getElementById('page').style.transform = `translateY(${-sy}px)`;
+  // statue parallax (moves slower than page) + camera
+  const cx = MOBILE ? 0 : -0.16; cam.position.set(cx + Math.sin(ang) * 0.02, (MOBILE ? 0.2 : 0.25) + sy / vh * 0.18, MOBILE ? 1.6 : 1.32); cam.lookAt(cx, (MOBILE ? 0.13 : 0.22) + sy / vh * 0.18, 0);
+  cv.style.transform = `translateY(${sy * 0.55}px)`; cv.style.opacity = 1 - clamp01((sy / vh - 0.35) * 1.6);
+  // collection: words light up as you scroll
+  const bp = clamp01((sy - vh * 0.35) / (vh * 0.6)); BW.forEach((w, i) => { w.style.opacity = STATIC ? 1 : 0.14 + 0.86 * clamp01(bp * BW.length - i); });
+  // photos move at different speeds
+  PH.forEach(p => { const s = +p.dataset.s; const rel = sy - vh; p.style.transform = STATIC ? '' : `translateY(${-rel * s}px)`; p.querySelector('img').style.transform = STATIC ? '' : `translateY(${-8 + rel * 0.04}%) scale(1.06)`; });
+  // counters + marquee
+  const cp = STATIC ? 1 : ease(clamp01((sy - vh * 1.7) / (vh * 0.5)));
+  [['c1', 212], ['c2', 4], ['c3', 40]].forEach(([id, v]) => { const e = document.getElementById(id); e.firstChild.nodeValue = Math.round(v * cp); });
+  document.getElementById('marq').style.transform = `translateX(${-(STATIC ? 0 : t * 60)}px)`;
+  R.render(scene, cam);
+}
+window.draw = draw; draw(0);
+if (Q.has('live')) { const t0 = performance.now(); const loop = () => { draw((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop(); }
+if (Q.has('shot')) { const a = +Q.get('shot'); window.shot = () => { document.body.querySelectorAll('nav,.h1,.side,.idx').forEach(e => e.style.display = 'none'); pivot.rotation.y = THREE.MathUtils.degToRad(a); cam.position.set(Math.sin(0) * 0.6, +Q.get('cy') || 0.32, +Q.get('cz') || 0.55); cam.lookAt(0, +Q.get('ly') || 0.32, 0); key.position.set(+Q.get('kx') || 0.8, 1.2, 1.0); R.render(scene, cam); }; }
+</script></body></html>

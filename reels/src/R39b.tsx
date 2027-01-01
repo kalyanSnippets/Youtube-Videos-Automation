@@ -5,7 +5,8 @@ import face from "../public/r/r39_face.json";
 import { f, FPS, INTER, MONO, Music, ReelData, Sfx, chunkWords, activeChunk } from "./lib";
 import { clamp } from "./split";
 
-/* Reel 39b (v2): the premium examples are real award-level sites captured 26 Dec 2026 and credited on screen; the AI-slop page is our own illustration.
+/* Reel 39b (v3): one demo site, "Atelier Marbre", built twice from the same brief: a plain-AI version and a premium version
+   (three.js + a CC0 Poly Haven marble bust scan). Skill 3 shows real free animation libraries, captured 26 Dec 2026.
    Reel 39: "One prompt, two websites: 3 skills that make Claude's sites look premium". Style: ref-dark-showcase.
    Pure black graphics y 0-1150, speaker below with a 120 px fade, lowercase captions on the black, numbered skill list,
    section titles, real browser windows. The two websites are our own demo pages (an "AI slop" page and the "Atelier Nord"
@@ -120,20 +121,21 @@ const SlopWall: React.FC<{ at: number; dim?: number }> = ({ at, dim = 1 }) => {
 };
 
 /* ---------- beats (times = seconds on the 83.0 s cut) ---------- */
+const URL_ = "ateliermarbre.art";
 const Hook: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
   const tilt = (s: number) => interpolate(frame, [T(1.6), T(2.4)], [s * 18, s * 8], { ...clamp, easing: out });
   return (
     <>
-      <Prompt at={0} y={60} text="Build a website for an art gallery" tAt={2} press={T(0.95)} />
+      <Prompt at={0} y={60} text="Build a website for a marble museum" tAt={2} press={T(0.95)} />
       <Small at={T(1.0)} y={200}>one prompt</Small>
       <div style={{ position: "absolute", inset: 0, perspective: 1600 }}>
-        <Win x={30} y={300} w={500} h={360} at={T(1.6)} url="artverse-ai.app" style={{ transform: `rotateY(${tilt(1)}deg)` }}><Rec src="slop2.mp4" from={0.2} /></Win>
-        <Win x={550} y={300} w={500} h={360} at={T(1.8)} url="igloo.inc" glow="rgba(180,200,255,0.25)" style={{ transform: `rotateY(${tilt(-1)}deg)` }}><Rec src="igloo_seq.mp4" from={0.5} /></Win>
+        <Win x={30} y={300} w={500} h={360} at={T(1.6)} url={URL_} style={{ transform: `rotateY(${tilt(1)}deg)` }}><Rec src="mslop.mp4" from={0.1} /></Win>
+        <Win x={550} y={300} w={500} h={360} at={T(1.8)} url={URL_} glow="rgba(193,154,91,0.25)" style={{ transform: `rotateY(${tilt(-1)}deg)` }}><Rec src="premium.mp4" from={2.6} /></Win>
       </div>
-      <Tag at={T(1.6)} x={70} y={690} text="AI slop · illustration" real={false} />
-      <Tag at={T(1.8)} x={590} y={690} text="real site · igloo.inc" />
-      <Small at={T(1.8)} y={790}>two websites</Small>
+      <Tag at={T(1.6)} x={70} y={690} text="plain AI" real={false} />
+      <Tag at={T(1.8)} x={590} y={690} text="AI + 3 skills" />
+      <Small at={T(1.8)} y={790}>two websites · same museum</Small>
     </>
   );
 };
@@ -142,26 +144,19 @@ const Ugly: React.FC<BP> = ({ a }) => {
   const wall = frame >= T(3.85);
   return (
     <>
-      {!wall && <><Win x={40} y={100} w={1000} h={680} at={0} url="artverse-ai.app" zoom={[[0, 1], [T(3.0), 1], [T(3.8), 1.45]]} origin="50% 18%" glow="rgba(124,58,237,0.35)"><Rec src="slop2.mp4" from={0.1} rate={0.6} /></Win>
-        <Tag at={0} x={60} y={810} text="typical AI-made page · our illustration" real={false} /></>}
+      {!wall && <><Win x={40} y={100} w={1000} h={680} at={0} url={URL_} zoom={[[0, 1], [T(3.0), 1], [T(3.8), 1.45]]} origin="50% 22%" glow="rgba(124,58,237,0.35)"><Rec src="mslop.mp4" from={0.05} rate={0.5} /></Win>
+        <Tag at={0} x={60} y={810} text="plain AI · our demo" real={false} /></>}
       {wall && <><SlopWall at={T(3.85)} dim={0.35} /><Big at={T(3.9)} y={380} size={170} color="rgba(255,255,255,0.92)">AI slop</Big></>}
     </>
   );
 };
 const Premium: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
-  const sw = interpolate(frame, [T(7.4), T(7.9)], [0, 1], { ...clamp, easing: ease });
   return (
     <>
-      <div style={{ position: "absolute", inset: 0, transform: `translateX(${-sw * 1100}px)`, opacity: 1 - sw * 0.6 }}>
-        <Win x={40} y={90} w={1000} h={680} at={0} url="igloo.inc" zoom={[[0, 1], [T(7.4), 1.12]]} glow="rgba(180,200,255,0.25)"><Rec src="igloo_seq.mp4" from={2.0} /></Win>
-        <Tag at={0} x={60} y={800} text={`real site · igloo.inc · ${CAP}`} />
-      </div>
+      <Win x={40} y={90} w={1000} h={680} at={0} url={URL_} zoom={[[0, 1], [f(4.25), 1.1]]} origin="60% 35%" glow="rgba(193,154,91,0.28)"><Rec src="premium.mp4" from={0} /></Win>
+      <Tag at={0} x={60} y={800} text="AI + 3 skills · our demo · real 3D marble scan" />
       {frame >= T(6.5) && frame < T(7.6) && <div style={{ position: "absolute", left: 300, top: 330, width: 480, height: 170, borderRadius: 30, background: "rgba(0,0,0,0.72)", opacity: fade(frame, T(6.5), 6) }}><Big at={T(6.55)} y={20} size={120} serif>₹ lakhs?</Big></div>}
-      {frame >= T(7.4) && <div style={{ position: "absolute", inset: 0, transform: `translateX(${(1 - sw) * 1100}px)` }}>
-        <Win x={40} y={90} w={1000} h={680} at={T(7.4)} url="lusion.co" zoom={[[T(7.4), 1.08], [T(9.1), 1]]} glow="rgba(80,90,255,0.25)"><Rec src="lusion_seq.mp4" from={3.0} /></Win>
-        <Tag at={T(7.5)} x={60} y={800} text={`real site · lusion.co · ${CAP}`} />
-      </div>}
       <Small at={T(8.0)} y={880} size={40}>a proper premium website</Small>
     </>
   );
@@ -245,22 +240,22 @@ const Section: React.FC<BP & { n: number; word: string; prompt?: string; pAt?: n
 };
 const Fonts: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
-  const cols: [string, string][] = [["#FF9A1A", "orange"], ["#F27ADB", "pink"], ["#533AFD", "violet"], ["#0A2540", "navy"]];
+  const cols: [string, string][] = [["#14110E", "ink"], ["#EAE2D4", "marble"], ["#C19A5B", "bronze"], ["#9C9284", "stone"]];
   return (
     <>
       <Small at={0} y={30} size={34}>same request · same prompt</Small>
-      <Win x={40} y={100} w={1000} h={620} at={0} url="stripe.com" zoom={[[T(38.4), 1], [T(39.1), 1.55], [T(39.8), 1.55], [T(40.5), 1.25]]} origin="12% 30%" glow="rgba(255,120,200,0.2)"><Rec src="stripe.mp4" from={0.2} rate={0.5} /></Win>
-      <Tag at={0} x={60} y={740} text={`real site · stripe.com · ${CAP}`} />
-      {frame >= T(38.6) && <div style={{ position: "absolute", left: 640, top: 160, padding: "14px 26px", borderRadius: 18, background: "rgba(0,0,0,0.8)", border: `1px solid ${LINE}`, opacity: fade(frame, T(38.6)), transform: `scale(${0.8 + 0.2 * rise(frame, T(38.6), 10)})` }}>
-        <span style={{ fontFamily: INTER, fontWeight: 700, fontSize: 64, color: "#fff" }}>Aa</span><span style={{ fontFamily: INTER, fontSize: 26, color: GREY, marginLeft: 14 }}>proper fonts</span>
+      <Win x={40} y={100} w={1000} h={620} at={0} url={URL_} zoom={[[T(38.4), 1], [T(39.1), 1.5], [T(39.8), 1.5], [T(40.5), 1.25]]} origin="2% 62%" glow="rgba(193,154,91,0.2)"><Still src="mstatic.jpg" /></Win>
+      <Tag at={0} x={60} y={740} text="skill 1 · Designer" />
+      {frame >= T(38.6) && <div style={{ position: "absolute", left: 600, top: 150, padding: "14px 26px", borderRadius: 18, background: "rgba(0,0,0,0.82)", border: `1px solid ${LINE}`, opacity: fade(frame, T(38.6)), transform: `scale(${0.8 + 0.2 * rise(frame, T(38.6), 10)})` }}>
+        <span style={{ fontFamily: SERIF, fontSize: 70, color: "#EAE2D4" }}>Aa</span><span style={{ fontFamily: INTER, fontSize: 24, color: GREY, marginLeft: 14 }}>Instrument Serif + Inter</span>
       </div>}
       <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 34 }}>
         {cols.map(([c, l], i) => {
           const at = T(39.3 + i * 0.12); const p = rise(frame, at, 10);
-          return <div key={c} style={{ textAlign: "center", opacity: frame < at ? 0 : p, transform: `scale(${0.6 + 0.4 * p})` }}><div style={{ width: 110, height: 110, borderRadius: "50%", background: c, border: "2px solid #333" }} /><div style={{ fontFamily: MONO, fontSize: 22, color: GREY, marginTop: 8 }}>{c}</div></div>;
+          return <div key={c} style={{ textAlign: "center", opacity: frame < at ? 0 : p, transform: `scale(${0.6 + 0.4 * p})` }}><div style={{ width: 110, height: 110, borderRadius: "50%", background: c, border: "2px solid #444" }} /><div style={{ fontFamily: MONO, fontSize: 22, color: GREY, marginTop: 8 }}>{l}</div></div>;
         })}
       </div>
-      <Small at={T(39.6)} y={930} size={28}>colours sampled from the page</Small>
+      <Small at={T(39.6)} y={930} size={28}>colours picked for a marble museum</Small>
     </>
   );
 };
@@ -269,11 +264,10 @@ const Check: React.FC<BP> = ({ a }) => {
   return (
     <>
       <Small at={0} y={60} size={32}>checks its own work before you see it</Small>
-      <Win x={30} y={150} w={740} h={480} at={0} url="apple.com/airpods-pro" zoom={[[T(43.8), 1], [T(44.6), 1.08]]}><Rec src="apple.mp4" from={0.3} /></Win>
+      <Win x={30} y={150} w={740} h={480} at={0} url={URL_} zoom={[[T(43.8), 1], [T(44.6), 1.06]]}><Still src="mstatic.jpg" /></Win>
       <div style={{ position: "absolute", left: 790, top: 120, width: 260, height: 560, borderRadius: 44, background: "#111", border: "10px solid #2a2a2a", overflow: "hidden", opacity: fade(frame, T(44.0)), transform: `translateY(${(1 - rise(frame, T(44.0))) * 60}px)`, boxShadow: "0 30px 80px rgba(0,0,0,0.8)" }}>
-        <Rec src="apple_m.mp4" from={0.3} />
+        <Rec src="premium_m.mp4" from={6} />
       </div>
-      <Tag at={0} x={50} y={660} text={`real site · apple.com · ${CAP}`} />
       <div style={{ position: "absolute", left: 0, right: 0, top: 790, display: "flex", justifyContent: "center", gap: 60, fontFamily: INTER, fontWeight: 700, fontSize: 50, color: "#fff" }}>
         <span style={{ opacity: fade(frame, T(44.5)) }}><span style={{ color: "#28C840" }}>✓</span> Desktop</span>
         <span style={{ opacity: fade(frame, T(45.4)) }}><span style={{ color: "#28C840" }}>✓</span> Phone</span>
@@ -286,8 +280,8 @@ const NoWow: React.FC<BP> = ({ a }) => {
   const flat = interpolate(frame, [T(48.3), T(48.9)], [0, 1], clamp);
   return (
     <>
-      <Win x={90} y={110} w={900} h={580} at={0} url="stripe.com" style={{ filter: `saturate(${1 - 0.6 * flat}) brightness(${1 - 0.25 * flat})` }}><Still src="stripe_still.jpg" /></Win>
-      <Tag at={0} x={110} y={710} text="⏸ paused frame · no motion" real={false} />
+      <Win x={90} y={110} w={900} h={580} at={0} url={URL_} style={{ filter: `saturate(${1 - 0.6 * flat}) brightness(${1 - 0.25 * flat})` }}><Still src="mstatic.jpg" /></Win>
+      <Tag at={0} x={110} y={710} text="skill 1 only · nothing moves yet" real={false} />
       <Small at={T(46.8)} y={800} size={44}>beautiful… but it doesn't move</Small>
       <Small at={T(48.6)} y={870} size={44}>no wow factor yet 😐</Small>
     </>
@@ -297,16 +291,18 @@ const Scroll: React.FC<BP> = ({ a }) => {
   const frame = useCurrentFrame(); const T = T0(a);
   /* voice: words appear (55.7), photos move at different speeds (57.1), the statue turns towards you (59.2) */
   const part = frame >= T(59.0) ? 2 : frame >= T(57.0) ? 1 : 0;
-  const start = [0, T(57.0), T(59.0)][part];
-  const clip = [["gsap.mp4", 1.4, "gsap.com", "50% 0%"], ["obys.mp4", 2.0, "obys.agency", "50% 50%"], ["igloo_seq.mp4", 4.0, "igloo.inc", "50% 50%"]][part] as [string, number, string, string];
-  const labels = ["words appear one by one", "photos move at different speeds", "the 3D scene turns as you scroll"];
-  const zoom: [number, number][] = part === 1 ? [[start, 1.6], [start + 60, 1.75]] : [[start, 1.05], [start + 60, 1.15]];
+  const start = [T(54.5), T(57.0), T(59.0)][part];
+  const from = [0.0, 7.2, 1.6][part];
+  const rate = [0.8, 0.9, 1.1][part];
+  const labels = ["words appear one by one", "photos move at different speeds", "the statue turns towards you"];
+  const zoom: [number, number][] = [[[start, 1.35], [start + 60, 1.45]], [[start, 1.05], [start + 60, 1.12]], [[start, 1.25], [start + 60, 1.4]]][part] as [number, number][];
+  const origin = ["0% 85%", "50% 50%", "62% 30%"][part];
   return (
     <>
-      <Win key={part} x={40} y={110} w={1000} h={660} at={start} url={clip[2]} zoom={zoom} origin={part === 1 ? "50% 50%" : "40% 30%"} glow="rgba(255,255,255,0.12)">
-        <Sequence from={start} layout="none"><Rec src={clip[0]} from={clip[1]} pos={clip[3]} /></Sequence>
+      <Win key={part} x={40} y={110} w={1000} h={660} at={part === 0 ? 0 : start} url={URL_} zoom={zoom} origin={origin} glow="rgba(193,154,91,0.2)">
+        <Sequence from={start} layout="none"><Rec src="premium.mp4" from={from} rate={rate} /></Sequence>
       </Win>
-      <Tag key={`t${part}`} at={start} x={60} y={790} text={`real site · ${clip[2]} · ${CAP}`} />
+      <Tag key={`t${part}`} at={start} x={60} y={790} text="skill 2 · Animator" />
       <div key={`l${part}`} style={{ position: "absolute", left: 0, right: 0, top: 870, textAlign: "center", fontFamily: INTER, fontWeight: 700, fontSize: 46, color: "#fff", opacity: fade(frame, start, 6) }}>{labels[part]}</div>
     </>
   );
@@ -409,11 +405,11 @@ const SEGS: Seg[] = [
   { a: 12.2, b: 20.35, C: Same },
   { a: 20.35, b: 25.9, C: NotTool },
   { a: 25.9, b: 32.4, C: Tree },
-  { a: 32.4, b: 35.9, C: (p) => <Section {...p} n={1} word="Designer" prompt="Build a website for an art gallery" pAt={34.0} bg="stripe.mp4" /> },
+  { a: 32.4, b: 35.9, C: (p) => <Section {...p} n={1} word="Designer" prompt="Build a website for a marble museum" pAt={34.0} bg="premium.mp4" bgFrom={2} /> },
   { a: 35.9, b: 40.6, C: Fonts },
   { a: 40.6, b: 45.75, C: Check },
   { a: 45.75, b: 49.8, C: NoWow },
-  { a: 49.8, b: 54.0, C: (p) => <Section {...p} n={2} word="Animator" bg="gsap.mp4" /> },
+  { a: 49.8, b: 54.0, C: (p) => <Section {...p} n={2} word="Animator" bg="premium.mp4" bgFrom={6} /> },
   { a: 54.0, b: 60.5, C: Scroll },
   { a: 60.5, b: 64.4, C: Time },
   { a: 64.4, b: 67.5, C: (p) => <Section {...p} n={3} word="Library" bg="reactbits.mp4" bgFrom={1} /> },
