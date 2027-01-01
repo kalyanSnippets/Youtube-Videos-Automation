@@ -102,6 +102,9 @@ export async function saveTemplates(_prev: TemplatesFormState, form: FormData): 
         buttonLabel: String(form.get("igButtonLabel") ?? ""),
         followAsk: String(form.get("igFollowAsk") ?? ""),
         followedLabel: String(form.get("igFollowedLabel") ?? ""),
+        profileLabel: String(form.get("igProfileLabel") ?? ""),
+        linkText: String(form.get("igLinkText") ?? ""),
+        linkLabel: String(form.get("igLinkLabel") ?? ""),
       },
     });
     if (!templates.igDm.includes("{prompt}")) {

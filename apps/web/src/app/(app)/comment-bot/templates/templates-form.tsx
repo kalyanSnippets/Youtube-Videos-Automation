@@ -127,7 +127,19 @@ export function TemplatesForm({ initial }: { initial: ReplyTemplates }) {
               <span className="text-xs text-text-dim">Button under it (up to 20 characters)</span>
               <input name="igFollowedLabel" maxLength={20} value={t.igButton.followedLabel} onChange={(e) => set({ igButton: { ...t.igButton, followedLabel: e.target.value } })} className={inputClass} />
             </label>
-            <p className="text-xs text-text-dim">After the tap, they get the DM below (with the link).</p>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-text-dim">Button that opens your profile (up to 20 characters)</span>
+              <input name="igProfileLabel" maxLength={20} value={t.igButton.profileLabel} onChange={(e) => set({ igButton: { ...t.igButton, profileLabel: e.target.value } })} className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-text-dim">Message with the link (the link is a button under it)</span>
+              <textarea name="igLinkText" value={t.igButton.linkText} onChange={(e) => set({ igButton: { ...t.igButton, linkText: e.target.value } })} rows={2} className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-text-dim">Link button (up to 20 characters)</span>
+              <input name="igLinkLabel" maxLength={20} value={t.igButton.linkLabel} onChange={(e) => set({ igButton: { ...t.igButton, linkLabel: e.target.value } })} className={inputClass} />
+            </label>
+            <p className="text-xs text-text-dim">If the DM below has more than a link (a pasted prompt), it is sent as it is instead.</p>
           </fieldset>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Instagram DM (the prompt)</span>
@@ -193,9 +205,10 @@ export function TemplatesForm({ initial }: { initial: ReplyTemplates }) {
           <Preview label="Instagram public reply" text={previews.igPublic} />
           {t.igButton.enabled && <Preview label="First DM" text={`${fillButtonText(t.igButton.opener, { name: "ravi", account: "ai_with_kalyan" })}\n\n[ ${t.igButton.buttonLabel} ]`} />}
           {t.igButton.enabled && t.igButton.followGate && (
-            <Preview label="If they don't follow yet" text={`${fillButtonText(t.igButton.followAsk, { name: "ravi", account: "ai_with_kalyan" })}\n\n[ ${t.igButton.followedLabel} ]`} />
+            <Preview label="If they don't follow yet" text={`${fillButtonText(t.igButton.followAsk, { name: "ravi", account: "ai_with_kalyan" })}\n\n[ ${t.igButton.profileLabel} ]\n[ ${t.igButton.followedLabel} ]`} />
           )}
-          <Preview label={t.igButton.enabled ? "After the tap" : "Instagram DM"} text={previews.igDm} />
+          {t.igButton.enabled && <Preview label="After the tap" text={`${fillButtonText(t.igButton.linkText, { name: "ravi", account: "ai_with_kalyan" })}\n\n[ ${t.igButton.linkLabel} ]`} />}
+          <Preview label={t.igButton.enabled ? "DM with the link (when it has more than a link)" : "Instagram DM"} text={previews.igDm} />
           <Preview label="YouTube reply" text={previews.yt} />
           <p className="text-xs text-text-dim pt-2">@ravi comments “nice content!”:</p>
           <Preview label="Reply (Instagram and YouTube)" text={previews.general} />

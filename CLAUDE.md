@@ -138,7 +138,10 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     link) pass `ignorePause`: the person asked, so they go out even while the bot is paused. A failed answer goes on
     `metadata.pendingTaps` and `retryPendingTaps` (start of every `drainInstagramQueue`) tries it each minute for 24 h;
     the last 10 taps are `metadata.tapLog`, listed in the check box. First real viewer (sar.guna_, 1 Jan) got the follow
-    ask; their next taps got no answer (most likely the 368 DM block), hence the retry.
+    ask; their next taps got no answer (most likely the 368 DM block), hence the retry. Matched to a ManyChat creator's
+    flow Kalyan showed: the follow ask has two buttons ("Visit Profile" web_url to instagram.com/<account>, "I'm following
+    ✅" postback) and repeats the same text; the link goes out as `linkText` with a web_url button (`linkLabel`, first URL
+    of the row's privateReply) when the DM is mostly the link, else the full DM as text (`DmButton` in instagram.ts).
   - **Instagram request limit (Meta's #4 / 17 / 613 / 80002 and the spam message):** every Meta Graph call in the app goes
     through `igFetch` (`comment-bot/src/ig-gate.ts`). It reads X-App-Usage / X-Business-Use-Case-Usage on every answer
     (saved as `metadata.igUsage` on the Instagram connection) and, on a limit answer, pauses ALL Instagram calls (reads and

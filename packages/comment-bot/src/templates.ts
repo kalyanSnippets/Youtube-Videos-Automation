@@ -55,6 +55,12 @@ export interface IgButtonFlow {
   followAsk: string;
   /** The button under followAsk. */
   followedLabel: string;
+  /** The second button under followAsk, which opens the Instagram profile. */
+  profileLabel: string;
+  /** The message with the link (the link itself is a button under it). {name}, {account}. */
+  linkText: string;
+  /** The button that opens the link. */
+  linkLabel: string;
 }
 
 export const DEFAULT_IG_BUTTON: IgButtonFlow = {
@@ -62,8 +68,11 @@ export const DEFAULT_IG_BUTTON: IgButtonFlow = {
   followGate: true,
   opener: "Hey {name}! 👋 Thanks for the comment. Tap the button below and I'll send it to you right away.",
   buttonLabel: "Send me the access",
-  followAsk: "Almost there, {name}! 🙌 This one is for my followers. Follow {account} and then tap the button below.",
-  followedLabel: "I followed ✅",
+  followAsk: "Almost there, {name}! 🙌 This one is for my followers. Visit my profile, tap Follow, then tap \"I'm following\" below.",
+  followedLabel: "I'm following ✅",
+  profileLabel: "Visit Profile",
+  linkText: "Here you go, {name}! 🙌 Thanks for following. Here's the promised link ⬇️",
+  linkLabel: "Open it here",
 };
 
 /** Sent when they tap "I followed" but Instagram doesn't show the follow yet. */
@@ -86,6 +95,9 @@ function normaliseButton(raw: unknown): IgButtonFlow {
     buttonLabel: text(r.buttonLabel, DEFAULT_IG_BUTTON.buttonLabel, 20),
     followAsk: text(r.followAsk, DEFAULT_IG_BUTTON.followAsk, 600),
     followedLabel: text(r.followedLabel, DEFAULT_IG_BUTTON.followedLabel, 20),
+    profileLabel: text(r.profileLabel, DEFAULT_IG_BUTTON.profileLabel, 20),
+    linkText: text(r.linkText, DEFAULT_IG_BUTTON.linkText, 600),
+    linkLabel: text(r.linkLabel, DEFAULT_IG_BUTTON.linkLabel, 20),
   };
 }
 

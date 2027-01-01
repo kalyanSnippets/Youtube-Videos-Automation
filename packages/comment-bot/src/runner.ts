@@ -46,7 +46,7 @@ import {
   type ButtonFormat,
   type ButtonTap,
 } from "./instagram";
-import { DEFAULT_IG_BUTTON, FOLLOW_NOT_SEEN, fillButtonText } from "./templates";
+import { DEFAULT_IG_BUTTON, fillButtonText } from "./templates";
 import { getVideoContexts, listRecentThreads, refreshYouTubeToken, replyToYouTubeComment } from "./youtube";
 import type { IncomingComment, MediaContext } from "./types";
 
@@ -506,13 +506,31 @@ export async function handleInstagramButtonTaps(taps: ButtonTap[]): Promise<{ se
       }
       const vars = { name: row?.authorName ?? undefined, account: conn.accountName ?? undefined };
       if (flow.followGate && (await userFollowsAccount(auth.token, tap.userId, auth.graph)) === false) {
-        await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(recheck ? FOLLOW_NOT_SEEN : flow.followAsk, vars), { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` }, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat, true);
+        // Same friendly ask each time (like ManyChat), with a button to the profile and one to check again.
+        const account = (conn.accountName ?? "").replace(/^@/, "");
+        const buttons = [
+          ...(account ? [{ title: flow.profileLabel, url: `https://www.instagram.com/${account}/` }] : []),
+          { title: flow.followedLabel, payload: `${BUTTON_CHECK}${commentId}` },
+        ];
+        await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(flow.followAsk, vars), buttons, auth.graph, ((conn.metadata ?? {}) as { buttonFormat?: ButtonFormat }).buttonFormat, true);
         result.askedToFollow++;
         await noteTap(tap, row?.authorName, recheck ? "tapped I followed, but no follow yet: asked again" : "asked to follow first");
         continue;
       }
       const text = row?.privateReply || "Sorry, I couldn't find that one anymore 🙏 Please comment the keyword on the post again.";
-      await sendInstagramText(auth.token, auth.senderId, tap.userId, text, auth.graph);
+      // The link goes out as a button ("Open it here"), like ManyChat. If that's refused, the full DM as plain text.
+      const link = row?.privateReply?.match(/https?:\/\/\S+/)?.[0]?.replace(/[).,!]+$/, "");
+      const mostlyLink = !!row?.privateReply && row.privateReply.replace(/https?:\/\/\S+/g, "").trim().length < 300;
+      let sentAsButton = false;
+      if (link && mostlyLink) {
+        sentAsButton = await sendInstagramButtonMessage(auth.token, auth.senderId, { id: tap.userId }, fillButtonText(flow.linkText, vars), { title: flow.linkLabel, url: link }, auth.graph, undefined, true)
+          .then(() => true)
+          .catch((e: Error) => {
+            if (e.name === "InstagramRateLimitError") throw e;
+            return false;
+          });
+      }
+      if (!sentAsButton) await sendInstagramText(auth.token, auth.senderId, tap.userId, text, auth.graph);
       if (row?.privateReply) await db.update(schema.commentReplies).set({ skipReason: "Link sent after the button tap", updatedAt: new Date() }).where(eq(schema.commentReplies.id, row.id));
       result.sent++;
       await noteTap(tap, row?.authorName, "link sent");

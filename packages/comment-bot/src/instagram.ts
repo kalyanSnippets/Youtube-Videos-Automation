@@ -282,10 +282,19 @@ export async function sendInstagramPrivateReply(accessToken: string, igAccountId
 export type IgRecipient = { comment_id: string } | { id: string };
 export type ButtonFormat = "button" | "generic" | "quick";
 
-/** The three ways to put a tappable button under a DM, best first. */
-function buttonMessage(format: ButtonFormat, text: string, button: { title: string; payload: string }): Record<string, unknown> {
-  if (format === "quick") return { text, quick_replies: [{ content_type: "text", title: button.title, payload: button.payload }] };
-  const buttons = [{ type: "postback", title: button.title, payload: button.payload }];
+/** A button that sends a tap back to the bot (payload) or opens a web page (url). */
+export type DmButton = { title: string; payload: string } | { title: string; url: string };
+
+/** The three ways to put tappable buttons under a DM, best first. Quick replies can't open pages: the link goes in the text. */
+function buttonMessage(format: ButtonFormat, text: string, button: DmButton | DmButton[]): Record<string, unknown> {
+  const list = (Array.isArray(button) ? button : [button]).slice(0, 3);
+  if (format === "quick") {
+    const links = list.filter((b): b is { title: string; url: string } => "url" in b).map((b) => `${b.title}: ${b.url}`);
+    const taps = list.filter((b): b is { title: string; payload: string } => "payload" in b);
+    const body = [text, ...links].join("\n\n");
+    return taps.length ? { text: body, quick_replies: taps.map((b) => ({ content_type: "text", title: b.title, payload: b.payload })) } : { text: body };
+  }
+  const buttons = list.map((b) => ("url" in b ? { type: "web_url", title: b.title, url: b.url } : { type: "postback", title: b.title, payload: b.payload }));
   if (format === "button") return { attachment: { type: "template", payload: { template_type: "button", text, buttons } } };
   return { attachment: { type: "template", payload: { template_type: "generic", elements: [{ title: text.slice(0, 80), subtitle: text.length > 80 ? text.slice(80, 160) : undefined, buttons }] } } };
 }
@@ -300,7 +309,7 @@ export async function sendInstagramButtonMessage(
   senderId: string,
   recipient: IgRecipient,
   text: string,
-  button: { title: string; payload: string },
+  button: DmButton | DmButton[],
   base = GRAPH,
   prefer?: ButtonFormat,
   /** Answers to a person's own tap go out even while the bot is paused: they asked, it isn't spam. */
