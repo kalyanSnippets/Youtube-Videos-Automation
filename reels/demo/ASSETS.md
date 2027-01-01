@@ -234,3 +234,12 @@ The "AI slop" page (demo/r39_site/slop2.html, "ArtVerse AI") is our own illustra
 Replaces the real-site examples (kept only for skill 3: reactbits.dev, magicui.design, ui.aceternity.com, captured 26 Dec 2026).
 Both versions of the sculpture museum site are our own demos (demo/r39_site/marbre). 3D statue: "Marble Bust 01" by Rico Cilliers,
 Poly Haven, CC0 (https://polyhaven.com/a/marble_bust_01).
+
+## Reel 42 (Meta Muse, Amber Viewfinder style), 1 Jan 2027 UTC
+- Same script, take and approved cut as Reel 38 (r38c), rebuilt from the creator's raw take. Look learned from @devarya04 (see ref-amber-viewfinder); no footage, icons or wording taken from that reel.
+- Stock clips (Mixkit Free License, https://mixkit.co): 41165, 34241, 39780, 50773, 45945, 40591. Tinted amber, muted. Not committed.
+- Product pictures: Microsoft Fluent Emoji 3D (MIT), from the @lobehub/fluent-emoji-3d package. Not committed.
+- Brand marks: Simple Icons (CC0): Claude, Meta, Facebook, YouTube Shorts; used only to name the products.
+- Fonts: Big Shoulders Display and Bodoni Moda Italic (SIL OFL 1.1).
+- Music: "Signal Detection" by CXR ATK (CC0), https://freemusicarchive.org/music/cxr-atk/klatch/signal-detection/. SFX from reels/public/sfx.
+- Cartridges, panels, store page, payout and commission cards are drawn in code as illustrations; no real earnings or orders are shown.

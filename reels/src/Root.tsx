@@ -59,6 +59,7 @@ import { Reel39, R39_FRAMES } from "./R39";
 import { Reel39b, R39B_FRAMES } from "./R39b";
 import { Reel37b, R37B_FRAMES } from "./R37b";
 import { Reel38b, R38B_FRAMES } from "./R38b";
+import { Reel42, R42_FRAMES } from "./R42";
 import { ShortL1, SHORTS, shortFrames } from "./ShortL1";
 import { Phone3D, phoneMeta } from "./Phone3D";
 import { IGScreen, igMeta } from "./IGScreen";
@@ -112,6 +113,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="Reel37-LinkedIn" component={Reel37} durationInFrames={R37_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel38-MuseMoney" component={Reel38} durationInFrames={R38_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel37b-LinkedIn" component={Reel37b} durationInFrames={R37B_FRAMES} fps={30} width={1080} height={1920} />
+      <Composition id="Reel42-MuseAmber" component={Reel42} durationInFrames={R42_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel38b-MuseMoney" component={Reel38b} durationInFrames={R38B_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel39-PremiumSites" component={Reel39} durationInFrames={R39_FRAMES} fps={30} width={1080} height={1920} />
       <Composition id="Reel39b-PremiumSites" component={Reel39b} durationInFrames={R39B_FRAMES} fps={30} width={1080} height={1920} />
