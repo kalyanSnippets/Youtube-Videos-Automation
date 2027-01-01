@@ -10,7 +10,7 @@ import { BotHeader } from "./bot-header";
 import { RowSend, SendProgress, type PendingComment } from "./send-progress";
 import { ConfirmForm } from "@/components/confirm-form";
 import { hideCommentAction } from "@/lib/actions/manage";
-import { recheckInstagramPage } from "@/lib/actions/comment-bot";
+import { sendQueuedInstagramNow, recheckInstagramPage } from "@/lib/actions/comment-bot";
 
 export const dynamic = "force-dynamic";
 
@@ -198,6 +198,12 @@ export default async function CommentBotActivityPage() {
           <p className="mt-1 text-text-dim">
             Instagram asked the site to stop for a while. Nothing has failed: {queue.waiting} repl{queue.waiting === 1 ? "y is" : "ies are"} waiting in the queue and go out one at a time after that, oldest first, keyword comments first. No button needed.
           </p>
+          <form action={sendQueuedInstagramNow} className="mt-3 flex flex-wrap items-center gap-3">
+            <button className="rounded-lg border border-status-warning/50 px-3 py-2 text-xs font-medium text-status-warning hover:bg-status-warning/10">Send now</button>
+            <span className="text-xs text-text-dim">
+              Ends the pause and starts sending now, a couple a minute (at most {cap} this hour). If Instagram still says no, it pauses again, and the wait can get longer.
+            </span>
+          </form>
           {lastLimit && (
             <p className="mt-2 text-xs text-text-dim">
               What Instagram said ({indiaTime(lastLimit.at)}, while sending a {lastLimit.during}

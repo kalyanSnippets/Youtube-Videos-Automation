@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, ensureSchemaPatches, schema } from "@yaos/database";
-import { clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, queueStoredComments, getConnection, instagramAuth, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
+import { drainInstagramQueue, mergeInstagramMeta, resetInstagramLimitCache, clearPromptLibraryCache, loadPromptLibrary, normaliseTemplates, planReply, processStoredComment, queueStoredComments, getConnection, instagramAuth, resetFailedComments, resolveLLM, type Platform, type ProcessNowResult, type ReplyPlan } from "@yaos/comment-bot";
 import { requireAdmin } from "@/lib/admin";
 
 export interface TestReplyState {
@@ -76,6 +76,19 @@ export async function recheckInstagramPage(): Promise<void> {
   await requireAdmin();
   const conn = await getConnection("INSTAGRAM");
   if (conn?.accessToken) await instagramAuth(conn, true);
+  revalidatePath("/comment-bot");
+}
+
+/**
+ * "Send now" on Activity: ends the Instagram pause early and starts sending the queue straight away,
+ * at the normal pace and hourly cap. If Instagram still refuses, it simply pauses again.
+ */
+export async function sendQueuedInstagramNow(): Promise<void> {
+  await requireAdmin();
+  // Ending the pause "now" (not clearing it) also makes old usage readings count as stale.
+  await mergeInstagramMeta({ rateLimitedUntil: new Date().toISOString() });
+  resetInstagramLimitCache();
+  await drainInstagramQueue({ timeBudgetMs: 45_000 }).catch((e) => console.error("[comment-bot] send now failed", e));
   revalidatePath("/comment-bot");
 }
 

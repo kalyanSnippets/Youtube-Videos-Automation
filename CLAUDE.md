@@ -173,7 +173,8 @@ agent) in Docker on the same server. See docs/HOSTINGER.md, docs/HERMES.md, docs
     `lib/thumb-cache.ts`) right after the sync, from Instagram's picture server (not the API); `/api/thumb/[id]` serves
     that copy and never calls the Instagram API (expired link and no copy = placeholder until the next sync). The first
     sync after this change re-reads every post once (`sync.igThumbsDone`) to copy all pictures.
-    Activity shows "Paused — Instagram limit, resuming at …" and Waiting / Sent / Failed counts. Code `ig-gate.ts`,
+    Activity shows "Paused — Instagram limit, resuming at …" with a "Send now" button (`sendQueuedInstagramNow`: ends the
+    pause now and drains at the normal pace and cap) and Waiting / Sent / Failed counts. Code `ig-gate.ts`,
     `store.ts`, `runner.ts`.
   - **Full ZIP downloads (built, waiting for Kalyan's feedback):** each post can also have a ZIP up to 500 MB
     (Channel → Videos → edit → Upload ZIP; sent in 8 MB pieces to `/api/videos/[id]/zip`). Drive reels pick up the
